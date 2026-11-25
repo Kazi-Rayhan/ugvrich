@@ -90,7 +90,7 @@ class ConsultancyApplicationTest extends TestCase
             'experience' => [
                 ['position' => 'Engineer', 'organization' => 'Example', 'period' => '2022 to present'],
             ],
-            'skills' => [['name' => 'Design'], ['name' => 'Planning']],
+            'skills_text' => ' Design, Planning, Design ',
         ];
         $this->post(route('consultancy.registration.store'), $form)->assertSessionHasErrors('profile_photo');
         $this->post(route('consultancy.registration.store'), $form)->assertSessionHasErrors('expertise_service_ids');
@@ -112,6 +112,7 @@ class ConsultancyApplicationTest extends TestCase
         Storage::disk('local')->assertExists($application->profile_photo_path);
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->assertSame('expert@example.org', $application->email);
+        $this->assertSame([['name' => 'Design'], ['name' => 'Planning']], $application->skills);
         $this->assertNull($application->current_job);
         $this->assertNull($application->current_designation);
         $this->assertCount(2, $application->education);

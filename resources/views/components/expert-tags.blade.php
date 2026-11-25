@@ -1,9 +1,9 @@
-@props(['name', 'label', 'tags'])
+@props(['name', 'label', 'tags', 'required' => false])
 
 <div data-expert-tags>
     <label for="{{ $name }}" class="field-label">{{ $label }}</label>
     <p id="{{ $name }}-help" class="mt-1 text-[12.5px] text-ink-600">{{ __('consultancy_engagement.tags_hint') }}</p>
-    <input id="{{ $name }}" name="{{ $name }}" value="{{ old($name, implode(', ', $tags)) }}" maxlength="4000" aria-describedby="{{ $name }}-help" class="field-input mt-2">
+    <input id="{{ $name }}" name="{{ $name }}" value="{{ old($name, implode(', ', $tags)) }}" maxlength="4000" aria-describedby="{{ $name }}-help" class="field-input mt-2" @required($required)>
     <ul data-tag-preview aria-hidden="true" class="mt-2 flex flex-wrap gap-1.5 empty:hidden"></ul>
 </div>
 

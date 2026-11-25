@@ -51,6 +51,13 @@ class ConsultancyExpertController extends Controller
             $request->merge(['email' => Str::lower(trim($request->input('email')))]);
         }
 
+        if (is_string($request->input('skills_text'))) {
+            $request->merge(['skills' => array_map(
+                fn (string $skill) => ['name' => $skill],
+                self::parseTags($request->input('skills_text')),
+            )]);
+        }
+
         $categoryId = $request->integer('service_category_id');
 
         $rules = [
@@ -74,6 +81,7 @@ class ConsultancyExpertController extends Controller
                 Rule::exists('services', 'id')->where('service_category_id', $categoryId)->where('is_active', true),
             ],
             'bio' => ['nullable', 'string', 'max:3000'],
+            'skills_text' => ['sometimes', 'nullable', 'string', 'max:4000'],
             'website' => ['nullable', 'size:0'],
         ];
 
@@ -96,7 +104,7 @@ class ConsultancyExpertController extends Controller
         ]);
         $expertiseIds = $data['expertise_service_ids'] ?? [];
         $photo = $data['profile_photo'];
-        unset($data['website'], $data['profile_photo'], $data['expertise_service_ids']);
+        unset($data['website'], $data['profile_photo'], $data['expertise_service_ids'], $data['skills_text']);
         $data['occupations'] = array_values($data['occupations']);
         $data['occupation'] = $data['occupations'][0]['title'];
 
@@ -484,8 +492,7 @@ class ConsultancyExpertController extends Controller
         ];
         foreach (['expertise', 'expertise_bn', 'professional_skills', 'professional_skills_bn'] as $field) {
             if (array_key_exists($field, $data)) {
-                $lines = preg_split('/[,，،\r\n]+/u', $data[$field] ?? '');
-                $profile[$field] = array_values(array_unique(array_filter(array_map('trim', $lines), 'filled')));
+                $profile[$field] = self::parseTags($data[$field] ?? '');
                 validator([$field => $profile[$field]], [
                     $field => ['array', 'max:25'],
                     $field.'.*' => ['string', 'max:150'],
@@ -538,6 +545,13 @@ class ConsultancyExpertController extends Controller
         }
 
         return back()->withFragment('edit-profile')->with('status', __('consultancy_engagement.saved'));
+    }
+
+    private static function parseTags(string $value): array
+    {
+        $tags = preg_split('/[,，،\r\n]+/u', $value) ?: [];
+
+        return array_values(array_unique(array_filter(array_map('trim', $tags), 'filled')));
     }
 
     public function upload(Request $request)

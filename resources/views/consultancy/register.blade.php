@@ -88,20 +88,25 @@
                 $heading = ['education' => 'Education qualifications', 'occupations' => 'Occupation history', 'experience' => 'Work experience', 'skills' => 'Skills and summary'][$group];
                 $rows = old($group, $group === 'experience' ? [] : [[]]);
             @endphp
-            <section data-step="{{ $heading }}" data-invalid="{{ $errors->hasAny([$group, $group.'.*', ...($group === 'skills' ? ['bio', 'profile_photo'] : [])]) ? 'yes' : 'no' }}">
+            <section data-step="{{ $heading }}" data-invalid="{{ $errors->hasAny([$group, $group.'.*', ...($group === 'skills' ? ['skills_text', 'bio', 'profile_photo'] : [])]) ? 'yes' : 'no' }}">
                 <h2 class="mb-5 font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">{{ $heading }}</h2>
                 @if ($group === 'occupations') <p class="mb-4 text-sm text-ink-600">List your primary occupation first. Add each additional role separately.</p> @endif
                 @if ($group === 'experience') <p class="mb-4 text-sm text-ink-600">Optional. Add each relevant position separately.</p> @endif
-                <div data-repeater data-group="{{ $group }}" data-min="{{ $group === 'experience' ? 0 : 1 }}">
-                    <div class="space-y-3" data-rows>
-                        @foreach (is_array($rows) ? array_values($rows) : [] as $row)
-                            @include('consultancy.fields', ['index' => $loop->index, 'row' => $row])
-                        @endforeach
+                @if ($group !== 'skills')
+                    <div data-repeater data-group="{{ $group }}" data-min="{{ $group === 'experience' ? 0 : 1 }}">
+                        <div class="space-y-3" data-rows>
+                            @foreach (is_array($rows) ? array_values($rows) : [] as $row)
+                                @include('consultancy.fields', ['index' => $loop->index, 'row' => $row])
+                            @endforeach
+                        </div>
+                        <template>@include('consultancy.fields', ['index' => '__index__', 'row' => []])</template>
+                        <button type="button" hidden data-add class="mt-3 rounded-xl border border-brand-200 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50">+ Add {{ ['education' => 'qualification', 'occupations' => 'occupation', 'experience' => 'experience'][$group] }}</button>
                     </div>
-                    <template>@include('consultancy.fields', ['index' => '__index__', 'row' => []])</template>
-                    <button type="button" hidden data-add class="mt-3 rounded-xl border border-brand-200 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50">+ Add {{ ['education' => 'qualification', 'occupations' => 'occupation', 'experience' => 'experience', 'skills' => 'skill'][$group] }}</button>
-                </div>
-                @if ($group === 'skills')
+                @else
+                    <x-expert-tags name="skills_text" label="Skills" :tags="[]" required />
+                    @if ($message = $errors->first('skills_text') ?: ($errors->first('skills') ?: ($errors->first('skills.*.name') ?: $errors->first('skills.*'))))
+                        <p class="mt-1 text-sm text-red-700" role="alert">{{ $message }}</p>
+                    @endif
                     <label class="field-label mt-5 block">
                         Professional summary (optional)
                         <textarea name="bio" class="field-input mt-2" rows="4" maxlength="3000">{{ old('bio') }}</textarea>
