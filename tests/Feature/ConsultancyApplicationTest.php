@@ -178,7 +178,7 @@ class ConsultancyApplicationTest extends TestCase
                 'sections' => [
                     ['title' => 'Scope of work', 'title_bn' => 'কাজের পরিধি', 'description' => 'Complete the agreed deliverables.', 'description_bn' => 'সম্মত কাজগুলো সম্পন্ন করুন।'],
                     ['title' => '6. Revenue Sharing and Payment policies', 'title_bn' => 'প্রতিবেদন', 'description' => 'Provide a written project summary. The expert receives ___ %.', 'description_bn' => 'প্রকল্পের লিখিত সারসংক্ষেপ দিন।'],
-                    ['title' => '12. Term, Renewal, and Termination', 'title_bn' => '১২. মেয়াদ, নবায়ন ও সমাপ্তি', 'description' => 'This MoU shall remain in force for the first (__________) year.', 'description_bn' => 'এই সমঝোতা স্মারক প্রথম (__________) বছর কার্যকর থাকবে।'],
+                    ['title' => '12. Term, Renewal, and Termination', 'title_bn' => '১২. মেয়াদ, নবায়ন ও সমাপ্তি', 'description' => 'This MoU shall remain in force for ____________________ (__________) from its effective date.', 'description_bn' => 'এই সমঝোতা স্মারক প্রথম (__________) বছর কার্যকর থাকবে।'],
                 ],
             ])->assertHasNoErrors();
         $policyVersion = $policy->refresh()->version;
@@ -197,7 +197,7 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertSame('12.50', $application->engagement_percentage);
         $this->assertStringContainsString('receives 12.50%.', $application->engagement_policy['sections'][1]['description']);
         $this->assertSame(2, $application->engagement_term_years);
-        $this->assertStringContainsString('the first 2 years.', $application->engagement_policy['sections'][2]['description']);
+        $this->assertStringContainsString('for 2 years from its effective date.', $application->engagement_policy['sections'][2]['description']);
         $this->assertStringContainsString('2 বছর', $application->engagement_policy['sections'][2]['description_bn']);
         Notification::assertSentOnDemand(ConsultancyUpdate::class, fn ($notice) => str_contains($notice->title, 'Your consultancy engagement is ready'));
         $policy->update(['privacy_notice' => 'Future policy revision.']);
@@ -259,11 +259,14 @@ class ConsultancyApplicationTest extends TestCase
         $representativeDataUri = 'data:image/jpeg;base64,'.base64_encode($representativeImage);
         $this->get('/en/expert/dashboard/contract')->assertOk()
             ->assertSee('Scope of work')->assertSee('12.50%')
+            ->assertSee('for 2 years from its effective date.')
+            ->assertSee('Agreement date')
+            ->assertSee($application->signed_at->copy()->timezone('Asia/Dhaka')->locale('en')->isoFormat('LL'))
             ->assertSee('Md. Mutassim Fuad')->assertSee('Deputy Director (Consultancy)')
             ->assertSee($representativeDataUri, escape: false);
         $this->get('/en/expert/dashboard/contract/print')->assertOk()
             ->assertSee('Memorandum of Understanding')
-            ->assertSee('the first 2 years.')
+            ->assertSee('for 2 years from its effective date.')
             ->assertSee('Schedule A')
             ->assertSee('data:image/png;base64,', escape: false)
             ->assertSee($representativeDataUri, escape: false)

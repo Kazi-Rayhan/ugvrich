@@ -63,6 +63,23 @@ class ConsultancyApplication extends Model
         return app()->isLocale('bn') ? ($bangla ?: $english) : ($english ?: $bangla);
     }
 
+    public static function fillEngagementTerm(string $description, array $section, int $years): string
+    {
+        $isTermSection = preg_match('/^\s*(?:12|১২)(?=\D|$)|term,\s*renewal,?\s*and\s*termination/iu', $section['title'] ?? '')
+            || preg_match('/^\s*(?:12|১২)(?=\D|$)/u', $section['title_bn'] ?? '');
+
+        if ($isTermSection) {
+            $duration = $years.' '.(preg_match('/\p{Bengali}/u', $description) ? 'বছর' : str('year')->plural($years));
+            $description = preg_replace_callback(
+                '/_{2,}\h*\(\h*_{2,}\h*\)(?:\h+(years?\b|বছর))?|(?:\(\h*_{2,}\h*\)|_{2,}|:term_years\b)\h+(years?\b|বছর)/iu',
+                fn (array $match) => ($match[2] ?? $match[1] ?? null) === 'বছর' ? $years.' বছর' : $duration,
+                $description,
+            );
+        }
+
+        return str_replace(':term_years', (string) $years, $description);
+    }
+
     public function engagementReviewItems(): array
     {
         $policy = $this->engagement_policy ?? [];
@@ -76,9 +93,12 @@ class ConsultancyApplication extends Model
         }
 
         foreach (array_values($policy['sections'] ?? []) as $index => $section) {
+            $description = self::localizedTerm($section, 'description');
             $items['section_'.$index] = [
                 'title' => self::localizedTerm($section, 'title'),
-                'description' => self::localizedTerm($section, 'description'),
+                'description' => $description !== null && $this->engagement_term_years !== null
+                    ? self::fillEngagementTerm($description, $section, $this->engagement_term_years)
+                    : $description,
             ];
         }
 

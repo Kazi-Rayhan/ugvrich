@@ -42,9 +42,6 @@ class ConsultancyEngagement
             $terms = $policy->only(['version', ...ConsultancyEngagementPolicy::CONTENT_FIELDS]);
             $rate = number_format((float) $percentage, 2, '.', '').'%';
             foreach ($terms['sections'] ?? [] as $index => $section) {
-                $isTermSection = preg_match('/^\s*(?:12|১২)(?=\D|$)|term,\s*renewal,?\s*and\s*termination/iu', $section['title'] ?? '')
-                    || preg_match('/^\s*(?:12|১২)(?=\D|$)/u', $section['title_bn'] ?? '');
-
                 foreach (['description', 'description_bn'] as $field) {
                     $description = $section[$field] ?? null;
                     if (filled($description)) {
@@ -53,14 +50,7 @@ class ConsultancyEngagement
                             $rate,
                             $description,
                         );
-                        if ($isTermSection) {
-                            $description = preg_replace_callback(
-                                '/(?:\(\h*_{2,}\h*\)|_{2,}|:term_years\b)\h+(years?\b|বছর)/iu',
-                                fn (array $match) => $termYears.' '.(mb_strtolower($match[1]) === 'বছর' ? $match[1] : str('year')->plural($termYears)),
-                                $description,
-                            );
-                        }
-                        $terms['sections'][$index][$field] = str_replace(':term_years', (string) $termYears, $description);
+                        $terms['sections'][$index][$field] = Application::fillEngagementTerm($description, $section, $termYears);
                     }
                 }
             }

@@ -7,7 +7,7 @@ return [
     'long_term' => 'Long-term Expert / Institution Collaboration and Revenue-Sharing Agreement',
     'collaboration' => 'Expert / Institution Collaboration Agreement',
     'reference' => 'MoU reference',
-    'execution_date' => 'Expert signature date',
+    'execution_date' => 'Agreement date',
     'first_party' => 'First party',
     'representative' => 'Authorized representative',
     'deputy_director' => 'Deputy Director, Consultancy',
