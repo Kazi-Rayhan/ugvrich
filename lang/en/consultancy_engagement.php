@@ -165,7 +165,7 @@ return [
     'bullet_list' => 'Bullet list',
     'numbered_list' => 'Numbered list',
     'affiliation' => 'Affiliation',
-    'internal' => 'Internal',
+    'internal' => 'UGV',
     'external' => 'External',
     'current_job' => 'Current job or employer',
     'designation' => 'Current designation',

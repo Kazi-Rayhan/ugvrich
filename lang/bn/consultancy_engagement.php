@@ -165,7 +165,7 @@ return [
     'bullet_list' => 'বুলেট তালিকা',
     'numbered_list' => 'সংখ্যাযুক্ত তালিকা',
     'affiliation' => 'সম্পৃক্ততার ধরন',
-    'internal' => 'অভ্যন্তরীণ',
+    'internal' => 'ইউজিভি',
     'external' => 'বহিরাগত',
     'current_job' => 'বর্তমান কর্মস্থল বা নিয়োগকর্তা',
     'designation' => 'বর্তমান পদবি',

@@ -63,6 +63,8 @@ class ConsultancyApplicationTest extends TestCase
         $this->get('/consultancy/expert-registration')->assertOk()
             ->assertSee('lang="en"', false)
             ->assertSee('Consultancy Wing')
+            ->assertSee('value="internal" >UGV</option>', false)
+            ->assertSee('value="external" >External</option>', false)
             ->assertSee('Advisory')
             ->assertSee('Areas of expertise')
             ->assertSee('Energy planning')
