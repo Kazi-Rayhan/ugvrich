@@ -63,12 +63,15 @@ class ConsultancyApplication extends Model
         return app()->isLocale('bn') ? ($bangla ?: $english) : ($english ?: $bangla);
     }
 
+    private static function isEngagementTermSection(array $section): bool
+    {
+        return preg_match('/^\s*(?:12|১২)(?=\D|$)|term,\s*renewal,?\s*and\s*termination/iu', $section['title'] ?? '')
+            || preg_match('/^\s*(?:12|১২)(?=\D|$)/u', $section['title_bn'] ?? '');
+    }
+
     public static function fillEngagementTerm(string $description, array $section, int $years): string
     {
-        $isTermSection = preg_match('/^\s*(?:12|১২)(?=\D|$)|term,\s*renewal,?\s*and\s*termination/iu', $section['title'] ?? '')
-            || preg_match('/^\s*(?:12|১২)(?=\D|$)/u', $section['title_bn'] ?? '');
-
-        if ($isTermSection) {
+        if (self::isEngagementTermSection($section)) {
             $duration = $years.' '.(preg_match('/\p{Bengali}/u', $description) ? 'বছর' : str('year')->plural($years));
             $description = preg_replace_callback(
                 '/_{2,}\h*\(\h*_{2,}\h*\)(?:\h+(years?\b|বছর))?|(?:\(\h*_{2,}\h*\)|_{2,}|:term_years\b)\h+(years?\b|বছর)/iu',
@@ -80,7 +83,7 @@ class ConsultancyApplication extends Model
         return str_replace(':term_years', (string) $years, $description);
     }
 
-    public function engagementReviewItems(): array
+    public function engagementReviewItems(?string $agreementDate = null): array
     {
         $policy = $this->engagement_policy ?? [];
         $items = [];
@@ -94,11 +97,20 @@ class ConsultancyApplication extends Model
 
         foreach (array_values($policy['sections'] ?? []) as $index => $section) {
             $description = self::localizedTerm($section, 'description');
+            if ($description !== null && $this->engagement_term_years !== null) {
+                $description = self::fillEngagementTerm($description, $section, $this->engagement_term_years);
+            }
+            if ($description !== null && $agreementDate !== null && self::isEngagementTermSection($section)) {
+                $description = preg_replace_callback(
+                    '/\bits effective date\b|কার্যকর হও(?:য়ার|য়ার) তারিখ/u',
+                    fn (array $match) => $match[0].' ('.$agreementDate.')',
+                    $description,
+                    1,
+                );
+            }
             $items['section_'.$index] = [
                 'title' => self::localizedTerm($section, 'title'),
-                'description' => $description !== null && $this->engagement_term_years !== null
-                    ? self::fillEngagementTerm($description, $section, $this->engagement_term_years)
-                    : $description,
+                'description' => $description,
             ];
         }
 

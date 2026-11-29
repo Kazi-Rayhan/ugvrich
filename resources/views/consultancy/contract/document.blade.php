@@ -6,7 +6,7 @@
     $contact = implode(' · ', array_filter([$application->location, $application->email, $application->phone]));
     $qualifications = collect($application->education)->pluck('qualification')->filter()->implode(', ');
     $services = $application->expertiseServices->pluck('name')->implode(', ');
-    $items = $application->engagementReviewItems();
+    $items = $application->engagementReviewItems($signedDate);
     $percentage = $items['percentage']['description'] ?? null;
     unset($items['percentage']);
 @endphp

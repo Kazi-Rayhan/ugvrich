@@ -178,7 +178,7 @@ class ConsultancyApplicationTest extends TestCase
                 'sections' => [
                     ['title' => 'Scope of work', 'title_bn' => 'কাজের পরিধি', 'description' => 'Complete the agreed deliverables.', 'description_bn' => 'সম্মত কাজগুলো সম্পন্ন করুন।'],
                     ['title' => '6. Revenue Sharing and Payment policies', 'title_bn' => 'প্রতিবেদন', 'description' => 'Provide a written project summary. The expert receives ___ %.', 'description_bn' => 'প্রকল্পের লিখিত সারসংক্ষেপ দিন।'],
-                    ['title' => '12. Term, Renewal, and Termination', 'title_bn' => '১২. মেয়াদ, নবায়ন ও সমাপ্তি', 'description' => 'This MoU shall remain in force for ____________________ (__________) from its effective date.', 'description_bn' => 'এই সমঝোতা স্মারক প্রথম (__________) বছর কার্যকর থাকবে।'],
+                    ['title' => '12. Term, Renewal, and Termination', 'title_bn' => '১২. মেয়াদ, নবায়ন ও সমাপ্তি', 'description' => 'This MoU shall remain in force for ____________________ (__________) from its effective date.', 'description_bn' => 'এই সমঝোতা স্মারক কার্যকর হওয়ার তারিখ থেকে (__________) বছর মেয়াদ পর্যন্ত বলবৎ থাকবে।'],
                 ],
             ])->assertHasNoErrors();
         $policyVersion = $policy->refresh()->version;
@@ -259,19 +259,20 @@ class ConsultancyApplicationTest extends TestCase
         $representativeDataUri = 'data:image/jpeg;base64,'.base64_encode($representativeImage);
         $this->get('/en/expert/dashboard/contract')->assertOk()
             ->assertSee('Scope of work')->assertSee('12.50%')
-            ->assertSee('for 2 years from its effective date.')
+            ->assertSee('for 2 years from its effective date ('.$application->signed_at->copy()->timezone('Asia/Dhaka')->locale('en')->isoFormat('LL').').')
             ->assertSee('Agreement date')
             ->assertSee($application->signed_at->copy()->timezone('Asia/Dhaka')->locale('en')->isoFormat('LL'))
             ->assertSee('Md. Mutassim Fuad')->assertSee('Deputy Director (Consultancy)')
             ->assertSee($representativeDataUri, escape: false);
         $this->get('/en/expert/dashboard/contract/print')->assertOk()
             ->assertSee('Memorandum of Understanding')
-            ->assertSee('for 2 years from its effective date.')
+            ->assertSee('for 2 years from its effective date (')
             ->assertSee('Schedule A')
             ->assertSee('data:image/png;base64,', escape: false)
             ->assertSee($representativeDataUri, escape: false)
             ->assertDontSee('Witness');
         $this->get('/expert/dashboard/contract/print')->assertOk()
+            ->assertSee('কার্যকর হওয়ার তারিখ ('.$application->signed_at->copy()->timezone('Asia/Dhaka')->locale('bn')->isoFormat('LL').') থেকে 2 বছর')
             ->assertSee('সমঝোতা স্মারক')
             ->assertSee('উপপরিচালক (পরামর্শ)')
             ->assertDontSee('সাক্ষী');
