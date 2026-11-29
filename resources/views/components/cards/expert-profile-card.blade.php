@@ -2,7 +2,8 @@
 
 @php
     $url = route('experts.show', $expert);
-    $tags = $expert->expertise ?? [];
+    $skills = $expert->professional_skills;
+    $tags = $skills ?: ($expert->expertise ?? []);
     $department = \Illuminate\Support\Str::after($expert->department ?? '', 'Department of ');
     $area = $expert->category?->name;
     $iconBtn = 'relative z-20 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink-200 bg-white text-navy-700 shadow-sm transition hover:border-brand-600 hover:bg-brand-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
@@ -55,7 +56,7 @@
             @endif
 
             @if ($tags)
-                <div x-data="expertTagRows" class="relative mt-5 flex max-h-[72px] flex-wrap gap-2 overflow-hidden" aria-label="{{ __('site.experts.expertise') }}">
+                <div x-data="expertTagRows" class="relative mt-5 flex max-h-[72px] flex-wrap gap-2 overflow-hidden" aria-label="{{ __($skills ? 'site.experts.professional_skills' : 'site.experts.expertise') }}">
                     @foreach ($tags as $tag)
                         <span data-expertise-tag title="{{ $tag }}" class="inline-flex h-8 min-w-0 max-w-full items-center rounded-full border border-brand-100 bg-brand-50/80 px-3 text-[11px] font-medium text-brand-800">
                             <span class="truncate">{{ $tag }}</span>

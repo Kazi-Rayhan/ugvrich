@@ -528,7 +528,8 @@ return [
         'breadcrumb' => 'Experts',
 
         'search_label' => 'Search experts',
-        'search_placeholder' => 'Search by name, department, expertise or research interest…',
+        'search_placeholder' => 'Search by name, department, skill, expertise or research interest…',
+        'professional_skills' => 'Professional skills',
         'clear_search' => 'Clear search',
         'all_areas' => 'All areas',
         'found' => '{1} :count expert found|[2,*] :count experts found',

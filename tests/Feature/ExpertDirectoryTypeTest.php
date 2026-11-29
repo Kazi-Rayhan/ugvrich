@@ -12,7 +12,13 @@ class ExpertDirectoryTypeTest extends TestCase
 
     public function test_directories_separate_types_and_keep_search_and_visibility(): void
     {
-        $expert = Expert::create(['name' => 'Unique Faculty', 'slug' => 'unique-faculty', 'is_active' => true]);
+        $expert = Expert::create([
+            'name' => 'Unique Faculty',
+            'slug' => 'unique-faculty',
+            'is_active' => true,
+            'professional_skills' => ['Hydraulic modeling'],
+            'professional_skills_bn' => ['জলবিদ্যা'],
+        ]);
         $admin = Expert::create(['name' => 'Unique Administrator', 'slug' => 'unique-administrator', 'type' => 'administration', 'is_active' => true]);
         $hidden = Expert::create(['name' => 'Hidden Administrator', 'slug' => 'hidden-administrator', 'type' => 'administration', 'is_active' => false]);
 
@@ -21,6 +27,11 @@ class ExpertDirectoryTypeTest extends TestCase
             $this->get($prefix.'/administrations')->assertOk()->assertViewHas('experts', fn ($rows) => $rows->contains($admin) && ! $rows->contains($expert) && ! $rows->contains($hidden));
             $this->get($prefix.'/administrations?q=nomatch')->assertOk()->assertViewHas('experts', fn ($rows) => $rows->isEmpty());
         }
+
+        $this->get('/en/experts?q=Hydraulic')->assertOk()->assertSee('Hydraulic modeling')
+            ->assertViewHas('experts', fn ($rows) => $rows->contains($expert));
+        $this->get('/experts?q='.urlencode('জলবিদ্যা'))->assertOk()->assertSee('জলবিদ্যা')
+            ->assertViewHas('experts', fn ($rows) => $rows->contains($expert));
 
         $expert->update(['type' => 'administration']);
         $this->get('/experts')->assertViewHas('experts', fn ($rows) => ! $rows->contains($expert));

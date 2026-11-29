@@ -22,13 +22,23 @@ class ExpertController extends Controller
 
         $experts = Expert::active()->where('type', $type)
             ->with('category')
-            ->when($search, function ($q, $search) {
-                $q->where(function ($inner) use ($search) {
+            ->when($search, function ($q, $search) use ($type) {
+                $q->where(function ($inner) use ($search, $type) {
                     $inner->where('name', 'like', "%{$search}%")
                         ->orWhere('designation', 'like', "%{$search}%")
                         ->orWhere('department', 'like', "%{$search}%")
                         ->orWhere('research_interests', 'like', "%{$search}%")
                         ->orWhere('expertise', 'like', "%{$search}%");
+
+                    if ($type === 'expert') {
+                        foreach (['professional_skills', 'professional_skills_bn'] as $column) {
+                            if ($inner->getConnection()->getDriverName() === 'sqlite') {
+                                $inner->orWhereRaw("exists (select 1 from json_each(experts.{$column}) where value like ?)", ["%{$search}%"]);
+                            } else {
+                                $inner->orWhere($column, 'like', "%{$search}%");
+                            }
+                        }
+                    }
                 });
             })
             ->when($area, fn ($q, $slug) => $serviceArea
