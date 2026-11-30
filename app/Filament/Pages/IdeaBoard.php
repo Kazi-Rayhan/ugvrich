@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
+use App\Models\IdeaSubmission;
+use App\Notifications\IdeaStageAdvanced;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Enums\Width;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification as MailNotification;
+use Throwable;
+
+class IdeaBoard extends Page
+{
+    private const LATE_AFTER_DAYS = 14;
+
+    protected string $view = 'filament.pages.idea-board';
+
+    protected static ?string $title = 'Idea board';
+
+    protected static ?string $slug = 'idea-board';
+
+    protected static bool $shouldRegisterNavigation = false;
+
+    public string $area = '';
+
+    public bool $onlyLate = false;
+
+    public int $cardsPerStage = 10;
+
+    public static function canAccess(): bool
+    {
+        return auth()->check() && IdeaSubmissionResource::canViewAny();
+    }
+
+    public function getMaxContentWidth(): Width
+    {
+        return Width::Full;
+    }
+
+    protected function getViewData(): array
+    {
+        abort_unless(static::canAccess(), 403);
+        $stages = config('rich.idea_stages');
+        $ideas = IdeaSubmission::query()->whereIn('stage', [...array_keys($stages), ...array_keys(IdeaSubmission::LEGACY_STAGES)])
+            ->orderByRaw('COALESCE(stage_changed_at, created_at) ASC')->orderBy('id')->get();
+        $areas = $ideas->mapWithKeys(fn (IdeaSubmission $idea) => [
+            $this->areaKey($idea) => $idea->details['area_name'] ?? $idea->category_name ?? 'Uncategorized',
+        ])->sort();
+        $cutoff = now()->subDays(self::LATE_AFTER_DAYS);
+        $ideas = $ideas->filter(function (IdeaSubmission $idea) use ($cutoff, $stages) {
+            $entered = $idea->stage_changed_at ?? ($idea->stage === 'idea' ? $idea->created_at : null);
+
+            return ($this->area === '' || $this->areaKey($idea) === $this->area)
+                && (! $this->onlyLate || ($entered && $entered->lte($cutoff)
+                    && $this->canAdvance($idea) && $idea->boardStage() !== array_key_last($stages)));
+        })->groupBy(fn (IdeaSubmission $idea) => $idea->boardStage());
+
+        return compact('stages', 'areas', 'ideas', 'cutoff');
+    }
+
+    public function showMore(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->cardsPerStage += 10;
+    }
+
+    public function advance(int $ideaId, string $from, string $to): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $steps = array_keys(config('rich.idea_stages'));
+        $index = array_search($from, $steps, true);
+        if ($index === false || ($steps[$index + 1] ?? null) !== $to) {
+            Notification::make()->warning()->title('Move the card to the next stage')->send();
+
+            return;
+        }
+
+        $idea = DB::transaction(function () use ($ideaId, $from, $to) {
+            $idea = IdeaSubmission::lockForUpdate()->findOrFail($ideaId);
+            Gate::authorize('update', $idea);
+            if ($idea->boardStage() !== $from || ! $this->canAdvance($idea)) {
+                return null;
+            }
+            $idea->update(['stage' => $to]);
+
+            return $idea;
+        });
+
+        if (! $idea) {
+            Notification::make()->warning()->title('This idea can no longer be moved from that stage')->send();
+
+            return;
+        }
+
+        try {
+            MailNotification::route('mail', $idea->email)->notifyNow(new IdeaStageAdvanced($idea));
+            Notification::make()->success()->title('Stage updated and email sent')->send();
+        } catch (Throwable $exception) {
+            report($exception);
+            Notification::make()->warning()->title('Stage updated, but the email could not be sent')->send();
+        }
+    }
+
+    public function canAdvance(IdeaSubmission $idea): bool
+    {
+        return ! in_array($idea->status, ['declined', 'on_hold'], true);
+    }
+
+    private function areaKey(IdeaSubmission $idea): string
+    {
+        return isset($idea->details['area']) ? 'area:'.$idea->details['area'] : 'category:'.$idea->category;
+    }
+}

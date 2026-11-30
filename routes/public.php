@@ -5,6 +5,9 @@ use App\Http\Controllers\ContactMessageController;
 use App\Http\Controllers\ExpertController;
 use App\Http\Controllers\IdeaSubmissionController;
 use App\Http\Controllers\InnovationController;
+use App\Http\Controllers\InnovationExpertApplicationController;
+use App\Http\Middleware\EnsureInnovationExpert;
+use App\Http\Middleware\EnsureInnovationExpertAgreementSigned;
 use App\Http\Controllers\MembershipController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PasswordResetController;
@@ -38,6 +41,18 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::get('/about', [PageController::class, 'about'])->name('about');
+Route::get('/innovation/expert-registration', [InnovationExpertApplicationController::class, 'create'])->name('innovation.experts.register');
+Route::post('/innovation/expert-registration', [InnovationExpertApplicationController::class, 'store'])->middleware('throttle:6,1')->name('innovation.experts.store');
+Route::middleware(['auth', EnsureInnovationExpert::class])->group(function () {
+    Route::get('/innovation/expert-dashboard', [InnovationExpertApplicationController::class, 'dashboard'])->name('innovation.experts.dashboard');
+    Route::get('/innovation/expert-dashboard/{section}', [InnovationExpertApplicationController::class, 'dashboard'])
+        ->whereIn('section', ['requests', 'reviews', 'projects', 'messages', 'agreements', 'earnings', 'profile'])
+        ->middleware(EnsureInnovationExpertAgreementSigned::class)->name('innovation.experts.section');
+    Route::post('/innovation/expert-dashboard/agreements/sign', [InnovationExpertApplicationController::class, 'signAgreement'])
+        ->middleware('throttle:8,1')->name('innovation.experts.agreements.sign');
+    Route::get('/innovation/expert-dashboard/agreements/signature', [InnovationExpertApplicationController::class, 'agreementSignature'])
+        ->name('innovation.experts.agreements.signature');
+});
 Route::get('/research', [PageController::class, 'research'])->name('research');
 // The planning document the hub page is drawn from.
 Route::get('/research/framework', [PageController::class, 'researchFramework'])->name('research.framework');

@@ -169,6 +169,7 @@ return [
     'external' => 'External',
     'current_job' => 'Current job or employer',
     'designation' => 'Current designation',
+    'rich_consultancy_designation' => 'RICH Consultancy Designation',
     'tags_hint' => 'Separate each tag with a comma.',
     'publish_portfolio' => 'Show this file on my public profile',
     'publish' => 'Publish',

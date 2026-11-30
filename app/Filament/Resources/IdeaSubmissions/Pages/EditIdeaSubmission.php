@@ -11,6 +11,13 @@ class EditIdeaSubmission extends EditRecord
 {
     protected static string $resource = IdeaSubmissionResource::class;
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['stage'] = $this->record->boardStage();
+
+        return $data;
+    }
+
     protected function mutateFormDataBeforeSave(array $data): array
     {
         if (($data['status'] ?? null) === 'final_selected'

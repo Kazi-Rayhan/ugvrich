@@ -169,6 +169,7 @@ return [
     'external' => 'বহিরাগত',
     'current_job' => 'বর্তমান কর্মস্থল বা নিয়োগকর্তা',
     'designation' => 'বর্তমান পদবি',
+    'rich_consultancy_designation' => 'রিচ পরামর্শ শাখার পদবি',
     'tags_hint' => 'প্রতিটি ট্যাগ কমা দিয়ে আলাদা করুন।',
     'publish_portfolio' => 'আমার পাবলিক প্রোফাইলে এই ফাইলটি দেখান',
     'publish' => 'প্রকাশ করুন',

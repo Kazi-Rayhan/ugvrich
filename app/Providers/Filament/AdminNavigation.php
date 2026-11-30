@@ -3,6 +3,10 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\AssignInnovationExperts;
+use App\Filament\Pages\EditInnovationExpertAssignment;
+use App\Filament\Pages\ListInnovationExpertAssignments;
+use App\Filament\Pages\IdeaBoard;
 use App\Filament\Pages\ManageSiteSettings;
 use App\Filament\Pages\ReportsAnalytics;
 use App\Filament\Resources\Clients\ClientResource;
@@ -22,6 +26,8 @@ use App\Filament\Resources\FinanceAccounts\FinanceAccountResource;
 use App\Filament\Resources\FinanceTransactions\FinanceTransactionResource;
 use App\Filament\Resources\FundingOpportunities\FundingOpportunityResource;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
+use App\Filament\Resources\InnovationExpertApplications\InnovationExpertApplicationResource;
+use App\Filament\Resources\InnovationExpertPolicies\InnovationExpertPolicyResource;
 use App\Filament\Resources\InnovationAreas\InnovationAreaResource;
 use App\Filament\Resources\Innovations\InnovationResource;
 use App\Filament\Resources\Orders\OrderResource;
@@ -81,10 +87,6 @@ class AdminNavigation
                     ->isActiveWhen(fn () => request()->routeIs(Dashboard::getRouteName())),
 
                 $this->filtered('Research Projects', Heroicon::OutlinedBeaker, ProjectResource::class, 'type', 'research'),
-                $this->filtered('Innovation Projects', Heroicon::OutlinedLightBulb, ProjectResource::class, 'type', 'innovation'),
-
-                $this->resource('Idea Submission', Heroicon::OutlinedInboxArrowDown, IdeaSubmissionResource::class)
-                    ->badge(fn () => ($n = IdeaSubmission::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
 
                 $this->resource('Experts', Heroicon::OutlinedAcademicCap, ExpertResource::class),
                 $this->resource(__('researcher.users_menu'), Heroicon::OutlinedUsers, ResearcherUserResource::class),
@@ -105,11 +107,27 @@ class AdminNavigation
                     ->isActiveWhen(fn () => request()->routeIs(ReportsAnalytics::getRouteName())),
             ]),
 
-            // The Innovation Wing's own content, kept in view rather than inside
-            // the collapsed Website Content group: the areas (the Innovation
-            // menu, the area pages) and the innovations shown on the page.
-            NavigationGroup::make('Innovation Wing')
+            NavigationGroup::make('Deputy Director')
                 ->icon(Heroicon::OutlinedLightBulb)
+                ->collapsible()
+                ->items([
+                    $this->resource('Idea Submissions', null, IdeaSubmissionResource::class)
+                        ->badge(fn () => ($n = IdeaSubmission::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
+                    NavigationItem::make('Idea Board')
+                        ->url(fn () => IdeaBoard::getUrl())
+                        ->visible(fn () => IdeaBoard::canAccess())
+                        ->isActiveWhen(fn () => request()->routeIs(IdeaBoard::getRouteName())),
+                    $this->resource('Innovation Expert Applications', null, InnovationExpertApplicationResource::class),
+                    $this->resource('Innovation Expert Policies', null, InnovationExpertPolicyResource::class),
+                    NavigationItem::make('Assign Experts')
+                        ->url(fn () => ListInnovationExpertAssignments::getUrl())
+                        ->visible(fn () => AssignInnovationExperts::canAccess())
+                        ->isActiveWhen(fn () => request()->routeIs(ListInnovationExpertAssignments::getRouteName(), AssignInnovationExperts::getRouteName(), EditInnovationExpertAssignment::getRouteName())),
+                    $this->filtered('Innovation Projects', null, ProjectResource::class, 'type', 'innovation'),
+                ]),
+
+            NavigationGroup::make('Innovation Frontend')
+                ->icon(Heroicon::OutlinedGlobeAlt)
                 ->collapsible()
                 ->items([
                     $this->resource('Innovation Areas', null, InnovationAreaResource::class),

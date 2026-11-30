@@ -69,14 +69,13 @@ class InnovatorTest extends TestCase
         $this->submit();
         $user = User::where('email', 'green@example.com')->sole();
 
-        $token = null;
-        Notification::assertSentTo($user, SetInnovatorPassword::class, function ($notification) use (&$token, $user) {
-            $token = (fn () => $this->token)->call($notification);
+        $mail = Notification::sent($user, SetInnovatorPassword::class)->sole()->toMail($user);
+        $this->assertContains(__('innovator.mail.login_email', ['email' => $user->email]), $mail->introLines);
+        $this->assertContains(__('innovator.mail.sign_in', ['url' => route('login')]), $mail->outroLines);
+        $token = basename(parse_url($mail->actionUrl, PHP_URL_PATH));
 
-            return true;
-        });
-
-        $this->get(route('innovator.password.set', ['token' => $token, 'email' => $user->email]))->assertOk();
+        auth()->logout();
+        $this->get($mail->actionUrl)->assertOk();
 
         $this->post(route('innovator.password.update'), [
             'token' => $token,
@@ -95,6 +94,50 @@ class InnovatorTest extends TestCase
 
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'secret-pass'])
             ->assertRedirect(route('innovator.dashboard', absolute: false));
+    }
+
+    public function test_workspace_profile_security_and_idea_messages(): void
+    {
+        $this->submit()->assertRedirect(route('ideas.thanks'));
+        $idea = IdeaSubmission::sole();
+        $owner = $idea->user;
+        $owner->update(['password' => 'current-password']);
+        $this->actingAs($owner);
+
+        $this->get(route('innovator.profile'))->assertOk();
+        $this->patch(route('innovator.profile.update'), [
+            'name' => 'Campus Innovator',
+            'phone' => '01700000001',
+            'extracurricular_activities' => 'Robotics club',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Robotics club', $owner->fresh()->researcherProfile->extracurricular_activities);
+
+        $this->get(route('innovator.security'))->assertOk();
+        $this->put(route('innovator.security.update'), [
+            'current_password' => 'current-password',
+            'password' => 'updated-password',
+            'password_confirmation' => 'updated-password',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('updated-password', $owner->fresh()->password));
+
+        $this->post(route('innovator.ideas.message', $idea), ['body' => 'I have an updated sketch.'])
+            ->assertRedirect(route('innovator.ideas.show', $idea).'#messages');
+        $this->actingAs(User::factory()->create());
+        \Livewire\Livewire::test(\App\Filament\Resources\IdeaSubmissions\Pages\ViewIdeaSubmission::class, ['record' => $idea->getRouteKey()])
+            ->callAction('reply', data: ['body' => 'Please share it with the Wing.']);
+        $this->actingAs($owner)->get(route('innovator.ideas.show', $idea))
+            ->assertOk()->assertSeeText('I have an updated sketch.')->assertSeeText('Please share it with the Wing.');
+
+        $englishIdea = app('url')->inLocale('en', 'innovator.ideas.show', [$idea->id]);
+        $banglaIdea = app('url')->inLocale('bn', 'innovator.ideas.show', [$idea->id]);
+        $this->get($banglaIdea)->assertOk()->assertSeeText(__('innovator.workspace.messages', locale: 'bn'))
+            ->assertSee($englishIdea)->assertSee('innovator-bottom-nav');
+        $this->get($englishIdea)->assertOk()->assertSeeText('Messages from RICH')->assertSee($banglaIdea);
+
+        $this->actingAs(User::factory()->create(['role' => User::INNOVATOR]));
+        $this->get(route('innovator.ideas.show', $idea))->assertNotFound();
+        $this->post(route('innovator.ideas.message', $idea), ['body' => 'Unrelated user'])->assertNotFound();
+        $this->get(route('innovator.ideas.paper', [$idea, 'original']))->assertNotFound();
     }
 
     public function test_a_second_idea_from_the_same_email_joins_the_same_account(): void

@@ -58,6 +58,7 @@ class User extends Authenticatable implements FilamentUser
     public const INNOVATOR = 'innovator';
 
     public const EXPERT = 'expert';
+    public const INNOVATION_EXPERT = 'innovation_expert';
 
     public const CLIENT = 'client';
 

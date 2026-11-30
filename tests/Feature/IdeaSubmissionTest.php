@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\IdeaSubmission;
+use App\Models\InnovationArea;
 use App\Models\User;
 use App\Filament\Resources\IdeaSubmissions\Pages\ListIdeaSubmissions;
 use App\Filament\Resources\IdeaSubmissions\Pages\EditIdeaSubmission;
@@ -79,7 +80,8 @@ class IdeaSubmissionTest extends TestCase
 
     public function test_idea_form_renders(): void
     {
-        $this->get(route('ideas.create'))->assertOk()->assertSee('Submit your idea', false);
+        $this->get(route('ideas.create'))->assertOk()
+            ->assertSeeTextInOrder(['Send your idea', 'About you', 'Your idea', 'Money needed', 'Check & send']);
     }
 
     public function test_an_idea_is_stored_with_its_attachment(): void
@@ -103,6 +105,76 @@ class IdeaSubmissionTest extends TestCase
         $this->assertSame('idea', $idea->stage);
         $this->assertSame('new', $idea->status);
         Storage::disk('public')->assertExists($idea->document);
+    }
+
+    public function test_the_wizard_persists_proposal_details_and_protects_attachments(): void
+    {
+        Storage::fake('local');
+        $area = InnovationArea::create(['name' => 'Clean Mobility', 'slug' => 'clean-mobility', 'is_active' => true]);
+        $this->get(route('ideas.create'))->assertOk()->assertSeeText($area->name);
+
+        $submission = [
+            'wizard' => '1',
+            'name' => 'Test team',
+            'email' => 'team@example.com',
+            'phone' => '01700000000',
+            'role' => 'company',
+            'title' => 'Solar prototype',
+            'area' => $area->slug,
+            'problem' => 'Charging is expensive.',
+            'solution' => 'Use a solar panel.',
+            'members' => [
+                ['name' => 'Test member', 'identifier' => 'CSE-123'],
+                ['name' => '', 'identifier' => ''],
+            ],
+            'items' => [
+                ['name' => '', 'quantity' => '', 'price' => ''],
+                ['name' => 'Panel', 'quantity' => '2', 'price' => '6500.50'],
+            ],
+            'help' => ['Money'],
+            'own_idea' => '1',
+            'contact' => '1',
+            'profit_share' => '1',
+            'attachments' => [UploadedFile::fake()->create('sketch.pdf', 80, 'application/pdf')],
+            'signed_letter' => UploadedFile::fake()->create('signed-proposal.pdf', 80, 'application/pdf'),
+            'letter_text' => 'Draft text replaced by the signed letter.',
+        ];
+        $this->post(route('ideas.store'), $submission)->assertRedirect(route('ideas.thanks'));
+
+        $idea = IdeaSubmission::sole();
+        $this->assertAuthenticatedAs($idea->user);
+        $this->assertTrue($idea->user->isInnovator());
+        $this->get(route('ideas.thanks'))->assertOk()->assertSee(route('innovator.dashboard'));
+        $this->get(route('innovator.dashboard'))->assertOk()->assertSeeText($idea->title);
+        $this->assertSame('Clean Mobility', $idea->details['area_name']);
+        $this->assertSame('company', $idea->role);
+        $this->assertSame([['name' => 'Test member', 'identifier' => 'CSE-123']], $idea->details['members']);
+        $this->assertSame([['name' => 'Panel', 'quantity' => '2', 'price' => '6500.50']], $idea->details['items']);
+        Storage::disk('local')->assertExists($idea->details['attachments'][0]['path']);
+        Storage::disk('local')->assertExists($idea->details['signed_letter']['path']);
+        $this->assertArrayNotHasKey('letter_text', $idea->details);
+
+        $url = route('admin.ideas.attachment', [$idea, 0]);
+        $letterUrl = route('admin.ideas.attachment', [$idea, 'letter']);
+        $this->get($url)->assertForbidden();
+        $this->get($letterUrl)->assertForbidden();
+        $this->actingAs(User::factory()->create())->get($url)->assertDownload('sketch.pdf');
+        $this->get($letterUrl)->assertDownload('signed-proposal.pdf');
+
+        auth()->logout();
+        $this->post(route('ideas.store'), $submission)->assertSessionHasErrors(['email']);
+        $this->assertGuest();
+        $this->assertSame(1, IdeaSubmission::count());
+    }
+
+    public function test_signing_in_from_the_idea_form_returns_to_it(): void
+    {
+        $user = User::factory()->create(['role' => User::INNOVATOR]);
+
+        $this->get(route('login', ['from' => 'submit-idea']))->assertOk();
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect(route('ideas.create'));
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_an_idea_needs_the_registration_details_and_a_file(): void

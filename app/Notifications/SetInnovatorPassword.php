@@ -24,9 +24,10 @@ class SetInnovatorPassword extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
+        $email = $notifiable->getEmailForPasswordReset();
         $url = route('innovator.password.set', [
             'token' => $this->token,
-            'email' => $notifiable->getEmailForPasswordReset(),
+            'email' => $email,
         ]);
 
         return (new MailMessage)
@@ -34,7 +35,9 @@ class SetInnovatorPassword extends Notification
             ->greeting(__('innovator.mail.greeting', ['name' => $notifiable->name]))
             ->line(__('innovator.mail.received', ['title' => $this->ideaTitle]))
             ->line(__('innovator.mail.account'))
+            ->line(__('innovator.mail.login_email', ['email' => $email]))
             ->action(__('innovator.mail.action'), $url)
-            ->line(__('innovator.mail.expiry'));
+            ->line(__('innovator.mail.expiry'))
+            ->line(__('innovator.mail.sign_in', ['url' => route('login')]));
     }
 }

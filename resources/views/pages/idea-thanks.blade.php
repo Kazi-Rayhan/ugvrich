@@ -59,9 +59,7 @@
                                     </span>
                                     <p class="text-[13px] leading-relaxed text-amber-900">
                                         <span class="font-semibold">{{ __('site.thanks.reminder_label') }}</span>
-                                        {{ $account === 'new'
-                                            ? __('innovator.thanks.new', ['email' => $submission['email'] ?? ''])
-                                            : __('innovator.thanks.existing') }}
+                                        {{ __('innovator.thanks.'.$account, ['email' => $submission['email'] ?? '']) }}
                                     </p>
                                 </div>
 

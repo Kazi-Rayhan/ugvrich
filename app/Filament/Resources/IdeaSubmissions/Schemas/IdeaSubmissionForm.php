@@ -67,7 +67,7 @@ class IdeaSubmissionForm
                             ->required()
                             ->default('idea')
                             ->native(false)
-                            ->options(config('rich.startup_stages')),
+                            ->options(config('rich.idea_stages')),
 
                         Select::make('status')
                             ->required()

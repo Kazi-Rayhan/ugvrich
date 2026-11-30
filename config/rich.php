@@ -53,11 +53,30 @@ return [
     ],
 
     // The categories an idea is submitted under, on the Submit your idea form.
+    'idea_stages' => [
+        'idea' => 'Received',
+        'evaluation' => 'First check',
+        'mentorship' => 'Expert review',
+        'deal_agreement' => 'Deal & agreement',
+        'prototype' => 'Prototype',
+        'testing' => 'Testing',
+        'patent' => 'Patent / IP',
+        'production' => 'Production',
+    ],
+
     'idea_categories' => [
         'engineering' => 'Engineering & Technology',
         'business' => 'Business & Entrepreneurship',
         'arts' => 'Arts, Humanities & Social Innovation',
         'other' => 'Others',
+    ],
+
+    'idea_areas' => [
+        'solar' => 'Solar & Green Mobility',
+        'health' => 'Safety & Smart Health',
+        'infrastructure' => 'Smart Infrastructure',
+        'digital' => 'AI & Digital Knowledge',
+        'other' => 'Other',
     ],
 
     // Who can submit an idea.
@@ -67,6 +86,8 @@ return [
         'staff' => 'Staff',
         'alumni' => 'Alumni',
         'external' => 'External',
+        'public' => 'General public',
+        'company' => 'Company / Startup',
     ],
 
     // key => label, in pipeline order.

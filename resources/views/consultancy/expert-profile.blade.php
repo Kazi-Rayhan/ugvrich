@@ -102,6 +102,7 @@
                         'department' => $expert?->department,
                         'current_job' => $expert?->current_job,
                         'designation' => $designation,
+                        'rich_consultancy_designation' => $expert?->rich_consultancy_designation,
                         'affiliation' => $expert?->affiliation_type ? __('consultancy_engagement.'.$expert->affiliation_type) : null,
                     ] as $key => $value)
                         <div>
@@ -181,6 +182,7 @@
                 @foreach ([
                     'name' => ['public_name', $expert?->inLocale('name', 'en') ?? $application->name, 150, 'text', true],
                     'occupation' => ['designation', $expert?->inLocale('designation', 'en') ?? $application->occupation, 150, 'text', true],
+                    'rich_consultancy_designation' => ['rich_consultancy_designation', $expert?->rich_consultancy_designation, 150, 'text', false],
                     'current_job' => ['current_job', $expert?->inLocale('current_job', 'en'), 150, 'text', false],
                     'phone' => ['phone', $application->phone, 40, 'tel', true],
                     'location' => ['location', $application->location, 150, 'text', true],
@@ -191,6 +193,7 @@
                         {{ __('consultancy_engagement.'.$label) }}
                         @if (in_array($key, ['name', 'occupation', 'current_job', 'department'], true)) (English) @endif
                         <input class="field-input mt-2" name="{{ $key }}" type="{{ $type }}" value="{{ old($key, $value) }}" maxlength="{{ $max }}" @required($required)>
+                        @error($key)<span role="alert">{{ $message }}</span>@enderror
                     </label>
                 @endforeach
                 <label class="field-label">

@@ -62,6 +62,14 @@ class IdeaSubmissionResource extends Resource
         };
 
         return $schema->components([
+            Section::make('Messages with the innovator')
+                ->visible(fn (IdeaSubmission $record) => $record->messages()->exists())
+                ->schema([
+                    TextEntry::make('message_history')->hiddenLabel()->listWithLineBreaks()
+                        ->state(fn (IdeaSubmission $record) => $record->messages()->oldest()->get()->map(
+                            fn ($message) => ($message->from_team ? 'RICH' : 'Innovator').' · '.$message->created_at->format('j M Y, g:i A').' — '.$message->body,
+                        )->all()),
+                ]),
             Section::make()
                 ->columns(4)
                 ->schema([
@@ -75,8 +83,48 @@ class IdeaSubmissionResource extends Resource
                         ->label('Journey stage')
                         ->badge()
                         ->color('info')
-                        ->formatStateUsing(fn (?string $state) => config('rich.startup_stages.'.$state, $state))
+                        ->formatStateUsing(fn (IdeaSubmission $record) => $record->stage_label)
                         ->placeholder('—'),
+                ]),
+
+            Section::make('Submission details')
+                ->visible(fn (IdeaSubmission $record) => filled($record->details))
+                ->columns(2)
+                ->schema([
+                    TextEntry::make('details.area')->label('Area')
+                        ->formatStateUsing(fn (string $state, IdeaSubmission $record) => $record->details['area_name'] ?? config('rich.idea_areas.'.$state, $state)),
+                    TextEntry::make('details.progress')->label('Current progress'),
+                    TextEntry::make('details.student_id')->label('Student ID'),
+                    TextEntry::make('details.team_name')->label('Team name'),
+                    TextEntry::make('team_members')->label('Team members')->listWithLineBreaks()
+                        ->state(fn (IdeaSubmission $record) => array_map(
+                            fn (array|string $member) => is_array($member) ? $member['name'].' ('.$member['identifier'].')' : $member,
+                            $record->details['members'] ?? [],
+                        )),
+                    TextEntry::make('details.build_time')->label('Time needed to build'),
+                    TextEntry::make('details.novelty')->label('What is new')->columnSpanFull(),
+                    TextEntry::make('details.video_url')->label('Video link')->columnSpanFull(),
+                    TextEntry::make('details.letter_text')->label('Proposal letter text')->columnSpanFull()
+                        ->visible(fn (IdeaSubmission $record) => filled($record->details['letter_text'] ?? null))
+                        ->extraAttributes(['class' => 'whitespace-pre-wrap']),
+                    TextEntry::make('details.signed_letter.name')->label('Signed proposal letter')->columnSpanFull()
+                        ->visible(fn (IdeaSubmission $record) => isset($record->details['signed_letter']))
+                        ->url(fn (IdeaSubmission $record) => route('admin.ideas.attachment', [$record, 'letter'])),
+                    TextEntry::make('budget')->label('Budget')->columnSpanFull()->listWithLineBreaks()
+                        ->state(function (IdeaSubmission $record): array {
+                            $items = $record->details['items'] ?? [];
+                            $lines = array_map(fn (array $item) => $item['name'].' × '.$item['quantity'].' — Tk '.number_format($item['price'] * $item['quantity'], 2), $items);
+                            if ($items !== []) {
+                                $lines[] = 'Total — Tk '.number_format(array_sum(array_map(fn (array $item) => $item['price'] * $item['quantity'], $items)), 2);
+                            }
+
+                            return $lines;
+                        }),
+                    ...array_map(fn (int $index) => TextEntry::make('attachment_'.$index)
+                        ->label('Attachment '.($index + 1))
+                        ->visible(fn (IdeaSubmission $record) => isset($record->details['attachments'][$index]))
+                        ->state(fn (IdeaSubmission $record) => $record->details['attachments'][$index]['name'] ?? null)
+                        ->url(fn (IdeaSubmission $record) => route('admin.ideas.attachment', [$record, $index])), range(0, 4)),
                 ]),
 
             Section::make('The idea')

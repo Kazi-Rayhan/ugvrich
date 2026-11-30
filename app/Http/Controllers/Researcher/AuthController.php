@@ -54,8 +54,12 @@ class AuthController extends Controller
         return redirect()->route('researcher.dashboard')->with('welcome', true);
     }
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
+        if ($request->query('from') === 'submit-idea') {
+            $request->session()->put('url.intended', route('ideas.create'));
+        }
+
         return view('researcher.auth.login');
     }
 

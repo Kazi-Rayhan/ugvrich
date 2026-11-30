@@ -5,6 +5,7 @@
     'required' => false,
     'placeholder' => null,
     'icon' => null,
+    'value' => null,
 ])
 
 <div>
@@ -20,7 +21,7 @@
             <x-ui-icon :name="$icon" class="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-400 transition-colors group-focus-within:text-brand-600" />
         @endif
 
-        <input id="{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ old($name) }}"
+        <input id="{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ old($name, $value) }}"
                @if ($required) required @endif
                placeholder="{{ $placeholder }}"
                @error($name) aria-invalid="true" @enderror

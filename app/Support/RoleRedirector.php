@@ -16,6 +16,7 @@ class RoleRedirector
     public static function pathFor(User $user): string
     {
         return match (true) {
+            $user->role === User::INNOVATION_EXPERT => route('innovation.experts.dashboard', absolute: false),
             $user->role === User::CLIENT => route('client.dashboard', absolute: false),
             $user->role === User::EXPERT => route('expert.dashboard', absolute: false),
             $user->role !== User::ADMIN && $user->consultancyApplication()

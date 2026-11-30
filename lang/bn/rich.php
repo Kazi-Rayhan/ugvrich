@@ -37,6 +37,17 @@ return [
         'RICH' => 'ইউজিভি রিচ (আন্তঃবিভাগীয়)',
     ],
 
+    'idea_stages' => [
+        'idea' => 'গৃহীত',
+        'evaluation' => 'প্রাথমিক যাচাই',
+        'mentorship' => 'বিশেষজ্ঞ পর্যালোচনা',
+        'deal_agreement' => 'সমঝোতা ও চুক্তি',
+        'prototype' => 'প্রোটোটাইপ',
+        'testing' => 'পরীক্ষা',
+        'patent' => 'পেটেন্ট / মেধাস্বত্ব',
+        'production' => 'উৎপাদন',
+    ],
+
     'startup_stages' => [
         'idea' => 'ধারণা জমা',
         'evaluation' => 'মূল্যায়ন',

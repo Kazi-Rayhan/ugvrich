@@ -3,15 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\IdeaSubmission;
+use App\Models\InnovationArea;
 use App\Models\User;
 use App\Notifications\SetInnovatorPassword;
 use App\Support\Site;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -31,7 +35,10 @@ class IdeaSubmissionController extends Controller
 
         return view('pages.submit-idea', [
             'innovator' => $innovator,
-            'innovatorPhone' => $innovator?->ideaSubmissions()->value('phone'),
+            'innovatorPhone' => $innovator?->researcherProfile
+                ? $innovator->researcherProfile->phone
+                : $innovator?->ideaSubmissions()->value('phone'),
+            'areas' => $this->submissionAreas(),
         ]);
     }
 
@@ -42,31 +49,121 @@ class IdeaSubmissionController extends Controller
             return redirect()->route('ideas.create');
         }
 
-        // Two steps on the form: register (who, how to reach them, a working
-        // title), then the idea itself as one uploaded file.
+        $wizard = $request->boolean('wizard');
+        $areas = $wizard ? $this->submissionAreas() : [];
+        if ($wizard && is_array($request->input('members'))) {
+            $request->merge(['members' => array_filter($request->input('members'), fn ($member) => $member !== null
+                && (! is_array($member) || collect($member)->contains(fn ($value) => $value !== null && $value !== '')))]);
+        }
+        if ($wizard && is_array($request->input('items'))) {
+            $request->merge(['items' => array_filter($request->input('items'), fn ($item) => ! is_array($item) || collect($item)->contains(fn ($value) => $value !== null && $value !== '')
+            )]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],          // a person or a team
             'email' => ['required', 'email:rfc', 'max:180'],
             'phone' => ['required', 'string', 'max:40'],
             'title' => ['required', 'string', 'max:200'],
-            'category' => ['required', Rule::in(array_keys(config('rich.idea_categories')))],
-            'document' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,ppt,pptx,zip,png,jpg,jpeg'],
             'role' => ['nullable', Rule::in(array_keys(config('rich.idea_roles')))],
             'website' => ['nullable', 'size:0'], // honeypot
-        ], [
+        ] + ($wizard ? [
+            'department' => ['nullable', Rule::in(array_keys(config('rich.departments')))],
+            'student_id' => ['nullable', 'string', 'max:60'],
+            'team_name' => ['nullable', 'string', 'max:150'],
+            'members' => ['nullable', 'array', 'max:20'],
+            'members.*' => ['required', 'array:name,identifier'],
+            'members.*.name' => ['required', 'string', 'max:150'],
+            'members.*.identifier' => ['required', 'string', 'max:150'],
+            'area' => ['required', 'string', Rule::in(array_keys($areas))],
+            'problem' => ['required', 'string', 'max:10000'],
+            'solution' => ['required', 'string', 'max:10000'],
+            'beneficiaries' => ['nullable', 'string', 'max:2000'],
+            'novelty' => ['nullable', 'string', 'max:2000'],
+            'progress' => ['nullable', Rule::in(['Only an idea', 'Drawing / design', 'Small model', 'Working prototype'])],
+            'video_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'attachments' => ['nullable', 'array', 'max:5'],
+            'attachments.*' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf'],
+            'signed_letter' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf'],
+            'letter_text' => ['nullable', 'string', 'max:30000'],
+            'items' => ['nullable', 'array', 'max:20'],
+            'items.*' => ['array:name,quantity,price'],
+            'items.*.name' => ['required', 'string', 'max:150'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99999'],
+            'items.*.price' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999'],
+            'build_time' => ['nullable', Rule::in(['1 month', '2 months', '3 months', '6 months', '12 months', 'More than 12 months'])],
+            'help' => ['nullable', 'array', 'max:4'],
+            'help.*' => ['required', 'distinct', Rule::in(['Money', 'Lab / workshop', 'Expert guide', 'Patent help'])],
+            'own_idea' => ['accepted'],
+            'contact' => ['accepted'],
+            'profit_share' => ['accepted'],
+        ] : [
+            'category' => ['required', Rule::in(array_keys(config('rich.idea_categories')))],
+            'document' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,ppt,pptx,zip,png,jpg,jpeg'],
+        ]), [
             'document.required' => __('site.ideas.file_required'),
             'website.size' => 'Submission rejected.',
         ]);
 
         unset($data['website']);
 
-        if ($request->hasFile('document')) {
-            $data['document'] = $request->file('document')->store('idea-submissions', 'public');
+        if ($wizard && $request->user() && ! $request->user()->isInnovator()) {
+            throw ValidationException::withMessages(['email' => __('innovator.submit.switch_account')]);
         }
 
-        [$user, $isNew] = $this->innovatorFor($request, $data);
+        if ($request->user()?->isInnovator()) {
+            $data['email'] = $request->user()->email;
+        }
 
-        $idea = IdeaSubmission::create($data + ['user_id' => $user?->id]);
+        $stored = [];
+        $disk = $wizard ? 'local' : 'public';
+        try {
+            if ($wizard) {
+                $details = [];
+                foreach (['student_id', 'team_name', 'members', 'area', 'novelty', 'progress', 'video_url', 'items', 'build_time', 'help', 'own_idea', 'contact', 'profit_share'] as $key) {
+                    if (array_key_exists($key, $data)) {
+                        $details[$key] = $data[$key];
+                        unset($data[$key]);
+                    }
+                }
+                $details['members'] = array_values($details['members'] ?? []);
+                $details['items'] = array_values($details['items'] ?? []);
+                $details['area_name'] = $areas[$details['area']];
+                $details['attachments'] = [];
+                foreach ($data['attachments'] ?? [] as $file) {
+                    $path = $file->store('idea-submissions', $disk);
+                    throw_unless($path, new \RuntimeException('Unable to store idea attachment.'));
+                    $stored[] = $path;
+                    $details['attachments'][] = ['path' => $path, 'name' => $file->getClientOriginalName()];
+                }
+                if ($signedLetter = $data['signed_letter'] ?? null) {
+                    $path = $signedLetter->store('idea-submissions', $disk);
+                    throw_unless($path, new \RuntimeException('Unable to store signed proposal letter.'));
+                    $stored[] = $path;
+                    $details['signed_letter'] = ['path' => $path, 'name' => $signedLetter->getClientOriginalName()];
+                } elseif (isset($data['letter_text'])) {
+                    $details['letter_text'] = $data['letter_text'];
+                }
+                unset($data['attachments'], $data['signed_letter'], $data['letter_text']);
+                $data['details'] = $details;
+                $data['category'] = $details['area'] === 'other' ? 'other' : 'engineering';
+                $data['resources_needed'] = implode(', ', $details['help'] ?? []);
+            } else {
+                $path = $request->file('document')->store('idea-submissions', $disk);
+                throw_unless($path, new \RuntimeException('Unable to store idea document.'));
+                $stored[] = $path;
+                $data['document'] = $path;
+            }
+
+            [$user, $isNew, $idea] = DB::transaction(function () use ($request, $data, $wizard) {
+                [$user, $isNew] = $this->innovatorFor($request, $data, $wizard);
+
+                return [$user, $isNew, IdeaSubmission::create($data + ['user_id' => $user?->id])];
+            });
+        } catch (Throwable $e) {
+            Storage::disk($disk)->delete($stored);
+            throw $e;
+        }
 
         // A new account gets the link to choose its password. Mail trouble is
         // reported, never allowed to lose the idea that was just submitted.
@@ -96,10 +193,30 @@ class IdeaSubmissionController extends Controller
                 'email' => $idea->email,
                 'account' => match (true) {
                     $linkSent => 'new',
+                    $isNew => 'new_without_email',
                     $user !== null => 'existing',
                     default => null,
                 },
             ]);
+    }
+
+    private function submissionAreas(): array
+    {
+        return InnovationArea::active()->orderBy('sort_order')->orderBy('id')->get()
+            ->mapWithKeys(fn (InnovationArea $area) => [$area->slug => $area->name])
+            ->all() + ['other' => __('innovator.submit.other_area')];
+    }
+
+    public function attachment(Request $request, IdeaSubmission $idea, string $index)
+    {
+        abort_unless($request->user()?->can('viewAny', IdeaSubmission::class)
+            && $request->user()->can('view', $idea), 403);
+        $attachment = $index === 'letter'
+            ? ($idea->details['signed_letter'] ?? null)
+            : ($idea->details['attachments'][$index] ?? null);
+        abort_unless($attachment && Storage::disk('local')->exists($attachment['path']), 404);
+
+        return Storage::disk('local')->download($attachment['path'], $attachment['name']);
     }
 
     /**
@@ -113,7 +230,7 @@ class IdeaSubmissionController extends Controller
      *
      * @return array{0: ?User, 1: bool}
      */
-    protected function innovatorFor(Request $request, array $data): array
+    protected function innovatorFor(Request $request, array $data, bool $requireSignIn = false): array
     {
         if ($request->user()?->isInnovator()) {
             return [$request->user(), false];
@@ -125,6 +242,10 @@ class IdeaSubmissionController extends Controller
         $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if ($existing) {
+            if ($requireSignIn) {
+                throw ValidationException::withMessages(['email' => __('innovator.submit.existing_email')]);
+            }
+
             return [$existing->isInnovator() ? $existing : null, false];
         }
 
@@ -136,6 +257,10 @@ class IdeaSubmissionController extends Controller
                 'role' => User::INNOVATOR,
             ]);
         } catch (UniqueConstraintViolationException) {
+            if ($requireSignIn) {
+                throw ValidationException::withMessages(['email' => __('innovator.submit.existing_email')]);
+            }
+
             // A second submit raced this one (a double click) and made the
             // account first: use that account, never a second one.
             $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();

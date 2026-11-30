@@ -61,7 +61,7 @@ class IdeaSubmissionsTable
                     ->label('Journey stage')
                     ->badge()
                     ->color('info')
-                    ->formatStateUsing(fn (?string $state) => config('rich.startup_stages.'.$state, $state)),
+                    ->formatStateUsing(fn (IdeaSubmission $record) => $record->stage_label),
 
                 TextColumn::make('selection_notice_sent_at')
                     ->label('Selection notice emailed')
@@ -94,7 +94,9 @@ class IdeaSubmissionsTable
                     'declined' => 'Declined',
                 ]),
 
-                SelectFilter::make('stage')->label('Journey stage')->options(config('rich.startup_stages')),
+                SelectFilter::make('stage')->label('Journey stage')->options(config('rich.idea_stages'))
+                    ->query(fn ($query, array $data) => $query->when(filled($data['value'] ?? null), fn ($query) =>
+                        $query->whereIn('stage', [$data['value'], ...array_keys(IdeaSubmission::LEGACY_STAGES, $data['value'], true)]))),
 
                 SelectFilter::make('category')->options(config('rich.idea_categories')),
                 SelectFilter::make('role')->options(config('rich.idea_roles')),

@@ -464,6 +464,7 @@ class ConsultancyExpertController extends Controller
             'occupation' => ['required', 'string', 'max:150'],
             'name_bn' => ['sometimes', 'nullable', 'string', 'max:150'],
             'designation_bn' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'rich_consultancy_designation' => ['sometimes', 'nullable', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:40'],
             'location' => ['required', 'string', 'max:150'],
             'bio' => ['nullable', 'string', 'max:3000'],
@@ -487,7 +488,7 @@ class ConsultancyExpertController extends Controller
             'designation' => $data['occupation'],
             ...array_intersect_key($data, array_flip([
                 'name_bn', 'designation_bn', 'bio', 'department', 'department_bn',
-                'affiliation_type', 'current_job', 'current_job_bn', 'linkedin',
+                'affiliation_type', 'current_job', 'current_job_bn', 'linkedin', 'rich_consultancy_designation',
             ])),
         ];
         foreach (['expertise', 'expertise_bn', 'professional_skills', 'professional_skills_bn'] as $field) {

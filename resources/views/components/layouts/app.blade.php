@@ -1,6 +1,7 @@
 @props([
     'title' => null,
     'description' => null,
+    'workspace' => false,
 ])
 
 <!DOCTYPE html>
@@ -38,17 +39,17 @@
         {{ __('site.cards.skip_to_content') }}
     </a>
 
-    <x-site-header />
+    @unless ($workspace)
+        <x-site-header />
+    @endunless
 
     <main id="main">
         {{ $slot }}
     </main>
 
-    <x-site-footer />
-
-    {{-- Site-wide, after the footer so it is last in the tab order: a button
-         that floats over everything should not be the first thing a keyboard
-         user meets on every page. --}}
-    <x-floating-actions />
+    @unless ($workspace)
+        <x-site-footer />
+        <x-floating-actions />
+    @endunless
 </body>
 </html>
