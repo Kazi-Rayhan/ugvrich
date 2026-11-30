@@ -2,14 +2,10 @@ import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse';
 import intersect from '@alpinejs/intersect';
 import ideaWizard from './idea-wizard';
-import expertApplication from './expert-application';
-import innovationAgreement from './innovation-agreement';
 
 Alpine.plugin(collapse);
 Alpine.plugin(intersect);
 Alpine.data('ideaWizard', ideaWizard);
-Alpine.data('expertApplication', expertApplication);
-Alpine.data('innovationAgreement', innovationAgreement);
 
 // Fit expertise badges into two actual rows, including space for the remainder.
 Alpine.data('expertTagRows', () => ({

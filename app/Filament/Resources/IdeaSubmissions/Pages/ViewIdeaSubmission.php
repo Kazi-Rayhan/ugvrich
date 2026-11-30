@@ -2,8 +2,6 @@
 
 namespace App\Filament\Resources\IdeaSubmissions\Pages;
 
-use App\Filament\Pages\AssignInnovationExperts;
-use App\Filament\Pages\EditInnovationExpertAssignment;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Models\IdeaSubmission;
 use App\Notifications\IdeaOwnerMessage;
@@ -113,7 +111,7 @@ class ViewIdeaSubmission extends ViewRecord
             }
             $idea->update(['status' => $status, 'reviewed_at' => now()]);
             $idea->messages()->create([
-                'body' => $status === 'declined' ? 'Marked not selected.' : 'Shortlisted for expert review.',
+                'body' => $status === 'declined' ? 'Marked not selected.' : 'Shortlisted.',
                 'kind' => 'decision',
                 'from_team' => true,
             ]);
@@ -130,22 +128,11 @@ class ViewIdeaSubmission extends ViewRecord
             Action::make('askMore')->label('Ask for more info')->color('gray')
                 ->authorize(fn () => auth()->user()->can('update', $this->getRecord()))
                 ->action(fn () => $this->dispatch('idea-contact-template', template: 'more')),
-            Action::make('shortlist')->label('Shortlist & assign experts')->requiresConfirmation()
-                ->authorize(fn () => AssignInnovationExperts::canAccess() && auth()->user()->can('update', $this->getRecord()))
-                ->action(function () {
-                    $this->recordDecision('primary_selected');
-                    $idea = $this->getRecord();
-                    $this->redirect($idea->innovationExperts()->exists()
-                        ? EditInnovationExpertAssignment::getUrl(['idea' => $idea->getKey()])
-                        : AssignInnovationExperts::getUrl(['idea' => $idea->getKey()]));
-                }),
+            Action::make('shortlist')->label('Shortlist')->requiresConfirmation()
+                ->authorize(fn () => auth()->user()->can('update', $this->getRecord()))
+                ->action(fn () => $this->recordDecision('primary_selected'))
+                ->successNotificationTitle('Idea shortlisted'),
             ActionGroup::make([
-                Action::make('assignExperts')
-                    ->label('Assign experts')
-                    ->visible(fn () => AssignInnovationExperts::canAccess() && auth()->user()->can('update', $this->getRecord()))
-                    ->url(fn () => $this->getRecord()->innovationExperts()->exists()
-                        ? EditInnovationExpertAssignment::getUrl(['idea' => $this->getRecord()->getKey()])
-                        : AssignInnovationExperts::getUrl(['idea' => $this->getRecord()->getKey()])),
                 Action::make('reply')
                     ->label('Send message')
                     ->visible(fn () => $this->getRecord()->user_id && auth()->user()->can('update', $this->getRecord()))

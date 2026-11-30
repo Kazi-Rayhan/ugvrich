@@ -96,6 +96,16 @@ class InnovatorTest extends TestCase
             ->assertRedirect(route('innovator.dashboard', absolute: false));
     }
 
+    public function test_retired_innovation_expert_portal_is_unavailable_and_existing_users_can_sign_in(): void
+    {
+        $user = User::factory()->create(['role' => User::INNOVATION_EXPERT, 'password' => 'secret-pass']);
+        $this->get('/en/login')->assertOk()->assertDontSee('/innovation/expert-registration');
+        $this->post('/en/login', ['email' => $user->email, 'password' => 'secret-pass'])
+            ->assertRedirect('/en');
+        $this->get('/en/innovation/expert-dashboard')->assertNotFound();
+        $this->get('/en/innovation/expert-dashboard/agreements')->assertNotFound();
+    }
+
     public function test_workspace_profile_security_and_idea_messages(): void
     {
         $this->submit()->assertRedirect(route('ideas.thanks'));

@@ -52,30 +52,21 @@
             $options = [
                 ['icon' => 'academic', 'href' => route('researcher.register'), 'title' => __('researcher.auth.option_researcher_title'), 'body' => __('researcher.auth.option_researcher_body')],
                 ['icon' => 'briefcase', 'href' => route('consultancy.registration.register'), 'title' => __('researcher.auth.option_expert_title'), 'body' => __('researcher.auth.option_expert_body')],
-                ['icon' => 'lightbulb', 'href' => route('innovation.experts.register'), 'title' => __('researcher.auth.option_innovation_title'), 'body' => __('researcher.auth.option_innovation_body')],
             ];
         @endphp
 
         <div class="login-options-list divide-y divide-white/15">
             @foreach ($options as $option)
-                @if ($option['href'])
-                    <a href="{{ $option['href'] }}" class="group flex min-h-16 items-center gap-3 py-3 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-accent">
-                @else
-                    <div class="flex min-h-16 items-center gap-3 py-3" aria-disabled="true">
-                @endif
-                    <span @class(['grid size-10 shrink-0 place-items-center rounded-xl', 'bg-brand-100 text-brand-800' => $option['href'], 'bg-white/10 text-white/80' => ! $option['href']])>
+                <a href="{{ $option['href'] }}" class="group flex min-h-16 items-center gap-3 py-3 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-accent">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-800">
                         <x-ui-icon :name="$option['icon']" class="h-5 w-5" />
                     </span>
                     <span class="min-w-0 flex-1">
-                        <span @class(['block text-[14.5px] font-semibold', 'text-white' => $option['href'], 'text-white/80' => ! $option['href']])>{{ $option['title'] }}</span>
+                        <span class="block text-[14.5px] font-semibold text-white">{{ $option['title'] }}</span>
                         <span class="mt-0.5 block text-[13px] leading-relaxed text-auth-muted">{{ $option['body'] }}</span>
                     </span>
-                @if ($option['href'])
                     <x-ui-icon name="arrow-up-right" class="size-4 shrink-0 text-auth-accent motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
-                    </a>
-                @else
-                    </div>
-                @endif
+                </a>
             @endforeach
         </div>
         </aside>

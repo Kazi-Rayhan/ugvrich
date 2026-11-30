@@ -58,7 +58,8 @@ class ConsultancyApplicationTest extends TestCase
         $otherExpertise = $otherCategory->services()->create(['name' => 'Building design', 'slug' => 'building-design', 'is_active' => true]);
         $category->services()->create(['name' => 'Retired advisory service', 'slug' => 'retired-advisory', 'is_active' => false]);
 
-        $this->get('/login')->assertOk()->assertSee(route('consultancy.registration.register'))->assertSee(__('researcher.auth.option_innovation_title'));
+        $this->get('/login')->assertOk()->assertSee(route('consultancy.registration.register'))
+            ->assertDontSee('/innovation/expert-registration');
         $this->assertSame(url('/consultancy-request'), route('consultancy.store'));
         $this->get('/consultancy/expert-registration')->assertOk()
             ->assertSee('lang="en"', false)

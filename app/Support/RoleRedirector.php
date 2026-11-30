@@ -16,13 +16,13 @@ class RoleRedirector
     public static function pathFor(User $user): string
     {
         return match (true) {
-            $user->role === User::INNOVATION_EXPERT => route('innovation.experts.dashboard', absolute: false),
             $user->role === User::CLIENT => route('client.dashboard', absolute: false),
             $user->role === User::EXPERT => route('expert.dashboard', absolute: false),
             $user->role !== User::ADMIN && $user->consultancyApplication()
                 ->where('status', \App\Models\ConsultancyApplication::APPROVED)->exists() => route('expert.dashboard', absolute: false),
             $user->isResearcher() => route('researcher.dashboard', absolute: false),
             $user->isInnovator() => route('innovator.dashboard', absolute: false),
+            $user->role === User::INNOVATION_EXPERT => route('home', absolute: false),
             default => '/admin',
         };
     }

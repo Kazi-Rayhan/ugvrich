@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Admin\IdeaSubmissionExportController;
-use App\Http\Controllers\InnovationExpertApplicationController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\SalesPrintController;
 use App\Http\Controllers\Admin\SignatureImageController;
@@ -52,8 +51,6 @@ Route::middleware('auth')->prefix('admin/print')->name('sales.')->group(function
 Route::middleware('auth')->get('/admin/export/idea-submissions', IdeaSubmissionExportController::class)
     ->name('exports.idea-submissions');
 
-Route::middleware('auth')->get('/admin/innovation-expert-proof/{application}/{index}', [InnovationExpertApplicationController::class, 'proof'])
-    ->whereNumber('index')->name('admin.innovation-expert-proof');
 
 Route::middleware('auth')->get('/admin/idea-submissions/{idea}/attachments/{index}', [\App\Http\Controllers\IdeaSubmissionController::class, 'attachment'])
     ->where('index', '[0-4]|letter')->name('admin.ideas.attachment');

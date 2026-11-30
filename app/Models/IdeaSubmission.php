@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Support\Vocabulary;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class IdeaSubmission extends Model
 {
@@ -43,11 +42,6 @@ class IdeaSubmission extends Model
     public function messages(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(IdeaSubmissionMessage::class);
-    }
-
-    public function innovationExperts(): BelongsToMany
-    {
-        return $this->belongsToMany(InnovationExpertApplication::class, 'idea_expert_assignments')->withTimestamps();
     }
 
     public function getCategoryNameAttribute(): ?string

@@ -3,9 +3,6 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Dashboard;
-use App\Filament\Pages\AssignInnovationExperts;
-use App\Filament\Pages\EditInnovationExpertAssignment;
-use App\Filament\Pages\ListInnovationExpertAssignments;
 use App\Filament\Pages\IdeaBoard;
 use App\Filament\Pages\ManageSiteSettings;
 use App\Filament\Pages\ReportsAnalytics;
@@ -26,8 +23,6 @@ use App\Filament\Resources\FinanceAccounts\FinanceAccountResource;
 use App\Filament\Resources\FinanceTransactions\FinanceTransactionResource;
 use App\Filament\Resources\FundingOpportunities\FundingOpportunityResource;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
-use App\Filament\Resources\InnovationExpertApplications\InnovationExpertApplicationResource;
-use App\Filament\Resources\InnovationExpertPolicies\InnovationExpertPolicyResource;
 use App\Filament\Resources\InnovationAreas\InnovationAreaResource;
 use App\Filament\Resources\Innovations\InnovationResource;
 use App\Filament\Resources\Orders\OrderResource;
@@ -117,12 +112,6 @@ class AdminNavigation
                         ->url(fn () => IdeaBoard::getUrl())
                         ->visible(fn () => IdeaBoard::canAccess())
                         ->isActiveWhen(fn () => request()->routeIs(IdeaBoard::getRouteName())),
-                    $this->resource('Innovation Expert Applications', null, InnovationExpertApplicationResource::class),
-                    $this->resource('Innovation Expert Policies', null, InnovationExpertPolicyResource::class),
-                    NavigationItem::make('Assign Experts')
-                        ->url(fn () => ListInnovationExpertAssignments::getUrl())
-                        ->visible(fn () => AssignInnovationExperts::canAccess())
-                        ->isActiveWhen(fn () => request()->routeIs(ListInnovationExpertAssignments::getRouteName(), AssignInnovationExperts::getRouteName(), EditInnovationExpertAssignment::getRouteName())),
                     $this->filtered('Innovation Projects', null, ProjectResource::class, 'type', 'innovation'),
                 ]),
 
