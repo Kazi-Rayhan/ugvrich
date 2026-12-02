@@ -8,6 +8,7 @@ use App\Notifications\IdeaStageAdvanced;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Enums\Width;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification as MailNotification;
@@ -45,19 +46,24 @@ class IdeaBoard extends Page
     {
         abort_unless(static::canAccess(), 403);
         $stages = config('rich.idea_stages');
-        $ideas = IdeaSubmission::query()->whereIn('stage', [...array_keys($stages), ...array_keys(IdeaSubmission::LEGACY_STAGES)])
-            ->orderByRaw('COALESCE(stage_changed_at, created_at) ASC')->orderBy('id')->get();
+        $ideas = IdeaSubmission::query()->orderByRaw('COALESCE(stage_changed_at, created_at) ASC')->orderBy('id')->get();
         $areas = $ideas->mapWithKeys(fn (IdeaSubmission $idea) => [
             $this->areaKey($idea) => $idea->details['area_name'] ?? $idea->category_name ?? 'Uncategorized',
         ])->sort();
         $cutoff = now()->subDays(self::LATE_AFTER_DAYS);
-        $ideas = $ideas->filter(function (IdeaSubmission $idea) use ($cutoff, $stages) {
-            $entered = $idea->stage_changed_at ?? ($idea->stage === 'idea' ? $idea->created_at : null);
+        $ideas = $ideas->filter(function (IdeaSubmission $idea) use ($cutoff) {
+            $entered = $this->enteredStageAt($idea);
 
             return ($this->area === '' || $this->areaKey($idea) === $this->area)
                 && (! $this->onlyLate || ($entered && $entered->lte($cutoff)
-                    && $this->canAdvance($idea) && $idea->boardStage() !== array_key_last($stages)));
+                    && ! in_array($idea->status, ['declined', 'on_hold'], true) && $idea->boardStage() !== 'delivery'));
         })->groupBy(fn (IdeaSubmission $idea) => $idea->boardStage());
+
+        if ($ideas->has('idea') && ! $this->onlyLate) {
+            $ideas->put('idea', $ideas->get('idea')->sortByDesc(
+                fn (IdeaSubmission $idea) => [$idea->created_at->getTimestamp(), $idea->getKey()]
+            ));
+        }
 
         return compact('stages', 'areas', 'ideas', 'cutoff');
     }
@@ -71,7 +77,7 @@ class IdeaBoard extends Page
     public function advance(int $ideaId, string $from, string $to): void
     {
         abort_unless(static::canAccess(), 403);
-        $steps = array_keys(config('rich.idea_stages'));
+        $steps = IdeaSubmission::REVIEW_STAGES;
         $index = array_search($from, $steps, true);
         if ($index === false || ($steps[$index + 1] ?? null) !== $to) {
             Notification::make()->warning()->title('Move the card to the next stage')->send();
@@ -85,7 +91,7 @@ class IdeaBoard extends Page
             if ($idea->boardStage() !== $from || ! $this->canAdvance($idea)) {
                 return null;
             }
-            $idea->update(['stage' => $to]);
+            $idea->update(['stage' => $to, 'status' => $idea->status === 'new' ? 'in_review' : $idea->status]);
 
             return $idea;
         });
@@ -107,7 +113,12 @@ class IdeaBoard extends Page
 
     public function canAdvance(IdeaSubmission $idea): bool
     {
-        return ! in_array($idea->status, ['declined', 'on_hold'], true);
+        return ! $idea->isApproved() && ! in_array($idea->status, ['declined', 'on_hold'], true);
+    }
+
+    public function enteredStageAt(IdeaSubmission $idea): ?Carbon
+    {
+        return $idea->stage_changed_at ?? $idea->reviewed_at ?? $idea->created_at;
     }
 
     private function areaKey(IdeaSubmission $idea): string

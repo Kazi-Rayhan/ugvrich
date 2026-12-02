@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './idea-wizard.css';
 @import './innovator-workspace.css';
+@import './innovator-registration.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

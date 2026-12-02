@@ -32,6 +32,9 @@ class IdeaSubmissionController extends Controller
 
         // A signed-in innovator has registered already: their details are filled in.
         $innovator = $request->user()?->isInnovator() ? $request->user() : null;
+        if ($innovator && ! $innovator->canLeadInnovatorIdea()) {
+            return redirect()->route('innovator.dashboard')->with('saved', __('innovator.membership.leader_required'));
+        }
 
         return view('pages.submit-idea', [
             'innovator' => $innovator,
@@ -48,13 +51,12 @@ class IdeaSubmissionController extends Controller
         if (! $site->ideasOpen()) {
             return redirect()->route('ideas.create');
         }
+        if ($request->user()?->isInnovator() && ! $request->user()->canLeadInnovatorIdea()) {
+            return redirect()->route('innovator.dashboard')->with('saved', __('innovator.membership.leader_required'));
+        }
 
         $wizard = $request->boolean('wizard');
         $areas = $wizard ? $this->submissionAreas() : [];
-        if ($wizard && is_array($request->input('members'))) {
-            $request->merge(['members' => array_filter($request->input('members'), fn ($member) => $member !== null
-                && (! is_array($member) || collect($member)->contains(fn ($value) => $value !== null && $value !== '')))]);
-        }
         if ($wizard && is_array($request->input('items'))) {
             $request->merge(['items' => array_filter($request->input('items'), fn ($item) => ! is_array($item) || collect($item)->contains(fn ($value) => $value !== null && $value !== '')
             )]);
@@ -69,12 +71,9 @@ class IdeaSubmissionController extends Controller
             'website' => ['nullable', 'size:0'], // honeypot
         ] + ($wizard ? [
             'department' => ['nullable', Rule::in(array_keys(config('rich.departments')))],
-            'student_id' => ['nullable', 'string', 'max:60'],
+            'student_id' => ['exclude_unless:role,student', 'nullable', 'string', 'max:60'],
+            'designation' => ['exclude_unless:role,staff', 'nullable', 'string', 'max:150'],
             'team_name' => ['nullable', 'string', 'max:150'],
-            'members' => ['nullable', 'array', 'max:20'],
-            'members.*' => ['required', 'array:name,identifier'],
-            'members.*.name' => ['required', 'string', 'max:150'],
-            'members.*.identifier' => ['required', 'string', 'max:150'],
             'area' => ['required', 'string', Rule::in(array_keys($areas))],
             'problem' => ['required', 'string', 'max:10000'],
             'solution' => ['required', 'string', 'max:10000'],
@@ -106,7 +105,6 @@ class IdeaSubmissionController extends Controller
         ]);
 
         unset($data['website']);
-
         if ($wizard && $request->user() && ! $request->user()->isInnovator()) {
             throw ValidationException::withMessages(['email' => __('innovator.submit.switch_account')]);
         }
@@ -120,13 +118,12 @@ class IdeaSubmissionController extends Controller
         try {
             if ($wizard) {
                 $details = [];
-                foreach (['student_id', 'team_name', 'members', 'area', 'novelty', 'progress', 'video_url', 'items', 'build_time', 'help', 'own_idea', 'contact', 'profit_share'] as $key) {
+                foreach (['student_id', 'designation', 'team_name', 'area', 'novelty', 'progress', 'video_url', 'items', 'build_time', 'help', 'own_idea', 'contact', 'profit_share'] as $key) {
                     if (array_key_exists($key, $data)) {
                         $details[$key] = $data[$key];
                         unset($data[$key]);
                     }
                 }
-                $details['members'] = array_values($details['members'] ?? []);
                 $details['items'] = array_values($details['items'] ?? []);
                 $details['area_name'] = $areas[$details['area']];
                 $details['attachments'] = [];
@@ -157,8 +154,9 @@ class IdeaSubmissionController extends Controller
 
             [$user, $isNew, $idea] = DB::transaction(function () use ($request, $data, $wizard) {
                 [$user, $isNew] = $this->innovatorFor($request, $data, $wizard);
+                $idea = IdeaSubmission::create($data + ['user_id' => $user?->id]);
 
-                return [$user, $isNew, IdeaSubmission::create($data + ['user_id' => $user?->id])];
+                return [$user, $isNew, $idea];
             });
         } catch (Throwable $e) {
             Storage::disk($disk)->delete($stored);
@@ -187,6 +185,7 @@ class IdeaSubmissionController extends Controller
         return redirect()
             ->route('ideas.thanks')
             ->with('idea_submission', [
+                'id' => $wizard && Auth::check() && (int) Auth::id() === (int) $idea->user_id ? $idea->id : null,
                 'reference' => $idea->reference,
                 'name' => $idea->name,
                 'title' => $idea->title,
@@ -273,12 +272,23 @@ class IdeaSubmissionController extends Controller
 
     public function thanks()
     {
-        if (! session()->has('idea_submission')) {
+        $submission = session('idea_submission');
+        if (! $submission) {
             return redirect()->route('startup');
         }
 
+        if (isset($submission['id']) && auth()->user()?->canLeadInnovatorIdea()) {
+            $redirect = redirect()->route('innovator.ideas.team.show', $submission['id'])
+                ->with('saved', __('site.thanks.idea_title'));
+            if (in_array($submission['account'], ['new', 'new_without_email'], true)) {
+                $redirect->with('idea_account_notice', __('innovator.thanks.'.$submission['account'], ['email' => $submission['email']]));
+            }
+
+            return $redirect;
+        }
+
         return view('pages.idea-thanks', [
-            'submission' => session('idea_submission'),
+            'submission' => $submission,
         ]);
     }
 }

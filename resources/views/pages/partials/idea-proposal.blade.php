@@ -34,7 +34,7 @@
             </div>
             <p x-show="proposalSupport" x-text="proposalSupport"></p>
             <p>We confirm this is our own idea. We request that you review it and, if suitable, support us in building the prototype under a written agreement.</p>
-            <p class="idea-letter-signature">Sincerely,<br><strong x-text="draft.name"></strong><br><span x-show="proposalTeam" x-text="'Team: ' + proposalTeam"></span></p>
+            <p class="idea-letter-signature">Sincerely,<br><strong x-text="draft.name"></strong></p>
         </article>
 
         <div class="idea-letter-sidebar">

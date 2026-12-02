@@ -6,19 +6,43 @@
         ['Check & send', 'যাচাই করে পাঠান'],
     ];
     $roles = ['student' => 'Student', 'staff' => 'Teacher / Staff', 'public' => 'General public', 'company' => 'Company / Startup'];
-    $defaults = ['role' => 'student', 'name' => $innovator?->name ?? '', 'email' => $innovator?->email ?? '', 'phone' => $innovatorPhone ?? ''];
+    $defaults = [
+        'role' => $innovator?->innovatorMembership?->member_type === 'lecturer' ? 'staff' : 'student',
+        'name' => $innovator?->name ?? '',
+        'email' => $innovator?->email ?? '',
+        'phone' => $innovatorPhone ?? '',
+        'student_id' => $innovator?->innovatorMembership?->student_id ?? '',
+        'designation' => $innovator?->innovatorMembership?->designation ?? '',
+    ];
     $draft = array_replace($defaults, session()->getOldInput());
 @endphp
 
-<x-layouts.app :title="__('site.actions.submit_idea')" :description="__('site.ideas.meta_description')">
-    <section class="idea-wizard">
-        <div class="container-rich idea-wizard-layout">
+<x-dynamic-component :component="$innovator ? 'innovator-workspace' : 'layouts.app'"
+    :user="$innovator" section="submit"
+    :title="$innovator ? __('innovator.portal') : __('site.actions.submit_idea')"
+    :description="__('site.ideas.meta_description')">
+    @unless ($innovator)
+        <x-page-hero
+            :title="__('site.ideas.hero_title')"
+            :lead="__('site.ideas.hero_lead')"
+            :breadcrumbs="[__('site.nav.startup') => route('startup'), __('site.actions.submit_idea') => null]" />
+    @endunless
+
+    <section class="{{ $innovator ? 'idea-wizard-portal' : 'idea-wizard' }}" data-idea-wizard>
+        <div @class(['container-rich idea-wizard-layout' => ! $innovator])>
           <div class="idea-wizard-wrap">
+            @if ($innovator)
+                <header class="mb-3">
+                    <h1 class="font-display text-2xl font-bold text-navy-900">{{ __('site.actions.submit_idea') }}</h1>
+                    <p class="mt-1 text-sm text-ink-600">Your idea is kept private. Your linked team, the Innovation Wing, and assigned reviewers can see it.</p>
+                </header>
+            @else
             <header>
-                <h1>Send your idea</h1>
+                <h2 class="font-display text-2xl font-bold text-navy-900">Send your idea</h2>
                 <p lang="bn">আপনার আইডিয়া পাঠান — ১০ মিনিট লাগবে। ভালো আইডিয়া হলে UGV RICH টাকা দিয়ে প্রোটোটাইপ বানাবে, লাভের ভাগ আপনিও পাবেন।</p>
-                <p>Your idea is kept private. Only the Innovation Wing team and the experts who check it can see it.</p>
+                <p>Your idea is kept private. Your linked team, the Innovation Wing, and assigned reviewers can see it.</p>
             </header>
+            @endif
 
             @guest
                 <div class="idea-account">
@@ -27,7 +51,7 @@
                 </div>
             @endguest
 
-            @if ($errors->any())
+            @if (! $innovator && $errors->any())
                 <ul class="my-4 list-disc rounded-lg border border-red-200 bg-red-50 p-4 pl-8 text-red-800" role="alert">
                     @foreach ($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -77,22 +101,9 @@
                                         <option value="{{ $code }}">{{ $code }}</option>
                                     @endforeach
                                 </select></label>
-                                <label>Student ID<input name="student_id" x-model="draft.student_id" placeholder="[STUDENT ID]" maxlength="60"></label>
+                                <label x-show="draft.role === 'student'" x-cloak>Student ID<input name="student_id" x-model.trim="draft.student_id" :disabled="draft.role !== 'student'" maxlength="60"></label>
+                                <label x-show="draft.role === 'staff'" x-cloak>Designation<input name="designation" x-model.trim="draft.designation" :disabled="draft.role !== 'staff'" maxlength="150"></label>
                                 <label>Team name (if any)<input name="team_name" x-model="draft.team_name" placeholder="Your team name" maxlength="150"></label>
-                            </div>
-                            <div class="idea-group">
-                                <span class="idea-label">Team members</span>
-                                <p class="idea-note">Add everyone who worked on this idea — their names go on the agreement.</p>
-                                <div class="idea-options idea-team-options">
-                                    <template x-for="(member, index) in draft.members" :key="index">
-                                        <div class="idea-member">
-                                            <label>Full name<input :name="'members[' + index + '][name]'" x-model="member.name" maxlength="150" :required="!!member.identifier"></label>
-                                            <label>Student ID / designation<input :name="'members[' + index + '][identifier]'" x-model="member.identifier" maxlength="150" :required="!!member.name"></label>
-                                            <button type="button" :aria-label="'Remove team member ' + (index + 1)" @click="draft.members.splice(index, 1); save()">×</button>
-                                        </div>
-                                    </template>
-                                    <button class="idea-pill idea-dashed" type="button" x-show="draft.members.length < 20" @click="addMember()">+ Add member</button>
-                                </div>
                             </div>
                         @elseif ($number === 2)
                             <label>Idea name<input name="title" x-model="draft.title" placeholder="Solar-Powered Autonomous Electric Vehicle" maxlength="200" required></label>
@@ -186,7 +197,7 @@
                 @endforeach
 
                 <nav class="idea-actions" aria-label="Form navigation">
-                    <a class="idea-button" href="{{ route('startup') }}" x-show="step === 1">Back</a>
+                    <a class="idea-button" href="{{ route($innovator ? 'innovator.dashboard' : 'startup') }}" x-show="step === 1">Back</a>
                     <button class="idea-button" type="button" x-show="step > 1" x-cloak @click="go(step - 1)">Back</button>
                     <div>
                         <span class="idea-note" x-show="saved" x-cloak>Saved automatically</span>
@@ -197,9 +208,11 @@
             </form>
           </div>
 
-          <div class="idea-wizard-art" aria-hidden="true">
-            @include('pages.partials.idea-illustration')
-          </div>
+          @unless ($innovator)
+              <div class="idea-wizard-art" aria-hidden="true">
+                @include('pages.partials.idea-illustration')
+              </div>
+          @endunless
         </div>
     </section>
-</x-layouts.app>
+</x-dynamic-component>

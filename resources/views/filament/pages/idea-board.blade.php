@@ -38,7 +38,7 @@
             },
          }">
         <div class="idea-board-toolbar">
-            <p>Choose the next stage on a card to move it. The submitter receives an email.</p>
+            <p>Open an idea to review it. Print the agreement from the Agreement pending column.</p>
             <div class="idea-board-filters">
                 <label class="idea-board-area">Area
                     <select wire:model.live="area">
@@ -57,7 +57,7 @@
             @foreach ($stages as $key => $label)
                 @php
                     $lane = $ideas->get($key, collect());
-                    $next = array_keys($stages)[$loop->index + 1] ?? null;
+                    $next = \App\Models\IdeaSubmission::REVIEW_STAGES[$loop->index + 1] ?? null;
                 @endphp
                 <section class="idea-board-lane" aria-labelledby="idea-lane-{{ $key }}"
                          data-stage="{{ $key }}"
@@ -73,9 +73,11 @@
                     </div>
                     @forelse ($lane->take($cardsPerStage) as $idea)
                         @php
-                            $movable = $next && $this->canAdvance($idea) && auth()->user()->can('update', $idea);
-                            $entered = $idea->stage_changed_at ?? ($key === 'idea' ? $idea->created_at : null);
-                            $late = $next && $this->canAdvance($idea) && $entered?->lte($cutoff);
+                            $canUpdate = auth()->user()->can('update', $idea);
+                            $movable = $next && $this->canAdvance($idea) && $canUpdate;
+                            $entered = $this->enteredStageAt($idea);
+                            $late = $key !== 'delivery' && ! in_array($idea->status, ['declined', 'on_hold'], true) && $entered?->lte($cutoff);
+                            $phase = $key === 'delivery' ? $idea->currentPhase() : null;
                         @endphp
                         <article class="idea-board-card" wire:key="idea-card-{{ $idea->id }}"
                                  data-idea-id="{{ $idea->id }}"
@@ -84,6 +86,14 @@
                                 <h3><a href="{{ \App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource::getUrl('view', ['record' => $idea]) }}">{{ $idea->title }}</a></h3>
                             </div>
                             <p>{{ filled($idea->details['team_name'] ?? null) ? $idea->details['team_name'] : $idea->name }}</p>
+                            @if ($key === 'delivery')
+                                <div class="idea-board-progress">
+                                    <strong>{{ $phase['title'] ?? ($idea->timelinePhases() ? 'All phases complete' : 'Waiting for project phases') }}</strong>
+                                    @if ($idea->timelinePhases())
+                                        <p>{{ $idea->completedPhaseCount() }} of {{ count($idea->timelinePhases()) }} complete</p>
+                                    @endif
+                                </div>
+                            @endif
                             <footer>
                                 @if ($entered)
                                     <span @class(['idea-board-age', 'is-late' => $late])>{{ (int) $entered->diffInDays(now()) }} days here</span>
@@ -100,7 +110,24 @@
                                         <option value="{{ $next }}">{{ $stages[$next] }}</option>
                                     </select>
                                 @endif
+                                @if ($key === 'evaluation' && $canUpdate && $this->canAdvance($idea))
+                                    <form method="POST" action="{{ route('admin.ideas.agreement.move', $idea) }}">
+                                        @csrf
+                                        <button type="submit" class="idea-board-move">Move to Agreement pending</button>
+                                    </form>
+                                @elseif ($key === 'deal_agreement' && auth()->user()->can('view', $idea))
+                                    <a class="idea-board-move" href="{{ route('admin.ideas.agreement.print', $idea) }}">Print agreement</a>
+                                @elseif ($key === 'delivery')
+                                    <span class="idea-board-age">✓ Agreement signed</span>
+                                @endif
                             </footer>
+                            @if ($key === 'deal_agreement' && $canUpdate)
+                                <form class="idea-board-sign" method="POST" action="{{ route('admin.ideas.agreement.signed', $idea) }}">
+                                    @csrf
+                                    <label><input type="checkbox" name="signed" value="1" required> Agreement signed</label>
+                                    <button type="submit" class="idea-board-move">Move to Project phases</button>
+                                </form>
+                            @endif
                         </article>
                     @empty
                         <p class="idea-board-empty" x-show="pending?.next !== @js($key)">Nothing yet</p>
@@ -111,7 +138,7 @@
                 </section>
             @endforeach
         </div>
-        <p class="idea-board-note">An idea is marked late after 14 days in a stage.</p>
+        <p class="idea-board-note">Open reviews and unsigned agreements are marked late after 14 days in their stage.</p>
     </div>
 
     <style>
@@ -166,6 +193,10 @@
         .idea-board-card h3 a:hover { text-decoration: underline; }
         .idea-board-reference, .idea-board-card p { color: var(--board-muted); font-size: .8125rem; }
         .idea-board-card footer { flex-wrap: wrap; margin-top: 8px; }
+        .idea-board-sign { display: grid; justify-items: start; gap: .4rem; margin-top: .65rem; padding-top: .65rem; border-top: 1px solid var(--board-border); }
+        .idea-board-sign label { display: flex; align-items: center; gap: .4rem; font-size: .8125rem; }
+        .idea-board-sign input { accent-color: var(--board-brand); }
+        .idea-board-progress { margin-top: 10px; padding: 8px; border-radius: 6px; background: var(--board-accent); font-size: .8125rem; }
         .idea-board-age { border-radius: 5px; padding: 2px 6px; background: var(--board-accent); color: var(--board-brand); font-size: .6875rem; font-weight: 650; }
         .idea-board-age.is-late { color: var(--board-late); background: var(--board-late-bg); }
         .idea-board-move, .idea-board-more { color: var(--board-brand); font-size: .75rem; font-weight: 650; cursor: pointer; }

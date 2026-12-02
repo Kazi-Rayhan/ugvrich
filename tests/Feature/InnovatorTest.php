@@ -26,6 +26,42 @@ class InnovatorTest extends TestCase
         Notification::fake();
     }
 
+    public function test_dashboard_links_to_dedicated_ideas_list_and_detail_pages(): void
+    {
+        $user = User::factory()->create(['role' => User::INNOVATOR]);
+        $anotherOwner = User::factory()->create(['role' => User::INNOVATOR]);
+        $base = ['name' => 'Idea team', 'email' => 'team@example.test'];
+        foreach (range(1, 9) as $index) {
+            IdeaSubmission::create($base + ['user_id' => $user->id, 'title' => 'Earlier idea '.$index]);
+        }
+        $owned = IdeaSubmission::create($base + ['user_id' => $user->id, 'title' => 'Campus shade study']);
+        $shared = IdeaSubmission::create($base + [
+            'user_id' => $anotherOwner->id, 'title' => 'Shared irrigation system', 'status' => 'primary_selected', 'stage' => 'delivery',
+            'details' => [
+                'agreement_signed_at' => now()->toDateTimeString(),
+                'timeline_phases' => [['title' => 'Install the sensor', 'start_date' => '2026-12-10', 'end_date' => '2026-12-20']],
+                'timeline_completed_count' => 1,
+            ],
+        ]);
+        $shared->team()->attach($user->id, ['team_role' => 'supervisor']);
+        $private = IdeaSubmission::create($base + ['user_id' => $anotherOwner->id, 'title' => 'Private project']);
+
+        $this->actingAs($user)->get('/en/innovator/dashboard')->assertOk()
+            ->assertSee('Ideas dashboard')->assertSee('Ideas by stage')
+            ->assertSee('/en/innovator/ideas')->assertSee('of 1')->assertDontSee('Shared irrigation system')
+            ->assertViewHas('ideaCount', 11)->assertViewHas('signedCount', 1)->assertViewHas('completedPhases', 1);
+        $this->get('/en/innovator/ideas')->assertOk()->assertSee('My ideas')
+            ->assertSeeHtml('aria-current="page"')
+            ->assertSee('Campus shade study')->assertSee('Shared irrigation system')->assertSee('Supervisor')
+            ->assertSee('/en/innovator/ideas/'.$shared->id)->assertSee('1/1')
+            ->assertDontSee('Ideas by stage')->assertDontSee('Private project')->assertDontSee('Install the sensor');
+        $this->get('/en/innovator/ideas?page=2')->assertOk()->assertSee('Earlier idea 1');
+        $this->get('/en/innovator/ideas/'.$shared->id)->assertOk()->assertSee('Back to my ideas')
+            ->assertSee('Install the sensor')->assertDontSee('Campus shade study');
+        $this->get('/en/innovator/ideas/'.$owned->id)->assertOk()->assertSee('Campus shade study');
+        $this->get('/en/innovator/ideas/'.$private->id)->assertNotFound();
+    }
+
     protected function submit(array $overrides = [])
     {
         return $this->post(route('ideas.store'), $overrides + [
@@ -85,7 +121,7 @@ class InnovatorTest extends TestCase
         ])->assertRedirect(route('innovator.dashboard'));
 
         $this->assertAuthenticatedAs($user);
-        $this->get(route('innovator.dashboard'))->assertOk()->assertSee('Campus waste sorting assistant');
+        $this->get(route('innovator.ideas.index'))->assertOk()->assertSee('Campus waste sorting assistant');
     }
 
     public function test_signing_in_takes_an_innovator_to_their_dashboard(): void

@@ -2,18 +2,18 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use App\Support\Vocabulary;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class IdeaSubmission extends Model
 {
-    public const LEGACY_STAGES = [
-        'business_model' => 'deal_agreement',
-        'funding' => 'deal_agreement',
-        'startup' => 'production',
-        'market' => 'production',
-    ];
+    public const REVIEW_STAGES = ['idea', 'evaluation'];
+
+    public const APPROVED_STATUSES = ['primary_selected', 'final_selected', 'accepted'];
 
     protected $guarded = [];
 
@@ -44,6 +44,85 @@ class IdeaSubmission extends Model
         return $this->hasMany(IdeaSubmissionMessage::class);
     }
 
+    public function team(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'idea_team_memberships')
+            ->withPivot('team_role')->withTimestamps();
+    }
+
+    public function canBeApproved(): bool
+    {
+        return in_array($this->status, ['new', 'in_review', 'on_hold', 'declined'], true);
+    }
+
+    public function isApproved(): bool
+    {
+        return in_array($this->status, self::APPROVED_STATUSES, true);
+    }
+
+    public function hasTimelineAccess(): bool
+    {
+        return $this->isApproved() && filled($this->details['agreement_signed_at'] ?? null);
+    }
+
+    public function timelinePhases(): array
+    {
+        return $this->details['timeline_phases'] ?? [];
+    }
+
+    public function timelineVersion(): string
+    {
+        return hash('sha256', serialize([$this->timelinePhases(), $this->details['timeline_review'] ?? null]));
+    }
+
+    public function timelineReviewStatus(): ?string
+    {
+        return $this->details['timeline_review']['status'] ?? null;
+    }
+
+    public function canEditTimelineAsTeam(): bool
+    {
+        return $this->hasTimelineAccess() && $this->timelineReviewStatus() === null;
+    }
+
+    public function canVerifyTimeline(): bool
+    {
+        return $this->hasTimelineAccess() && $this->timelinePhases() !== []
+            && in_array($this->timelineReviewStatus(), [null, 'team_confirmed'], true);
+    }
+
+    public function completedPhaseCount(): int
+    {
+        return (int) ($this->details['timeline_completed_count'] ?? 0);
+    }
+
+    public function currentPhase(): ?array
+    {
+        return $this->timelinePhases()[$this->completedPhaseCount()] ?? null;
+    }
+
+    public function currentPhaseVersion(): string
+    {
+        return hash('sha256', serialize($this->currentPhase()));
+    }
+
+    public function requestedAmountInPaisa(): ?int
+    {
+        if (isset($this->details['requested_amount_paisa'])) {
+            return (int) $this->details['requested_amount_paisa'];
+        }
+
+        $items = $this->details['items'] ?? [];
+
+        return $items ? collect($items)->sum(fn ($item) => (int) $item['quantity'] * Money::toMinor($item['price'])) : null;
+    }
+
+    public function scopeVisibleToInnovator(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $query) => $query->where('user_id', $user->id)
+            ->orWhereHas('team', fn (Builder $team) => $team->whereKey($user->id)));
+    }
+
     public function getCategoryNameAttribute(): ?string
     {
         return Vocabulary::label('idea_categories', $this->category);
@@ -67,6 +146,20 @@ class IdeaSubmission extends Model
 
     public function boardStage(): string
     {
-        return self::LEGACY_STAGES[$this->stage] ?? $this->stage;
+        if ($this->isApproved()) {
+            return $this->hasTimelineAccess() ? 'delivery' : 'deal_agreement';
+        }
+
+        return $this->stage === 'idea' ? 'idea' : 'evaluation';
+    }
+
+    public function scopeInJourneyStage(Builder $query, string $stage): Builder
+    {
+        return match ($stage) {
+            'delivery' => $query->whereIn('status', self::APPROVED_STATUSES)->whereNotNull('details->agreement_signed_at'),
+            'deal_agreement' => $query->whereIn('status', self::APPROVED_STATUSES)->whereNull('details->agreement_signed_at'),
+            'evaluation' => $query->whereNotIn('status', self::APPROVED_STATUSES)->where('stage', '!=', 'idea'),
+            default => $query->whereNotIn('status', self::APPROVED_STATUSES)->where('stage', $stage),
+        };
     }
 }

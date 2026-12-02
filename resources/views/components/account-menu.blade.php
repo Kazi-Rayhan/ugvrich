@@ -42,6 +42,11 @@
                 <x-ui-icon name="arrow-right" class="h-4 w-4 text-ink-400" />
                 {{ __('site.nav.login') }}
             </a>
+            <a href="{{ route('innovator.register') }}"
+               class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] font-semibold text-brand-700 transition hover:bg-brand-50">
+                <x-ui-icon name="user" class="h-4 w-4" />
+                {{ __('innovator.membership.register') }}
+            </a>
         @endif
     </div>
 </div>

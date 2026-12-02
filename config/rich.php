@@ -56,12 +56,8 @@ return [
     'idea_stages' => [
         'idea' => 'Received',
         'evaluation' => 'First check',
-        'mentorship' => 'Expert review',
-        'deal_agreement' => 'Deal & agreement',
-        'prototype' => 'Prototype',
-        'testing' => 'Testing',
-        'patent' => 'Patent / IP',
-        'production' => 'Production',
+        'deal_agreement' => 'Agreement pending',
+        'delivery' => 'Project phases',
     ],
 
     'idea_categories' => [

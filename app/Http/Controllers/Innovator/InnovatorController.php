@@ -5,38 +5,253 @@ namespace App\Http\Controllers\Innovator;
 use App\Http\Controllers\Controller;
 use App\Models\IdeaSubmission;
 use App\Models\User;
+use App\Notifications\IdeaApproved;
+use App\Notifications\IdeaRequestedAmountChanged;
+use App\Notifications\IdeaTimelineReviewed;
+use App\Notifications\InnovatorIdeaAssigned;
+use App\Services\InnovatorIdeaTeam;
+use App\Support\Money;
+use App\Support\Vocabulary;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The innovator side of the site: choosing a password from the emailed link,
  * the dashboard of one's own ideas, and signing out.
  *
- * Accounts are not registered here. One is made when somebody submits an
- * idea (IdeaSubmissionController), and the email it sends leads to setPassword.
+ * Members register directly. First-time idea submitters can also receive a
+ * password setup link from IdeaSubmissionController.
  */
 class InnovatorController extends Controller
 {
-    /** The innovator's ideas, each with where it has got to on the journey. */
-    public function dashboard(Request $request, ?int $idea = null)
+    public function dashboard(Request $request)
     {
         $user = $request->user();
-        $ideas = $user->ideaSubmissions()->get();
-        $selected = $idea === null ? $ideas->first() : $ideas->find($idea);
-        abort_if($idea !== null && $selected === null, 404);
+        $portfolio = IdeaSubmission::visibleToInnovator($user)->get(['id', 'stage', 'status', 'details']);
+        $stageCounts = $portfolio->countBy(fn (IdeaSubmission $record) => $record->boardStage());
 
         return view('innovator.dashboard', [
             'user' => $user,
+            'stages' => Vocabulary::all('idea_stages'),
+            'stageCounts' => $stageCounts,
+            'ideaCount' => $portfolio->count(),
+            'signedCount' => $stageCounts->get('delivery', 0),
+            'phaseCount' => $portfolio->sum(fn (IdeaSubmission $record) => count($record->timelinePhases())),
+            'completedPhases' => $portfolio->sum(fn (IdeaSubmission $record) => $record->completedPhaseCount()),
+        ] + $this->notificationSummary($user, $portfolio->modelKeys()));
+    }
+
+    public function ideas(Request $request)
+    {
+        $user = $request->user();
+        $visible = IdeaSubmission::visibleToInnovator($user);
+        $ideaIds = (clone $visible)->pluck('id')->all();
+        $ideas = $visible->with(['team' => fn ($team) => $team->where('users.id', $user->id)])
+            ->latest()->orderByDesc('id')->paginate(10);
+
+        return view('innovator.ideas', [
+            'user' => $user,
             'ideas' => $ideas,
-            'idea' => $selected,
-            'messages' => $selected?->messages()->where('kind', 'message')->oldest()->get() ?? collect(),
-            'stages' => \App\Support\Vocabulary::all('idea_stages'),
+            'stages' => Vocabulary::all('idea_stages'),
+            'unreadTeamNotifications' => $this->teamNotifications($user, $ideaIds)->whereNull('read_at')->count(),
         ]);
+    }
+
+    public function showIdea(Request $request, int $idea)
+    {
+        $user = $request->user();
+        $visible = IdeaSubmission::visibleToInnovator($user);
+        $selected = (clone $visible)->findOrFail($idea);
+        $ownsIdea = (int) $selected->user_id === (int) $user->id;
+
+        return view('innovator.idea-detail', [
+            'user' => $user,
+            'idea' => $selected,
+            'ownsIdea' => $ownsIdea,
+            'messages' => $ownsIdea ? $selected->messages()->where('kind', 'message')->oldest()->get() : collect(),
+            'team' => $selected->team()->orderBy('users.name')->get(),
+            'stages' => Vocabulary::all('idea_stages'),
+        ] + $this->notificationSummary($user, $visible->pluck('id')->all()));
+    }
+
+    private function notificationSummary(User $user, array $ideaIds): array
+    {
+        $unread = $this->teamNotifications($user, $ideaIds)->whereNull('read_at');
+
+        return [
+            'latestTeamNotification' => (clone $unread)->first(),
+            'unreadTeamNotifications' => $unread->count(),
+        ];
+    }
+
+    public function notifications(Request $request)
+    {
+        $user = $request->user();
+        $ideaIds = IdeaSubmission::visibleToInnovator($user)->pluck('id')->all();
+        $notifications = $this->teamNotifications($user, $ideaIds);
+
+        return view('innovator.notifications', [
+            'user' => $user,
+            'notifications' => (clone $notifications)->simplePaginate(12),
+            'unreadTeamNotifications' => $notifications->whereNull('read_at')->count(),
+        ]);
+    }
+
+    public function markNotificationsRead(Request $request)
+    {
+        $user = $request->user();
+        $ideaIds = IdeaSubmission::visibleToInnovator($user)->pluck('id')->all();
+        $this->teamNotifications($user, $ideaIds)->reorder()->whereNull('read_at')->update(['read_at' => now()]);
+
+        return redirect()->route('innovator.notifications')->with('saved', __('innovator.inbox.marked_read'));
+    }
+
+    private function teamNotifications(User $user, array $ideaIds): MorphMany
+    {
+        return $user->notifications()
+            ->whereIn('type', [InnovatorIdeaAssigned::class, IdeaRequestedAmountChanged::class, IdeaApproved::class, IdeaTimelineReviewed::class])
+            ->whereIn('data->idea_id', $ideaIds)
+            ->orderByDesc('data->verified')
+            ->orderByDesc('data->agreement_signed')
+            ->orderByDesc('id');
+    }
+
+    public function saveTimeline(Request $request, int $idea)
+    {
+        $ideas = IdeaSubmission::visibleToInnovator($request->user());
+        $record = (clone $ideas)->findOrFail($idea);
+        abort_unless($record->canEditTimelineAsTeam(), 403);
+
+        $destination = route('innovator.ideas.show', $record).'#project-timeline';
+        try {
+            $data = $request->validate([
+                'timeline_version' => ['required', 'string', 'size:64'],
+                'phases' => ['required', 'array', 'list', 'min:1', 'max:12'],
+                'phases.*' => ['required', 'array:title,start_date,end_date,milestone,amount,amount_description'],
+                'phases.*.title' => ['required', 'string', 'max:100'],
+                'phases.*.start_date' => ['required', 'date_format:Y-m-d'],
+                'phases.*.end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:phases.*.start_date'],
+                'phases.*.milestone' => ['nullable', 'string', 'max:500'],
+                'phases.*.amount' => ['nullable', 'regex:/\A[0-9]{1,12}(?:\.[0-9]{1,2})?\z/'],
+                'phases.*.amount_description' => ['nullable', 'string', 'max:500'],
+            ]);
+
+            foreach ($data['phases'] as &$phase) {
+                if (isset($phase['amount'])) {
+                    $phase['amount'] = Money::fromMinor(Money::toMinor($phase['amount']));
+                }
+            }
+            unset($phase);
+
+            $saved = DB::transaction(function () use ($ideas, $idea, $data): bool {
+                $record = $ideas->lockForUpdate()->findOrFail($idea);
+                abort_unless($record->canEditTimelineAsTeam(), 403);
+                if (! hash_equals($record->timelineVersion(), $data['timeline_version'])) {
+                    return false;
+                }
+                $completed = $record->completedPhaseCount();
+                $withOptionalFields = fn (array $phase) => $phase + ['milestone' => null, 'amount' => null, 'amount_description' => null];
+                if (array_map($withOptionalFields, array_slice($data['phases'], 0, $completed))
+                    != array_map($withOptionalFields, array_slice($record->timelinePhases(), 0, $completed))) {
+                    throw ValidationException::withMessages(['phases' => __('innovator.timeline.completed_locked')]);
+                }
+                $record->update(['details' => array_replace($record->details ?? [], ['timeline_phases' => $data['phases']])]);
+
+                return true;
+            });
+        } catch (ValidationException $exception) {
+            throw $exception->errorBag('timeline')->redirectTo($destination);
+        }
+
+        return redirect($destination)->with($saved ? 'timeline_saved' : 'timeline_conflict', true);
+    }
+
+    public function confirmTimeline(Request $request, int $idea)
+    {
+        $version = $request->validate(['version' => ['required', 'string', 'size:64']])['version'];
+        $confirmed = DB::transaction(function () use ($request, $idea, $version): bool {
+            $record = IdeaSubmission::visibleToInnovator($request->user())->lockForUpdate()->findOrFail($idea);
+            abort_unless($record->hasTimelineAccess(), 403);
+            if ($record->timelineReviewStatus() !== 'awaiting_team' || ! hash_equals($record->timelineVersion(), $version)) {
+                return false;
+            }
+
+            $details = $record->details;
+            $details['timeline_review']['status'] = 'team_confirmed';
+            $details['timeline_review']['confirmed_by'] = $request->user()->id;
+            $details['timeline_review']['confirmed_at'] = now()->toDateTimeString();
+            $record->update(['details' => $details]);
+            $record->messages()->create([
+                'kind' => 'decision', 'body' => 'Timeline revision confirmed by '.$request->user()->name.'.', 'from_team' => false,
+            ]);
+
+            return true;
+        });
+
+        return redirect()->route('innovator.ideas.show', $idea)->withFragment('project-timeline')
+            ->with($confirmed ? 'timeline_confirmed' : 'timeline_conflict', true);
+    }
+
+    public function completePhase(Request $request, int $idea, int $phase)
+    {
+        $version = $request->input('version');
+        $completed = DB::transaction(function () use ($request, $idea, $phase, $version): bool {
+            $record = $request->user()->ideaSubmissions()->lockForUpdate()->findOrFail($idea);
+            abort_unless($record->hasTimelineAccess(), 403);
+            if ($phase !== $record->completedPhaseCount() || $record->currentPhase() === null
+                || ! is_string($version) || ! hash_equals($record->currentPhaseVersion(), $version)) {
+                return false;
+            }
+
+            $record->update(['details' => array_replace($record->details, ['timeline_completed_count' => $phase + 1])]);
+
+            return true;
+        });
+
+        return redirect()->route('innovator.ideas.show', $idea)->withFragment('project-timeline')
+            ->with('phase_completion_message', $completed ? 'innovator.timeline.phase_completed' : 'innovator.timeline.phase_changed');
+    }
+
+    public function showTeam(Request $request, int $idea)
+    {
+        $user = $request->user();
+        abort_unless($user->canLeadInnovatorIdea(), 403);
+        $record = $user->ideaSubmissions()->findOrFail($idea);
+
+        return view('innovator.assign-team', [
+            'user' => $user,
+            'idea' => $record,
+            'team' => $record->team()->orderBy('users.name')->get(),
+        ]);
+    }
+
+    public function addTeam(Request $request, int $idea, InnovatorIdeaTeam $teams)
+    {
+        $user = $request->user();
+        abort_unless($user->canLeadInnovatorIdea(), 403);
+        $record = $user->ideaSubmissions()->findOrFail($idea);
+        $roster = $teams->resolve($request->validate(InnovatorIdeaTeam::RULES), $user);
+        $added = DB::transaction(function () use ($record, $roster, $teams) {
+            $locked = IdeaSubmission::lockForUpdate()->findOrFail($record->id);
+            $added = $teams->attach($locked, $roster);
+            if ($locked->isApproved() && $added->isNotEmpty()) {
+                Notification::sendNow($added->pluck('user'), new IdeaApproved($locked, agreementSigned: $locked->hasTimelineAccess()));
+            }
+
+            return $added;
+        });
+        $teams->notify($record, $added);
+
+        return redirect()->route('innovator.ideas.team.show', $record)
+            ->with('saved', __($added->isEmpty() ? 'innovator.membership.no_team_changes' : 'innovator.membership.team_saved'));
     }
 
     public function message(Request $request, int $idea)
@@ -50,7 +265,7 @@ class InnovatorController extends Controller
 
     public function paper(Request $request, int $idea, string $paper)
     {
-        $record = $request->user()->ideaSubmissions()->findOrFail($idea);
+        $record = IdeaSubmission::visibleToInnovator($request->user())->findOrFail($idea);
         $disk = 'local';
         if ($paper === 'original') {
             $disk = 'public';

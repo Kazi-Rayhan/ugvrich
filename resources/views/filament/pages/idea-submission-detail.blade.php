@@ -3,8 +3,14 @@
         $idea = $this->getRecord();
         $details = $idea->details ?? [];
         $items = $details['items'] ?? [];
-        $total = collect($items)->sum(fn ($item) => (int) $item['quantity'] * (int) round((float) $item['price'] * 100));
-        $money = fn (int $paisa) => number_format($paisa / 100, $paisa % 100 === 0 ? 0 : 2);
+        $budgetUrl = \App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource::getUrl('view', ['record' => $idea]);
+        $phaseValue = function (string $field, mixed $saved) use ($errors) {
+            $value = $errors->getBag('timelinePhase')->any() ? old($field, $saved) : $saved;
+
+            return is_scalar($value) ? (string) $value : '';
+        };
+        $total = $idea->requestedAmountInPaisa();
+        $money = fn (int $paisa) => number_format(intdiv($paisa, 100)).($paisa % 100 === 0 ? '' : '.'.str_pad((string) ($paisa % 100), 2, '0', STR_PAD_LEFT));
         $canHandle = auth()->user()->can('update', $idea);
         $phone = preg_replace('/[^0-9+]/', '', $idea->phone ?? '');
         $whatsapp = str_starts_with($phone, '01') ? '88'.$phone : ltrim($phone, '+');
@@ -12,7 +18,7 @@
             'thanks' => ['Thanks, we received your idea', 'Thank you for submitting your idea. The Innovation Wing will review it and contact you about the next step.'],
             'more' => ['More information about your idea', 'Could you share more detail about your idea so we can continue our review?'],
             'meeting' => ['Meeting about your idea', 'We would like to meet with you to learn more about your idea. Please let us know if the time below works for you.'],
-            'shortlisted' => ['Your idea was shortlisted', 'Your idea has been shortlisted for further review. We will contact you about the next step.'],
+            'approved' => ['Your idea was approved', 'Your idea was approved. Agreement signing is the next step. The Innovator Dashboard will open your project timeline once the signed agreement is recorded.'],
             'declined' => ['Update on your idea submission', 'Thank you for sharing your idea with us. We are unable to take it forward at this time.'],
         ];
     @endphp
@@ -39,7 +45,7 @@
             <span class="idea-detail-badge current">{{ $idea->stage_label }}</span>
             @if ($area = $details['area_name'] ?? $idea->category_name)<span class="idea-detail-badge">{{ $area }}</span>@endif
             @if (filled($details['progress'] ?? null))<span class="idea-detail-badge">{{ $details['progress'] }}</span>@endif
-            <span class="idea-detail-badge">{{ str($idea->status)->replace('_', ' ')->title() }}</span>
+            <span class="idea-detail-badge">{{ in_array($idea->status, ['primary_selected', 'accepted'], true) ? 'Approved' : str($idea->status)->replace('_', ' ')->title() }}</span>
         </div>
 
         <div class="idea-detail-columns">
@@ -74,13 +80,89 @@
                 </section>
 
                 <section class="idea-detail-card">
-                    <div class="idea-detail-card-heading"><h2>Money asked</h2><strong>{{ $items ? 'Tk '.$money($total) : '—' }}</strong></div>
+                    <h2>Idea journey</h2>
+                    @php($stages = config('rich.idea_stages'))
+                    @php($stageIndex = array_search($idea->boardStage(), array_keys($stages), true))
+                    <ol class="idea-detail-steps">
+                        @foreach ($stages as $label)
+                            <li @if ($loop->index === $stageIndex) aria-current="step" @endif>
+                                <span class="idea-detail-step-marker" aria-hidden="true">{{ $loop->index < $stageIndex ? '✓' : $loop->iteration }}</span>
+                                <div class="idea-detail-step-content">
+                                    <strong>{{ $label }}</strong>
+                                    @if ($loop->index === $stageIndex)<div class="idea-detail-muted">Current stage</div>@endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ol>
+                </section>
+
+                <section id="money-asked" class="idea-detail-card">
+                    <div class="idea-detail-card-heading"><h2>Money asked</h2><strong>{{ $total === null ? '—' : 'Tk '.$money($total) }}</strong></div>
+                    @if ($canHandle && $this->editingRequestedAmount)
+                        <form wire:submit="saveRequestedAmount" class="idea-detail-compose">
+                            <label for="requested-amount" class="idea-detail-caption">Requested amount (Tk)</label>
+                            <input id="requested-amount" type="text" inputmode="decimal" wire:model="requestedAmount" value="{{ $this->requestedAmount }}"
+                                   required maxlength="19" @if ($errors->has('requestedAmount')) aria-describedby="requested-amount-error" aria-invalid="true" @endif>
+                            @error('requestedAmount')<p id="requested-amount-error" class="idea-detail-error">{{ $message }}</p>@enderror
+                            <div class="idea-detail-tools">
+                                <button type="submit" wire:loading.attr="disabled" wire:target="saveRequestedAmount">Save amount</button>
+                                <button type="button" wire:click="cancelRequestedAmount">Cancel</button>
+                            </div>
+                        </form>
+                    @elseif ($canHandle)
+                        <div class="idea-detail-tools">
+                            <button type="button" wire:click="editRequestedAmount" wire:loading.attr="disabled" wire:target="editRequestedAmount">Edit money asked</button>
+                        </div>
+                    @endif
                     @if ($items)
+                        @if (isset($details['requested_amount_paisa']))
+                            <p class="idea-detail-caption">Itemized budget</p>
+                        @endif
                         <table class="idea-detail-budget">
-                            <thead class="idea-detail-sr"><tr><th scope="col">Item</th><th scope="col">Amount (Tk)</th></tr></thead>
+                            <thead class="idea-detail-sr"><tr><th scope="col">Item</th><th scope="col">Amount (Tk)</th>@if ($canHandle)<th scope="col">Actions</th>@endif</tr></thead>
                             <tbody>
-                                @foreach ($items as $item)
-                                    <tr><td>{{ $item['name'] }} @if ((int) $item['quantity'] !== 1) × {{ $item['quantity'] }} @endif</td><td>{{ $money((int) $item['quantity'] * (int) round((float) $item['price'] * 100)) }}</td></tr>
+                                @foreach ($items as $index => $item)
+                                    @php($unitPrice = \App\Support\Money::toMinor($item['price']))
+                                    <tr wire:key="budget-row-{{ $index }}">
+                                        <td>
+                                            {{ $item['name'] }}
+                                            <small class="idea-detail-budget-breakdown">{{ $item['quantity'] }} × Tk {{ $money($unitPrice) }}</small>
+                                        </td>
+                                        <td class="idea-detail-budget-amount">{{ $money((int) $item['quantity'] * $unitPrice) }}</td>
+                                        @if ($canHandle)
+                                            <td class="idea-detail-budget-action">
+                                                <a href="{{ $budgetUrl }}?edit_budget_row={{ $index }}#money-asked" aria-label="Edit {{ $item['name'] }}">Edit</a>
+                                            </td>
+                                        @endif
+                                    </tr>
+                                    @if ($canHandle && $this->editingBudgetRow === $index)
+                                        @php($rowVersion = \App\Services\IdeaBudget::rowVersion($item))
+                                        <tr wire:key="budget-editor-{{ $index }}-{{ $rowVersion }}">
+                                            <td colspan="3">
+                                                <form method="POST" action="{{ route('admin.ideas.budget.update', [$idea, $index]) }}" class="idea-detail-compose"
+                                                      @submit.prevent="const { _token, ...row } = Object.fromEntries(new FormData($el)); $wire.saveBudgetRow(row)">
+                                                    @csrf
+                                                    <input type="hidden" name="version" value="{{ $rowVersion }}">
+                                                    <div class="idea-detail-budget-fields">
+                                                        <label>Item name<input name="name" value="{{ old('name', $item['name']) }}" required maxlength="150"></label>
+                                                        <label>Quantity<input type="number" name="quantity" value="{{ old('quantity', $item['quantity']) }}" required min="1" max="99999"></label>
+                                                        <label>Unit price (Tk)<input name="price" inputmode="decimal" value="{{ old('price', \App\Support\Money::fromMinor($unitPrice)) }}" required maxlength="12"></label>
+                                                    </div>
+                                                    @foreach (['name', 'quantity', 'price', 'version'] as $field)
+                                                        @error($field, 'budgetRow')<p class="idea-detail-error">{{ $message }}</p>@enderror
+                                                        @error('budgetRow.'.$field)<p class="idea-detail-error">{{ $message }}</p>@enderror
+                                                    @endforeach
+                                                    @if (isset($details['requested_amount_paisa']))
+                                                        <p class="idea-detail-muted">Saving a row change recalculates Money asked from the itemized budget.</p>
+                                                    @endif
+                                                    <div class="idea-detail-tools">
+                                                        <button type="submit" wire:loading.attr="disabled" wire:target="saveBudgetRow">Save row</button>
+                                                        <a href="{{ $budgetUrl }}#money-asked">Cancel</a>
+                                                    </div>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @endif
                                 @endforeach
                             </tbody>
                         </table>
@@ -88,6 +170,93 @@
                         <p class="idea-detail-muted">No itemized budget submitted.</p>
                     @endif
                 </section>
+
+                @if ($idea->isApproved() || $idea->timelinePhases())
+                    <section id="project-timeline" class="idea-detail-card">
+                        @php($review = $idea->timelineReviewStatus())
+                        @php($editingTimelinePhase = request()->integer('edit_timeline_phase', -1))
+                        <div class="idea-detail-card-heading">
+                            <h2>Project timeline</h2>
+                            @if ($canHandle && $idea->canVerifyTimeline())
+                                <details class="idea-detail-verify">
+                                    <summary>Verify timeline</summary>
+                                    <form method="POST" action="{{ route('admin.ideas.timeline.verify', $idea) }}" class="idea-detail-compose">
+                                        @csrf
+                                        <input type="hidden" name="version" value="{{ $idea->timelineVersion() }}">
+                                        <p>Final verification locks team edits. Any later admin change requires team verification again.</p>
+                                        <x-filament::button type="submit" color="success" size="sm">Verify and lock timeline</x-filament::button>
+                                    </form>
+                                </details>
+                            @endif
+                        </div>
+                        @if ($review === 'verified')
+                            <p class="idea-detail-badge">Verified · Team editing locked</p>
+                        @elseif ($review === 'awaiting_team')
+                            <p class="idea-detail-badge">Waiting for one team member to verify the changes</p>
+                        @elseif ($review === 'team_confirmed')
+                            <p class="idea-detail-badge">Team verified the changes · Ready for admin verification</p>
+                        @endif
+                        @if ($idea->isApproved() && ! $idea->hasTimelineAccess())
+                            <p class="idea-detail-muted">Record the signed agreement on the Idea Board to open the phase planner.</p>
+                        @endif
+                        <ol class="idea-detail-steps">
+                        @foreach ($idea->timelinePhases() as $phase)
+                            @php($complete = $loop->index < $idea->completedPhaseCount())
+                            @php($current = $idea->hasTimelineAccess() && $loop->index === $idea->completedPhaseCount())
+                            @php($canEditPhase = $canHandle && $idea->hasTimelineAccess())
+                            <li @if ($current) aria-current="step" @endif>
+                            <span class="idea-detail-step-marker" aria-hidden="true">{{ $complete ? '✓' : $loop->iteration }}</span>
+                            <div class="idea-detail-step-content">
+                                <div class="idea-detail-card-heading">
+                                <strong>{{ $phase['title'] }}</strong>
+                                @if ($canEditPhase && $editingTimelinePhase !== $loop->index)
+                                    <x-filament::button tag="a" color="gray" size="sm"
+                                        :href="$budgetUrl.'?edit_timeline_phase='.$loop->index.'#project-timeline'">Edit phase</x-filament::button>
+                                @endif
+                                </div>
+                                @if ($complete)
+                                    <p class="idea-detail-muted">Complete</p>
+                                @elseif ($current)
+                                    <p class="idea-detail-muted">Current phase</p>
+                                @endif
+                                <p class="idea-detail-muted">{{ $phase['start_date'] }} – {{ $phase['end_date'] }}</p>
+                                @if (filled($phase['milestone'] ?? null))<p>{{ $phase['milestone'] }}</p>@endif
+                                @if (isset($phase['amount']))
+                                    <p><strong>Planned amount</strong> {{ \App\Support\Money::format($phase['amount']) }}</p>
+                                @endif
+                                @if (filled($phase['amount_description'] ?? null))
+                                    <p><strong>What the amount covers</strong> {{ $phase['amount_description'] }}</p>
+                                @endif
+                                @if ($canEditPhase && $editingTimelinePhase === $loop->index)
+                                    <form class="idea-detail-compose" method="POST" action="{{ route('admin.ideas.timeline.update', [$idea, $loop->index]) }}">
+                                        @csrf
+                                        <input type="hidden" name="version" value="{{ $phaseValue('version', $idea->timelineVersion()) }}">
+                                        <label>Phase name<input type="text" name="title" value="{{ $phaseValue('title', $phase['title']) }}" required maxlength="100"></label>
+                                        <div class="idea-detail-budget-fields">
+                                            <label>Start date<input type="date" name="start_date" value="{{ $phaseValue('start_date', $phase['start_date']) }}" required></label>
+                                            <label>End date<input type="date" name="end_date" value="{{ $phaseValue('end_date', $phase['end_date']) }}" required></label>
+                                        </div>
+                                        <label>Expected outcome<textarea name="milestone" rows="2" maxlength="500">{{ $phaseValue('milestone', $phase['milestone'] ?? null) }}</textarea></label>
+                                        <label>Planned amount (Tk)<input type="text" inputmode="decimal" name="amount" value="{{ $phaseValue('amount', $phase['amount'] ?? null) }}" maxlength="15"></label>
+                                        <label>What the amount covers<textarea name="amount_description" rows="2" maxlength="500">{{ $phaseValue('amount_description', $phase['amount_description'] ?? null) }}</textarea></label>
+                                        @foreach (['title', 'start_date', 'end_date', 'milestone', 'amount', 'amount_description', 'version'] as $field)
+                                            @error($field, 'timelinePhase')<p class="idea-detail-error" role="alert">{{ $message }}</p>@enderror
+                                        @endforeach
+                                        <div class="idea-detail-tools">
+                                            <x-filament::button type="submit" size="sm">Save phase</x-filament::button>
+                                            <x-filament::button tag="a" color="gray" size="sm" :href="$budgetUrl.'#project-timeline'">Cancel</x-filament::button>
+                                        </div>
+                                    </form>
+                                @endif
+                            </div>
+                            </li>
+                        @endforeach
+                        </ol>
+                        @if ($idea->hasTimelineAccess() && ! $idea->timelinePhases())
+                            <p class="idea-detail-muted">Waiting for the innovator to submit the project timeline.</p>
+                        @endif
+                    </section>
+                @endif
 
                 <section class="idea-detail-card">
                     <h2>History</h2>
@@ -140,7 +309,7 @@
                         <h2>Contact the owner</h2>
                         <p class="idea-detail-caption">1 · Pick what you want to say</p>
                         <div class="idea-detail-tools presets">
-                            @foreach (['thanks' => 'Thanks, we got it', 'more' => 'Need more info', 'meeting' => 'Invite to meeting', 'shortlisted' => 'Shortlisted', 'declined' => 'Not selected'] as $key => $label)
+                            @foreach (['thanks' => 'Thanks, we got it', 'more' => 'Need more info', 'meeting' => 'Invite to meeting', 'approved' => 'Approved', 'declined' => 'Not selected'] as $key => $label)
                                 <button type="button" @click="choose(@js($key))" :aria-pressed="template === @js($key)">{{ $label }}</button>
                             @endforeach
                         </div>

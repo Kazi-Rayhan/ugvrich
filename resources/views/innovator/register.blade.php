@@ -1,0 +1,75 @@
+<x-layouts.app :title="__('innovator.membership.register')">
+    <section class="member-registration">
+        <div class="member-registration-layout">
+            <div class="member-registration-art">
+                <div class="member-registration-brand">
+                    <img src="{{ asset('media/logo-mark.png') }}" alt="" width="40" height="40">
+                    <span>{{ $site->name() }}</span>
+                </div>
+                <div class="member-registration-illustration" aria-hidden="true">
+                    @include('innovator.registration-art')
+                </div>
+                <ul class="member-registration-roles" aria-label="{{ __('innovator.membership.team_role') }}">
+                    @foreach (['leader' => 'lightbulb', 'member' => 'users', 'supervisor' => 'academic'] as $role => $icon)
+                        <li><x-ui-icon :name="$icon" class="size-4" />{{ __('innovator.membership.roles.'.$role) }}</li>
+                    @endforeach
+                </ul>
+            </div>
+
+            <div class="member-registration-form">
+                <div class="member-registration-header">
+                    <div>
+                        <h1>{{ __('innovator.membership.register') }}</h1>
+                        <p>{{ __('innovator.membership.register_lead') }}</p>
+                    </div>
+                    <x-language-switch />
+                </div>
+                <form method="POST" action="{{ route('innovator.register.store') }}" class="member-registration-fields" x-data="{ type: @js(old('member_type', 'student')) }">
+                    @csrf
+                    <div class="member-registration-grid">
+                        <x-form.field name="name" :label="__('innovator.membership.full_name')" required autocomplete="name" maxlength="150" />
+                        <x-form.field name="phone" :label="__('site.forms.phone')" type="tel" required autocomplete="tel" maxlength="40" />
+                    </div>
+                    <x-form.field name="email" :label="__('site.forms.email')" type="email" required autocomplete="email" maxlength="180" />
+                    <fieldset class="member-registration-section">
+                        <legend>{{ __('innovator.membership.membership_details') }}</legend>
+                        <div class="member-registration-grid">
+                        @foreach ([
+                            'member_type' => ['student' => __('innovator.membership.student'), 'lecturer' => __('innovator.membership.lecturer')],
+                            'affiliation' => ['ugv' => 'UGV', 'external' => __('innovator.membership.external')],
+                            'team_role' => trans('innovator.membership.roles'),
+                        ] as $name => $options)
+                            <label class="grid gap-2 text-sm font-semibold text-ink-700">
+                                {{ __('innovator.membership.'.$name) }}
+                                <select name="{{ $name }}" @if ($name === 'member_type') x-model="type" @endif required>
+                                    @foreach ($options as $value => $label)
+                                        <option value="{{ $value }}" @selected(old($name) === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                @error($name)<span class="text-red-700">{{ $message }}</span>@enderror
+                            </label>
+                        @endforeach
+                        <div x-show="type === 'student'" x-cloak>
+                            <x-form.field name="student_id" :label="__('innovator.membership.student_id')" ::disabled="type !== 'student'" ::required="type === 'student'" maxlength="60" />
+                        </div>
+                        <div x-show="type === 'lecturer'" x-cloak>
+                            <x-form.field name="designation" :label="__('innovator.membership.designation')" ::disabled="type !== 'lecturer'" ::required="type === 'lecturer'" maxlength="150" />
+                        </div>
+                        </div>
+                    </fieldset>
+                    <fieldset class="member-registration-section">
+                        <legend>{{ __('innovator.workspace.security') }}</legend>
+                        <div class="member-registration-grid">
+                            <x-form.field name="password" :label="__('innovator.password.new')" type="password" required autocomplete="new-password" minlength="8" />
+                            <x-form.field name="password_confirmation" :label="__('innovator.password.confirm')" type="password" required autocomplete="new-password" minlength="8" />
+                        </div>
+                    </fieldset>
+                    <div class="member-registration-actions">
+                        <button type="submit" class="btn-primary">{{ __('innovator.membership.create_account') }} <x-ui-icon name="arrow-right" class="size-4" /></button>
+                        <a href="{{ route('login') }}">{{ __('site.nav.login') }}</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</x-layouts.app>

@@ -117,6 +117,16 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(IdeaSubmission::class)->latest();
     }
 
+    public function innovatorMembership(): HasOne
+    {
+        return $this->hasOne(InnovatorMembership::class);
+    }
+
+    public function canLeadInnovatorIdea(): bool
+    {
+        return $this->isInnovator() && ($this->innovatorMembership?->team_role ?? 'leader') === 'leader';
+    }
+
     /** The permission that opens the admin panel at all. */
     public const ACCESS_PANEL = 'access_admin_panel';
 

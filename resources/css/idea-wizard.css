@@ -1,5 +1,5 @@
 .idea-wizard {
-    padding-block: clamp(28px, 4vw, 60px);
+    padding-block: clamp(16px, 2vw, 28px);
     background: var(--color-ink-50);
     color: var(--color-ink-950);
     font-size: 14px;
@@ -70,7 +70,7 @@
     display: grid;
     min-width: 0;
     gap: 17px;
-    padding: 25px 26px;
+    padding: clamp(14px, 2vw, 20px);
     border: 1px solid var(--color-ink-200);
     border-radius: 13px;
     background: white;
@@ -95,6 +95,10 @@
 }
 .idea-panel select { appearance: auto; }
 .idea-panel textarea { min-height: 114px; resize: vertical; }
+.idea-wizard-portal .idea-wizard-wrap { max-width: none; }
+.idea-wizard-portal .idea-steps { margin-bottom: 12px; }
+.idea-wizard-portal .idea-panel { gap: 12px; padding: clamp(12px, 1.3vw, 16px); }
+.idea-wizard-portal .idea-grid { row-gap: 10px; }
 .idea-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .idea-panel .idea-pill { display: inline-flex; border-radius: 999px; font-weight: 500; }
 .idea-pill:has(input) { position: relative; border: 0; }
@@ -110,19 +114,7 @@
 .idea-pill > span { border: 1px solid var(--color-ink-300); }
 .idea-pill input:focus-visible + span, .idea-drop:focus-within { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
 .idea-panel .idea-dashed, .idea-drop { border-style: dashed; }
-.idea-member {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-    align-items: end;
-    gap: 10px;
-    width: 100%;
-    padding: 12px;
-    border: 1px solid var(--color-ink-200);
-    border-radius: 9px;
-    background: var(--color-ink-50);
-}
-.idea-member button { min-height: 42px; font-size: 20px; }
-.idea-member button, .idea-budget td > button:not(.idea-pill) { min-width: 24px; cursor: pointer; color: var(--color-ink-600); }
+.idea-budget td > button:not(.idea-pill) { min-width: 24px; cursor: pointer; color: var(--color-ink-600); }
 .idea-note { color: var(--color-ink-600); font-size: 12px; }
 .idea-group > .idea-note { margin: 0 0 6px; }
 .idea-drop { position: relative; border-width: 1px; border-color: var(--color-ink-300); border-radius: 9px; text-align: center; }
@@ -189,11 +181,6 @@
 }
 
 @media (max-width: 560px) {
-    .idea-wizard { padding-block: 20px; }
     .idea-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 15px; }
-    .idea-panel { padding: 18px; }
     .idea-grid { grid-template-columns: minmax(0, 1fr); }
-    .idea-member { grid-template-columns: minmax(0, 1fr) auto; }
-    .idea-member label { grid-column: 1; }
-    .idea-member button { grid-column: 2; grid-row: 2; }
 }

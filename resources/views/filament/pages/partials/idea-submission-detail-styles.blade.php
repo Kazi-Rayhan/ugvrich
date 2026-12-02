@@ -19,9 +19,24 @@
     .idea-detail-files details p { padding: .55rem; }
     .idea-detail-card-heading { display: flex; justify-content: space-between; gap: .5rem; }
     .idea-detail-card-heading strong { color: var(--accent); }
+    .idea-detail-verify { max-width: 18rem; }
+    .idea-detail-verify summary { padding: .35rem .6rem; border: 1px solid var(--border); border-radius: 6px; background: var(--accent-bg); color: var(--accent); font-weight: 700; cursor: pointer; }
+    .idea-detail-steps { display: grid; gap: .55rem; margin-top: .65rem; }
+    .idea-detail-steps > li { position: relative; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: .6rem; align-items: start; }
+    .idea-detail-steps > li:not(:last-child)::after { content: ''; position: absolute; inset-block: 1.9rem -.8rem; inset-inline-start: calc(.875rem - 1px); width: 2px; background: var(--border); }
+    .idea-detail-step-marker { z-index: 1; display: grid; height: 1.75rem; margin-top: .25rem; place-items: center; border: 1px solid var(--border); border-radius: 50%; background: var(--card); font-weight: 700; }
+    .idea-detail-step-content { display: grid; gap: .3rem; padding: .45rem .65rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow-wrap: anywhere; }
+    .idea-detail-step-content form label { display: grid; gap: .25rem; }
+    .idea-detail-steps [aria-current="step"] .idea-detail-step-content { border-color: var(--accent); background: var(--accent-bg); }
+    .idea-detail-steps [aria-current="step"] .idea-detail-step-marker { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
     .idea-detail-budget { width: 100%; border-collapse: collapse; font-size: .78rem; }
     .idea-detail-budget td { padding: .29rem 0; border-bottom: 1px solid var(--border); }
-    .idea-detail-budget td:last-child { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .idea-detail-budget-amount { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .idea-detail-budget-breakdown { display: block; color: var(--mute); font-size: .7rem; }
+    .idea-detail-budget td.idea-detail-budget-action { width: 1%; padding-inline-start: .5rem; }
+    .idea-detail-budget-action a { display: inline-block; padding: .2rem .45rem; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); cursor: pointer; }
+    .idea-detail-budget-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .45rem; }
+    .idea-detail-budget-fields label { display: grid; gap: .2rem; min-width: 0; }
     .idea-detail-budget tr:last-child td { border-bottom: 0; }
     .idea-detail-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .idea-detail-history { display: grid; gap: .65rem; margin: .5rem 0 .7rem; padding-left: .8rem; border-left: 1px solid var(--border); }

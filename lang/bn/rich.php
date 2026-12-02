@@ -40,12 +40,8 @@ return [
     'idea_stages' => [
         'idea' => 'গৃহীত',
         'evaluation' => 'প্রাথমিক যাচাই',
-        'mentorship' => 'বিশেষজ্ঞ পর্যালোচনা',
-        'deal_agreement' => 'সমঝোতা ও চুক্তি',
-        'prototype' => 'প্রোটোটাইপ',
-        'testing' => 'পরীক্ষা',
-        'patent' => 'পেটেন্ট / মেধাস্বত্ব',
-        'production' => 'উৎপাদন',
+        'deal_agreement' => 'চুক্তি স্বাক্ষরের অপেক্ষায়',
+        'delivery' => 'প্রকল্পের ধাপ',
     ],
 
     'startup_stages' => [

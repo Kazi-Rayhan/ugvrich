@@ -67,7 +67,9 @@ class IdeaSubmissionForm
                             ->required()
                             ->default('idea')
                             ->native(false)
-                            ->options(config('rich.idea_stages')),
+                            ->options(config('rich.idea_stages'))
+                            ->disabled()
+                            ->dehydrated(false),
 
                         Select::make('status')
                             ->required()
@@ -76,9 +78,8 @@ class IdeaSubmissionForm
                             ->options([
                                 'new' => 'New',
                                 'in_review' => 'In review',
-                                'primary_selected' => 'Primary selected',
+                                'primary_selected' => 'Approved',
                                 'final_selected' => 'Final selected',
-                                'accepted' => 'Accepted',
                                 'on_hold' => 'On hold',
                                 'declined' => 'Declined',
                             ]),

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\IdeaSubmissionExportController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\SalesPrintController;
 use App\Http\Controllers\Admin\SignatureImageController;
+use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
 use App\Http\Middleware\SetLocale;
 use App\Mail\IdeaSelectionNotice;
 use Illuminate\Support\Facades\Mail;
@@ -54,6 +55,24 @@ Route::middleware('auth')->get('/admin/export/idea-submissions', IdeaSubmissionE
 
 Route::middleware('auth')->get('/admin/idea-submissions/{idea}/attachments/{index}', [\App\Http\Controllers\IdeaSubmissionController::class, 'attachment'])
     ->where('index', '[0-4]|letter')->name('admin.ideas.attachment');
+
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/budget/{index}', UpdateIdeaBudgetRowController::class)
+    ->whereNumber(['idea', 'index'])->name('admin.ideas.budget.update');
+
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/{index}', \App\Http\Controllers\Admin\UpdateIdeaTimelinePhaseController::class)
+    ->whereNumber(['idea', 'index'])->name('admin.ideas.timeline.update');
+
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/verify', \App\Http\Controllers\Admin\VerifyIdeaTimelineController::class)
+    ->whereNumber('idea')->name('admin.ideas.timeline.verify');
+
+Route::middleware('auth')->get('/admin/idea-submissions/{idea}/agreement', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'show'])
+    ->whereNumber('idea')->name('admin.ideas.agreement.print');
+
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/agreement', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'moveToAgreement'])
+    ->whereNumber('idea')->name('admin.ideas.agreement.move');
+
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/agreement/signed', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'recordSigned'])
+    ->whereNumber('idea')->name('admin.ideas.agreement.signed');
 
 Route::middleware('auth')->get('/admin/signatures/{signature}/image', SignatureImageController::class)
     ->name('admin.signatures.image');

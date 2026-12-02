@@ -1,0 +1,86 @@
+.member-registration {
+    padding: clamp(20px, 4vw, 54px) clamp(14px, 3vw, 38px);
+    background: var(--color-ink-50);
+}
+
+.member-registration-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1160px;
+    margin-inline: auto;
+    overflow: hidden;
+    border: 1px solid var(--color-ink-200);
+    border-radius: 19px;
+    background: white;
+    box-shadow: 0 24px 55px -45px var(--color-navy-900);
+}
+
+.member-registration-art {
+    display: grid;
+    grid-template-rows: auto minmax(150px, 1fr) auto;
+    justify-items: center;
+    align-items: center;
+    gap: 8px;
+    padding: clamp(15px, 2.5vw, 29px);
+    background: #061d33;
+    color: white;
+}
+
+.member-registration-brand {
+    display: flex;
+    justify-self: start;
+    align-items: center;
+    gap: 10px;
+    font: 750 15px/1.2 var(--font-display);
+}
+.member-registration-brand img { width: 35px; height: 35px; padding: 5px; border-radius: 8px; background: white; object-fit: contain; }
+.member-registration-illustration { width: 100%; }
+.member-registration-illustration svg { display: block; width: 100%; max-height: 220px; }
+.member-registration-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.member-registration-roles li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid #345747; border-radius: 6px; color: #d8ebcf; font-size: 11px; font-weight: 600; }
+.member-registration-roles svg { color: #aad19d; }
+
+.member-registration-form { min-width: 0; padding: clamp(20px, 3.2vw, 44px); }
+.member-registration-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; margin-bottom: clamp(17px, 2.1vw, 25px); }
+.member-registration-header h1 { color: var(--color-navy-900); font: 800 clamp(23px, 3vw, 38px)/1.14 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
+.member-registration-header p { max-width: 53ch; margin-top: 8px; color: var(--color-ink-600); font-size: 14px; line-height: 1.55; }
+.member-registration-fields, .member-registration-grid { display: grid; gap: 13px; min-width: 0; }
+.member-registration-fields input, .member-registration-fields select {
+    width: 100%;
+    min-height: 43px;
+    padding: 9px 12px;
+    border: 1px solid var(--color-ink-300);
+    border-radius: 8px;
+    background: var(--color-ink-50);
+    color: var(--color-navy-900);
+    font: 400 14px/1.4 var(--font-sans);
+}
+.member-registration-fields input[aria-invalid="true"] { border-color: var(--color-red-400); }
+.member-registration-fields :is(input, select):focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 1px; background: white; }
+.member-registration-fields select { appearance: auto; }
+.member-registration-section { min-width: 0; padding: 10px 0 0; border-top: 1px solid var(--color-ink-200); }
+.member-registration-section legend { padding-inline-end: 9px; color: var(--color-brand-800); font: 750 13px/1.3 var(--font-display); }
+.member-registration-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 5px; }
+.member-registration-actions .btn-primary { gap: 14px; border-radius: 9px; }
+.member-registration-actions a { color: var(--color-brand-700); font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (min-width: 560px) {
+    .member-registration-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+    .member-registration-layout { grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); }
+    .member-registration-art { gap: 14px; padding-block: clamp(28px, 3.2vw, 44px); }
+    .member-registration-illustration svg { max-height: 500px; }
+    .member-registration-roles li { padding: 6px 9px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .member-art-route { stroke-dasharray: 100 100; animation: member-art-trace 1.2s .1s both ease-out; }
+    .member-art-core { animation: member-art-enter .65s .15s both ease-out; }
+    .member-art-node { animation: member-art-enter .65s .35s both ease-out; }
+    .member-art-node.member { animation-delay: .5s; }
+    .member-art-node.supervisor { animation-delay: .65s; }
+    @keyframes member-art-trace { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+    @keyframes member-art-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}

@@ -5,6 +5,9 @@ namespace App\Filament\Resources\IdeaSubmissions\Pages;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Models\IdeaSubmission;
 use App\Notifications\IdeaOwnerMessage;
+use App\Services\IdeaBudget;
+use App\Services\IdeaApproval;
+use App\Support\Money;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
@@ -16,6 +19,9 @@ use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification as MailNotification;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Throwable;
 
 /** One idea, laid out to be read; handling it (stage, status, notes) is on Edit. */
@@ -24,6 +30,13 @@ class ViewIdeaSubmission extends ViewRecord
     protected static string $resource = IdeaSubmissionResource::class;
 
     protected string $view = 'filament.pages.idea-submission-detail';
+
+    public bool $editingRequestedAmount = false;
+
+    public string $requestedAmount = '';
+
+    #[Url(as: 'edit_budget_row', except: -1)]
+    public int $editingBudgetRow = -1;
 
     public string $note = '';
 
@@ -54,6 +67,72 @@ class ViewIdeaSubmission extends ViewRecord
     public function getMaxContentWidth(): Width
     {
         return Width::Full;
+    }
+
+    public function editRequestedAmount(): void
+    {
+        Gate::authorize('update', $this->getRecord());
+        $this->getRecord()->refresh();
+        $amount = $this->getRecord()->requestedAmountInPaisa();
+        $this->requestedAmount = $amount === null ? '' : Money::fromMinor($amount);
+        $this->editingRequestedAmount = true;
+    }
+
+    public function cancelRequestedAmount(): void
+    {
+        $this->reset('editingRequestedAmount', 'requestedAmount');
+        $this->resetValidation('requestedAmount');
+    }
+
+    public function saveRequestedAmount(): void
+    {
+        Gate::authorize('update', $this->getRecord());
+        $this->requestedAmount = trim($this->requestedAmount);
+        $data = $this->validate(
+            ['requestedAmount' => ['required', 'regex:/\A[0-9]{1,16}(?:\.[0-9]{1,2})?\z/']],
+            ['requestedAmount.regex' => 'Enter an amount in taka with up to two decimal places.'],
+        );
+        $amount = Money::toMinor($data['requestedAmount']);
+
+        $changed = DB::transaction(function () use ($amount): bool {
+            $idea = IdeaSubmission::lockForUpdate()->findOrFail($this->getRecord()->getKey());
+            $previous = $idea->requestedAmountInPaisa();
+            if ($previous === $amount) {
+                return false;
+            }
+
+            $idea->update(['details' => array_replace($idea->details ?? [], ['requested_amount_paisa' => $amount])]);
+            app(IdeaBudget::class)->recordChange($idea, $previous, $amount, auth()->user());
+
+            return true;
+        });
+
+        $this->getRecord()->refresh();
+        $this->cancelRequestedAmount();
+        Notification::make()->success()->title($changed ? 'Money asked updated' : 'Money asked is unchanged')->send();
+    }
+
+    public function saveBudgetRow(array $row): void
+    {
+        $idea = $this->getRecord();
+        Gate::authorize('update', $idea);
+        $this->resetValidation('budgetRow.*');
+
+        try {
+            $data = Validator::make($row, IdeaBudget::ROW_RULES)->validate();
+            $changed = app(IdeaBudget::class)->updateRow($idea, auth()->user(), $this->editingBudgetRow, $data, $data['version']);
+        } catch (ValidationException $exception) {
+            $idea->refresh();
+            foreach ($exception->errors() as $field => $messages) {
+                $this->addError('budgetRow.'.$field, $messages[0]);
+            }
+
+            return;
+        }
+
+        $idea->refresh();
+        $this->editingBudgetRow = -1;
+        Notification::make()->success()->title($changed ? 'Budget row updated' : 'Budget row is unchanged')->send();
     }
 
     public function saveNote(string $kind = 'note'): void
@@ -101,17 +180,17 @@ class ViewIdeaSubmission extends ViewRecord
         Notification::make()->success()->title('Message sent')->send();
     }
 
-    private function recordDecision(string $status): void
+    private function declineIdea(): void
     {
         Gate::authorize('update', $this->getRecord());
-        DB::transaction(function () use ($status) {
+        DB::transaction(function () {
             $idea = IdeaSubmission::lockForUpdate()->findOrFail($this->getRecord()->getKey());
-            if ($idea->status === $status || ($status === 'primary_selected' && in_array($idea->status, ['final_selected', 'accepted'], true))) {
+            if ($idea->status === 'declined') {
                 return;
             }
-            $idea->update(['status' => $status, 'reviewed_at' => now()]);
+            $idea->update(['status' => 'declined', 'reviewed_at' => now()]);
             $idea->messages()->create([
-                'body' => $status === 'declined' ? 'Marked not selected.' : 'Shortlisted.',
+                'body' => 'Marked not selected.',
                 'kind' => 'decision',
                 'from_team' => true,
             ]);
@@ -124,14 +203,18 @@ class ViewIdeaSubmission extends ViewRecord
         return [
             Action::make('notSelected')->label('Not selected')->color('gray')->requiresConfirmation()
                 ->authorize(fn () => auth()->user()->can('update', $this->getRecord()))
-                ->action(fn () => $this->recordDecision('declined')),
+                ->action(fn () => $this->declineIdea()),
             Action::make('askMore')->label('Ask for more info')->color('gray')
                 ->authorize(fn () => auth()->user()->can('update', $this->getRecord()))
                 ->action(fn () => $this->dispatch('idea-contact-template', template: 'more')),
-            Action::make('shortlist')->label('Shortlist')->requiresConfirmation()
+            Action::make('approve')->label('Approve')->color('success')->requiresConfirmation()
                 ->authorize(fn () => auth()->user()->can('update', $this->getRecord()))
-                ->action(fn () => $this->recordDecision('primary_selected'))
-                ->successNotificationTitle('Idea shortlisted'),
+                ->visible(fn () => $this->getRecord()->canBeApproved())
+                ->modalDescription('Approve this idea and move it to agreement signing.')
+                ->action(function () {
+                    app(IdeaApproval::class)->approve($this->getRecord());
+                    $this->getRecord()->refresh();
+                }),
             ActionGroup::make([
                 Action::make('reply')
                     ->label('Send message')

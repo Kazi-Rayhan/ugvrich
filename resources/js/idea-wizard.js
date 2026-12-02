@@ -24,15 +24,12 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
         }
         if (signedIn) this.draft.email = initial.email;
         this.draft.letter_text ??= null;
-        for (const field of ['name', 'email', 'phone', 'department', 'student_id', 'team_name', 'title', 'area', 'problem', 'solution', 'beneficiaries', 'novelty', 'progress', 'video_url', 'build_time']) {
+        for (const field of ['name', 'email', 'phone', 'department', 'student_id', 'designation', 'team_name', 'title', 'area', 'problem', 'solution', 'beneficiaries', 'novelty', 'progress', 'video_url', 'build_time']) {
             this.draft[field] ??= '';
         }
-        for (const field of ['members', 'items', 'help']) {
+        for (const field of ['items', 'help']) {
             this.draft[field] = Object.values(this.draft[field] ?? []);
         }
-        this.draft.members = this.draft.members.map(member => typeof member === 'string'
-            ? { name: member, identifier: '' }
-            : { name: member?.name ?? '', identifier: member?.identifier ?? '' });
         for (const item of this.draft.items) {
             item.name ??= '';
             item.quantity ??= '';
@@ -63,7 +60,7 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
                 field.reportValidity();
             } else {
                 heading.focus({ preventScroll: true });
-                this.$el.closest('.idea-wizard').scrollIntoView({ block: 'start' });
+                this.$el.closest('[data-idea-wizard]').scrollIntoView({ block: 'start' });
             }
         });
     },
@@ -102,12 +99,6 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
             // Browser storage is optional.
         }
         this.$el.submit();
-    },
-
-    addMember() {
-        this.draft.members.push({ name: '', identifier: '' });
-        this.save();
-        this.$nextTick(() => this.$refs.step1.querySelector('.idea-member:last-of-type input')?.focus());
     },
 
     addItem() {
@@ -166,8 +157,9 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
 
     get proposalIntroduction() {
         const data = this.draft;
-        const identity = [roles[data.role], data.department && 'Department of ' + data.department].filter(Boolean).join(', ');
-        const identifier = data.student_id ? ' (ID: ' + data.student_id + ')' : '';
+        const designation = data.role === 'staff' && data.designation;
+        const identity = [roles[data.role], designation, data.department && 'Department of ' + data.department].filter(Boolean).join(', ');
+        const identifier = data.role === 'student' && data.student_id ? ' (ID: ' + data.student_id + ')' : '';
         const team = data.team_name ? ', on behalf of ' + data.team_name : '';
         const area = areas[data.area] ? ' in the area of ' + areas[data.area] : '';
         return 'I, ' + data.name + (identity ? ' (' + identity + ')' : '') + identifier + team
@@ -184,11 +176,6 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
             build_time && 'Time needed: ' + build_time + '.',
             help.length && 'Help needed: ' + help.join(', ') + '.',
         ].filter(Boolean).join(' ');
-    },
-
-    get proposalTeam() {
-        return this.draft.members.filter(member => member.name)
-            .map(member => member.name + ' (' + member.identifier + ')').join(', ');
     },
 
     get generatedLetterText() {

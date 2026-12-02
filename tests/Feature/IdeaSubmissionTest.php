@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\IdeaSubmission;
 use App\Models\InnovationArea;
 use App\Models\User;
+use App\Notifications\IdeaApproved;
+use App\Filament\Pages\IdeaBoard;
 use App\Filament\Resources\IdeaSubmissions\Pages\ListIdeaSubmissions;
 use App\Filament\Resources\IdeaSubmissions\Pages\EditIdeaSubmission;
 use Livewire\Livewire;
@@ -37,7 +39,7 @@ class IdeaSubmissionTest extends TestCase
         }
     }
 
-    public function test_admin_selects_an_idea_in_two_stages(): void
+    public function test_admin_list_only_offers_view_edit_and_delete_for_each_idea(): void
     {
         $this->actingAs(User::factory()->create());
         $idea = IdeaSubmission::create([
@@ -47,18 +49,113 @@ class IdeaSubmissionTest extends TestCase
         ]);
 
         Livewire::test(ListIdeaSubmissions::class)
-            ->assertTableActionVisible('primarySelect', $idea)
-            ->assertTableActionHidden('finalSelect', $idea)
-            ->callTableAction('primarySelect', $idea);
+            ->assertTableActionVisible('view', $idea)
+            ->assertTableActionVisible('edit', $idea)
+            ->assertTableActionVisible('delete', $idea)
+            ->assertTableActionDoesNotExist('primarySelect', record: $idea)
+            ->assertTableActionDoesNotExist('approve', record: $idea)
+            ->assertTableActionDoesNotExist('finalSelect', record: $idea);
+    }
 
-        $this->assertSame('primary_selected', $idea->fresh()->status);
-        $this->assertNotNull($idea->fresh()->reviewed_at);
+    public function test_approval_requests_a_timeline_from_the_entire_team(): void
+    {
+        $owner = User::factory()->create(['role' => User::INNOVATOR]);
+        $member = User::factory()->create(['role' => User::INNOVATOR]);
+        $supervisor = User::factory()->create(['role' => User::INNOVATOR]);
+        $outsider = User::factory()->create(['role' => User::INNOVATOR]);
+        $idea = IdeaSubmission::create([
+            'user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email,
+            'title' => 'Water monitoring', 'details' => ['items' => [['name' => 'Meter', 'quantity' => 1, 'price' => '500']]],
+        ]);
+        $idea->team()->attach([
+            $member->id => ['team_role' => 'member'],
+            $supervisor->id => ['team_role' => 'supervisor'],
+        ]);
+        $dashboard = '/en/innovator/ideas/'.$idea->id;
+        $timeline = $dashboard.'/timeline';
+        $saveTimeline = fn (array $phases) => $this->put($timeline, [
+            'phases' => $phases, 'timeline_version' => $idea->fresh()->timelineVersion(),
+        ]);
+        $phases = [
+            [
+                'title' => 'Build the sensor', 'start_date' => '2026-12-10', 'end_date' => '2026-12-18',
+                'milestone' => 'Working prototype', 'amount' => '1250.50', 'amount_description' => 'Sensor and enclosure',
+            ],
+            ['title' => 'Test in the field', 'start_date' => '2026-12-19', 'end_date' => '2026-12-22'],
+        ];
+        $this->actingAs($owner)->put($timeline, ['phases' => $phases])->assertForbidden();
+        $admin = User::factory()->create();
+        $this->actingAs($admin);
+        Livewire::test(EditIdeaSubmission::class, ['record' => $idea->id])
+            ->fillForm(['status' => 'primary_selected'])->call('save')->assertHasNoFormErrors();
+        Livewire::test(EditIdeaSubmission::class, ['record' => $idea->id])
+            ->call('save')->assertHasNoFormErrors();
 
-        Livewire::test(ListIdeaSubmissions::class)
-            ->assertTableActionVisible('finalSelect', $idea)
-            ->callTableAction('finalSelect', $idea);
+        foreach ([$owner, $member, $supervisor] as $recipient) {
+            $this->assertSame(1, $recipient->notifications()->where('type', IdeaApproved::class)->count());
+            $this->actingAs($recipient)->get($dashboard)->assertOk()
+                ->assertSee('Agreement signing is the next step.')
+                ->assertDontSee('Create timeline')
+                ->assertSee($dashboard.'#project-timeline');
+        }
+        $this->actingAs($owner)->put($timeline, ['phases' => $phases])->assertForbidden();
+        $this->actingAs($admin);
+        $signedUrl = route('admin.ideas.agreement.signed', $idea);
+        $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
+        $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
+        Livewire::test(IdeaBoard::class)->assertSee('Waiting for project phases');
+        foreach ([$owner, $member, $supervisor] as $recipient) {
+            $this->assertSame(2, $recipient->notifications()->where('type', IdeaApproved::class)->count());
+            $this->actingAs($recipient)->get($dashboard)->assertOk()->assertSee('All notifications')->assertSee('Create timeline');
+            $this->get('/en/innovator/notifications')->assertOk()->assertSee('Open phase planner')->assertSee('Check agreement status');
+        }
+        $this->actingAs($owner)->get($dashboard)->assertSeeHtml('aria-label="2 unread notifications"');
+        $this->post('/en/innovator/notifications/read')->assertRedirect('/en/innovator/notifications');
+        $this->get($dashboard)->assertDontSee('Latest team update')->assertSeeHtml('aria-label="Notifications"');
+        $this->get('/en/innovator/notifications')->assertSee('Open phase planner')->assertDontSee('Mark all as read');
+        $this->assertSame(2, $member->unreadNotifications()->count());
+        $this->assertSame(0, $outsider->notifications()->count());
+        $this->actingAs($outsider)->get($dashboard)->assertNotFound();
+        $this->put($timeline, ['phases' => $phases])->assertNotFound();
+        $this->actingAs($owner)->get($dashboard)->assertSee('Create timeline')
+            ->assertSeeHtml('class="innovator-phase-editor"  open');
+        $invalid = $phases;
+        $invalid[1]['end_date'] = '2026-12-18';
+        $invalid[1]['amount'] = '10.999';
+        $saveTimeline($invalid)->assertRedirect($dashboard.'#project-timeline')
+            ->assertSessionHasErrorsIn('timeline', ['phases.1.end_date', 'phases.1.amount'])
+            ->assertSessionHasInput('phases.1.title', 'Test in the field');
+        $this->get($dashboard)->assertOk();
+        $staleVersion = $idea->fresh()->timelineVersion();
+        $this->actingAs($member);
+        $saveTimeline($phases)->assertRedirect($dashboard.'#project-timeline')
+            ->assertSessionHasNoErrors();
 
-        $this->assertSame('final_selected', $idea->fresh()->status);
+        $this->assertSame($phases, $idea->fresh()->timelinePhases());
+        $this->actingAs($owner)->put($timeline, ['phases' => [$phases[0]], 'timeline_version' => $staleVersion])
+            ->assertSessionHas('timeline_conflict', true);
+        $this->assertSame($phases, $idea->fresh()->timelinePhases());
+        $this->assertSame(50000, $idea->fresh()->requestedAmountInPaisa());
+        $version = $idea->fresh()->currentPhaseVersion();
+        $this->post($timeline.'/1/complete', ['version' => $version])->assertRedirect($dashboard.'#project-timeline');
+        $this->assertSame(0, $idea->fresh()->completedPhaseCount());
+        $this->post($timeline.'/0/complete', ['version' => $version])->assertRedirect($dashboard.'#project-timeline');
+        $this->post($timeline.'/0/complete', ['version' => $version])->assertRedirect($dashboard.'#project-timeline');
+        $this->assertSame(1, $idea->fresh()->completedPhaseCount());
+        $updated = $phases;
+        $updated[0]['title'] = 'Replace completed phase';
+        $saveTimeline($updated)->assertSessionHasErrorsIn('timeline', ['phases']);
+        $updated = $phases;
+        $updated[1]['title'] = 'Field validation';
+        $this->actingAs($supervisor);
+        $saveTimeline($updated)->assertSessionHasNoErrors();
+        $this->assertSame('Field validation', $idea->fresh()->currentPhase()['title']);
+        $this->actingAs($member)->get($dashboard)->assertSee('Working prototype')->assertSee('Edit timeline')
+            ->assertSee('1,250.50')->assertSee('Sensor and enclosure');
+        $this->post($timeline.'/1/complete', ['version' => $idea->fresh()->currentPhaseVersion()])->assertNotFound();
+        $this->actingAs($admin)->get('/admin/idea-submissions/'.$idea->id)->assertOk()->assertSee('Working prototype')
+            ->assertSee('1,250.50')->assertSee('Sensor and enclosure');
+        Livewire::test(IdeaBoard::class)->assertSee('Field validation')->assertSee('1 of 2 complete');
     }
 
     public function test_editing_cannot_skip_primary_selection(): void
@@ -118,15 +215,14 @@ class IdeaSubmissionTest extends TestCase
             'name' => 'Test team',
             'email' => 'team@example.com',
             'phone' => '01700000000',
-            'role' => 'company',
+            'role' => 'staff',
+            'student_id' => 'OLD-STUDENT-ID',
+            'designation' => 'Senior Lecturer',
             'title' => 'Solar prototype',
             'area' => $area->slug,
             'problem' => 'Charging is expensive.',
             'solution' => 'Use a solar panel.',
-            'members' => [
-                ['name' => 'Test member', 'identifier' => 'CSE-123'],
-                ['name' => '', 'identifier' => ''],
-            ],
+            'members' => [['name' => 'Test member', 'identifier' => 'CSE-123']],
             'items' => [
                 ['name' => '', 'quantity' => '', 'price' => ''],
                 ['name' => 'Panel', 'quantity' => '2', 'price' => '6500.50'],
@@ -144,11 +240,13 @@ class IdeaSubmissionTest extends TestCase
         $idea = IdeaSubmission::sole();
         $this->assertAuthenticatedAs($idea->user);
         $this->assertTrue($idea->user->isInnovator());
-        $this->get(route('ideas.thanks'))->assertOk()->assertSee(route('innovator.dashboard'));
-        $this->get(route('innovator.dashboard'))->assertOk()->assertSeeText($idea->title);
+        $this->get(route('ideas.thanks'))->assertRedirect(route('innovator.ideas.team.show', $idea));
+        $this->get(route('innovator.ideas.index'))->assertOk()->assertSeeText($idea->title);
         $this->assertSame('Clean Mobility', $idea->details['area_name']);
-        $this->assertSame('company', $idea->role);
-        $this->assertSame([['name' => 'Test member', 'identifier' => 'CSE-123']], $idea->details['members']);
+        $this->assertSame('staff', $idea->role);
+        $this->assertSame('Senior Lecturer', $idea->details['designation']);
+        $this->assertArrayNotHasKey('student_id', $idea->details);
+        $this->assertArrayNotHasKey('members', $idea->details);
         $this->assertSame([['name' => 'Panel', 'quantity' => '2', 'price' => '6500.50']], $idea->details['items']);
         Storage::disk('local')->assertExists($idea->details['attachments'][0]['path']);
         Storage::disk('local')->assertExists($idea->details['signed_letter']['path']);

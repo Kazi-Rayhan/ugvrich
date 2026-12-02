@@ -99,8 +99,21 @@
     "file": "assets/plus-jakarta-sans-800-normal-CusIZhrK.woff2",
     "src": "_plus-jakarta-sans-800-normal-CusIZhrK.woff2"
   },
+  "_rolldown-runtime-CbXtAM7H.js": {
+    "file": "assets/rolldown-runtime-CbXtAM7H.js",
+    "name": "rolldown-runtime"
+  },
+  "node_modules/jsqr/dist/jsQR.js": {
+    "file": "assets/jsQR-moY_pGiY.js",
+    "name": "jsQR",
+    "src": "node_modules/jsqr/dist/jsQR.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-CbXtAM7H.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-D225jtVW.css",
+    "file": "assets/app-DjakujrF.css",
     "name": "app",
     "names": [
       "app.css"
@@ -118,16 +131,25 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-6nl14KbP.js",
+    "file": "assets/app-CAqHwTYM.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-CbXtAM7H.js"
+    ],
+    "dynamicImports": [
+      "node_modules/jsqr/dist/jsQR.js"
+    ]
   },
   "resources/js/consultancy-registration.js": {
-    "file": "assets/consultancy-registration-BY8GW1Uv.js",
+    "file": "assets/consultancy-registration-BgcxF9IZ.js",
     "name": "consultancy-registration",
     "src": "resources/js/consultancy-registration.js",
     "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-CbXtAM7H.js"
+    ],
     "css": [
       "assets/consultancy-registration-BLCtooBO.css"
     ]

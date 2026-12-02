@@ -1,15 +1,20 @@
-@props(['user', 'section' => 'ideas', 'title' => null, 'home' => null, 'navigation' => null, 'profileUrl' => null, 'submitIdea' => true])
+@props(['user', 'section' => 'ideas', 'title' => null, 'home' => null, 'navigation' => null, 'profileUrl' => null, 'submitIdea' => null, 'notificationCount' => null])
 
 @php
     $title ??= __('innovator.portal');
+    $submitIdea ??= $user->canLeadInnovatorIdea();
     $home ??= route('innovator.dashboard');
     $profileUrl ??= route('innovator.profile');
     $navigation ??= [
-        ['ideas', route('innovator.dashboard'), 'lightbulb', __('innovator.ideas_title')],
+        ['dashboard', route('innovator.dashboard'), 'chart', __('innovator.overview.heading')],
+        ['ideas', route('innovator.ideas.index'), 'lightbulb', __('innovator.ideas_title')],
+        ['notifications', route('innovator.notifications'), 'bell', __('innovator.membership.notifications')],
         ['profile', route('innovator.profile'), 'users', __('innovator.workspace.profile')],
         ['security', route('innovator.security'), 'shield', __('innovator.workspace.security')],
     ];
-    $location = collect($navigation)->first(fn ($entry) => $entry[0] === $section)[3] ?? $title;
+    $location = $section === 'submit'
+        ? __('site.actions.submit_idea')
+        : (collect($navigation)->first(fn ($entry) => $entry[0] === $section)[3] ?? $title);
 @endphp
 <x-layouts.app :title="$title" workspace>
     <section class="innovator-workspace" x-data="{ menuOpen: false }" @keydown.escape.window="if (menuOpen) { menuOpen = false; $refs.mobileMenu.focus() }">
@@ -45,8 +50,18 @@
                     <p class="innovator-location"><span>{{ $title }}</span><span aria-hidden="true">/</span><strong>{{ $location }}</strong></p>
                     <div class="innovator-topbar-actions">
                         <x-language-switch class="innovator-language" />
+                        @if ($notificationCount !== null)
+                            <a class="innovator-notification-bell" href="{{ route('innovator.notifications') }}"
+                               aria-label="{{ $notificationCount ? trans_choice('innovator.inbox.unread', $notificationCount) : __('innovator.membership.notifications') }}"
+                               @if ($section === 'notifications') aria-current="page" @endif>
+                                <x-ui-icon name="bell" class="size-5" />
+                                @if ($notificationCount)
+                                    <span aria-hidden="true">{{ $notificationCount > 99 ? '99+' : \App\Support\Numerals::localize((string) $notificationCount) }}</span>
+                                @endif
+                            </a>
+                        @endif
                         @if ($submitIdea && $site->ideasOpen())
-                            <a href="{{ route('ideas.create') }}" class="innovator-new-idea"><x-ui-icon name="plus" class="size-4" />{{ __('innovator.submit_another') }}</a>
+                            <a href="{{ route('innovator.ideas.create') }}" class="innovator-new-idea" @if ($section === 'submit') aria-current="page" @endif><x-ui-icon name="plus" class="size-4" />{{ __('innovator.submit_another') }}</a>
                         @endif
                         <a href="{{ $profileUrl }}" class="innovator-account" aria-label="{{ __('innovator.workspace.profile') }}" @click="menuOpen = false">
                             <span class="innovator-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
@@ -54,7 +69,7 @@
                         </a>
                     </div>
                 </header>
-                <div class="innovator-content">
+                <div @class(['innovator-content', 'innovator-content-submit' => $section === 'submit'])>
                 @if (session('saved'))
                     <p role="status" class="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">{{ session('saved') }}</p>
                 @endif
@@ -70,7 +85,7 @@
             </div>
         </div>
         <nav class="innovator-bottom-nav" aria-label="{{ $title }}">
-            @foreach (array_slice($navigation, 0, 3) as [$key, $url, $icon, $label])
+            @foreach (collect($navigation)->reject(fn ($entry) => $entry[0] === 'notifications')->take(3) as [$key, $url, $icon, $label])
                 <a href="{{ $url }}" @if($section === $key) aria-current="page" @endif @click="menuOpen = false">
                     <x-ui-icon :name="$icon" class="size-5" /><span>{{ $label }}</span>
                 </a>

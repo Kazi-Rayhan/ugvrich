@@ -5,13 +5,13 @@ namespace App\Filament\Resources\IdeaSubmissions\Tables;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Filament\Support\PdfExport;
 use App\Models\IdeaSubmission;
-use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
@@ -19,7 +19,11 @@ class IdeaSubmissionsTable
 {
     public static function configure(Table $table): Table
     {
+        $hasIntl = extension_loaded('intl');
+
         return $table
+            // Filament formats numbered pages and bulk-selection counts through ext-intl.
+            ->paginationMode($hasIntl ? PaginationMode::Default : PaginationMode::Simple)
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('created_at')
@@ -63,40 +67,21 @@ class IdeaSubmissionsTable
                     ->color('info')
                     ->formatStateUsing(fn (IdeaSubmission $record) => $record->stage_label),
 
-                TextColumn::make('selection_notice_sent_at')
-                    ->label('Selection notice emailed')
-                    ->dateTime('j M Y, g:i A')
-                    ->placeholder('Not sent')
-                    ->sortable()
-                    ->toggleable(),
-
-                TextColumn::make('status')
-                    ->badge()
-                    ->formatStateUsing(fn (string $state) => str($state)->replace('_', ' ')->title())
-                    ->color(fn (string $state) => match ($state) {
-                        'new' => 'warning',
-                        'in_review' => 'info',
-                        'primary_selected' => 'primary',
-                        'final_selected' => 'success',
-                        'accepted' => 'success',
-                        'declined' => 'danger',
-                        default => 'gray',
-                    }),
             ])
             ->filters([
                 SelectFilter::make('status')->options([
                     'new' => 'New',
                     'in_review' => 'In review',
-                    'primary_selected' => 'Primary selected',
+                    'primary_selected' => 'Approved',
                     'final_selected' => 'Final selected',
-                    'accepted' => 'Accepted',
+                    'accepted' => 'Accepted (legacy)',
                     'on_hold' => 'On hold',
                     'declined' => 'Declined',
                 ]),
 
                 SelectFilter::make('stage')->label('Journey stage')->options(config('rich.idea_stages'))
                     ->query(fn ($query, array $data) => $query->when(filled($data['value'] ?? null), fn ($query) =>
-                        $query->whereIn('stage', [$data['value'], ...array_keys(IdeaSubmission::LEGACY_STAGES, $data['value'], true)]))),
+                        $query->inJourneyStage($data['value']))),
 
                 SelectFilter::make('category')->options(config('rich.idea_categories')),
                 SelectFilter::make('role')->options(config('rich.idea_roles')),
@@ -105,31 +90,15 @@ class IdeaSubmissionsTable
             ])
             ->recordUrl(fn ($record) => IdeaSubmissionResource::getUrl('view', ['record' => $record]))
             ->recordActions([
-                Action::make('primarySelect')
-                    ->authorize(fn (IdeaSubmission $record) => IdeaSubmissionResource::canEdit($record))
-                    ->label('Primary select')
-                    ->icon('heroicon-o-check-circle')
-                    ->color('primary')
-                    ->visible(fn (IdeaSubmission $record) => in_array($record->status, ['new', 'in_review', 'on_hold']))
-                    ->action(fn (IdeaSubmission $record) => $record->update(['status' => 'primary_selected', 'reviewed_at' => now()])),
-                Action::make('finalSelect')
-                    ->authorize(fn (IdeaSubmission $record) => IdeaSubmissionResource::canEdit($record))
-                    ->label('Final select')
-                    ->icon('heroicon-o-check-badge')
-                    ->color('success')
-                    ->visible(fn (IdeaSubmission $record) => $record->status === 'primary_selected')
-                    ->action(fn (IdeaSubmission $record) => IdeaSubmission::whereKey($record->id)
-                        ->where('status', 'primary_selected')
-                        ->update(['status' => 'final_selected', 'reviewed_at' => now()])),
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
             ])
-            ->toolbarActions([
+            ->toolbarActions($hasIntl ? [
                 BulkActionGroup::make([
                     PdfExport::bulkAction('exports.idea-submissions'),
                     DeleteBulkAction::make(),
                 ]),
-            ]);
+            ] : []);
     }
 }
