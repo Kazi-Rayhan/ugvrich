@@ -1,4 +1,4 @@
-<x-layouts.app :title="__('consultancy_engagement.wing')" :description="__('research_hub.consultancy_hero.intro')">
+<x-layouts.app :title="__('site.nav.research')" :description="__('research_hub.consultancy_hero.intro')">
 
     @php
         /*
@@ -441,7 +441,7 @@
                 @endforeach
             </div>
 
-            <a href="{{ route('research.support') }}" class="reveal mt-8 inline-flex items-center gap-2 text-[13.5px] font-semibold text-brand-700">
+            <a href="{{ route('research.support.request') }}" class="reveal mt-8 inline-flex items-center gap-2 text-[13.5px] font-semibold text-brand-700">
                 {{ __('research_hub.support.cta') }}
                 <x-ui-icon name="arrow-right" class="h-3.5 w-3.5" />
             </a>

@@ -279,7 +279,7 @@
                     <button type="submit" class="btn-lead group">
                         {{ __('research_hub.forms.proposal.submit') }} <x-ui-icon name="arrow-right" class="h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-x-1" />
                     </button>
-                    <a href="{{ route('research.support') }}" class="text-[13.5px] font-semibold text-brand-700 transition hover:text-brand-600">
+                    <a href="{{ route('research.support.request') }}" class="text-[13.5px] font-semibold text-brand-700 transition hover:text-brand-600">
                         {{ __('research_hub.forms.thanks.other_support') }}
                     </a>
                 </div>

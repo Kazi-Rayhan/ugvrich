@@ -38,7 +38,7 @@
                     {{ __('research_hub.forms.thanks.back') }} <x-ui-icon name="arrow-right" class="h-4 w-4" />
                 </a>
 
-                <a href="{{ $isProposal ? route('research.support') : route('research.proposal') }}" class="btn-invert">
+                <a href="{{ $isProposal ? route('research.support.request') : route('research.proposal') }}" class="btn-invert">
                     {{ $isProposal ? __('research_hub.forms.thanks.other_support') : __('research_hub.forms.thanks.other_proposal') }}
                 </a>
             </div>

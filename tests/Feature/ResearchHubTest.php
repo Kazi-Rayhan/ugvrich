@@ -9,8 +9,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * The Research hub explains the research framework and available pathways in
- * both site languages.
+ * The Research Wing landing page links to its public pages, and the overview
+ * explains the existing framework and pathways in both site languages.
  */
 class ResearchHubTest extends TestCase
 {
@@ -25,14 +25,18 @@ class ResearchHubTest extends TestCase
 
     public function test_the_hub_renders_in_both_languages(): void
     {
-        $this->get(route('research'))->assertOk()->assertSee(__('research_hub.cta.title'));
+        $this->get(route('research'))->assertOk()
+            ->assertSee('Research that serves the delta, and the world beyond it.')
+            ->assertSee(route('research.programs'), escape: false)
+            ->assertSee(route('research.library'), escape: false)
+            ->assertSee(route('research.funding'), escape: false);
 
         $this->get(route('en.research'))->assertOk();
     }
 
     public function test_every_section_is_present(): void
     {
-        $page = $this->get(route('en.research'))->assertOk();
+        $page = $this->get(route('en.research.overview'))->assertOk();
 
         foreach ([
             'research_hub.about.title',
@@ -49,7 +53,7 @@ class ResearchHubTest extends TestCase
 
     public function test_unwanted_planned_and_counting_sections_are_not_rendered(): void
     {
-        $page = $this->get(route('en.research'))->assertOk();
+        $page = $this->get(route('en.research.overview'))->assertOk();
 
         foreach ([
             'research_hub.send.title',
@@ -71,8 +75,8 @@ class ResearchHubTest extends TestCase
      */
     public function test_the_sdg_section_appears_in_both_languages(): void
     {
-        $this->get(route('research'))->assertOk()->assertSee(__('research_hub.sdg.title'));
-        $this->get(route('en.research'))->assertOk()->assertSee(__('research_hub.sdg.title', [], 'en'));
+        $this->get(route('research.overview'))->assertOk()->assertSee(__('research_hub.sdg.title'));
+        $this->get(route('en.research.overview'))->assertOk()->assertSee(__('research_hub.sdg.title', [], 'en'));
     }
 
     public function test_the_research_areas_come_from_the_framework(): void
@@ -81,7 +85,7 @@ class ResearchHubTest extends TestCase
 
         $this->assertNotEmpty($areas, 'the framework should name priority areas');
 
-        $page = $this->get(route('en.research'))->assertOk();
+        $page = $this->get(route('en.research.overview'))->assertOk();
 
         // Every department the framework names is offered as a tab.
         foreach ($areas->groupBy(0)->keys() as $department) {

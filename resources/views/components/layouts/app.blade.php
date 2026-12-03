@@ -4,6 +4,10 @@
     'workspace' => false,
 ])
 
+@php
+    $researchWing = request()->routeIs('research', 'research.*', 'en.research', 'en.research.*', 'researcher.register', 'en.researcher.register');
+@endphp
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-pt-28">
 <head>
@@ -30,6 +34,9 @@
     {{ Vite::fonts(['plus-jakarta-sans', 'inter', 'noto-sans-bengali']) }}
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if ($researchWing)
+        <link rel="stylesheet" href="{{ asset('css/research-wing.css') }}">
+    @endif
 </head>
 
 <body class="min-h-screen">
@@ -40,7 +47,11 @@
     </a>
 
     @unless ($workspace)
-        <x-site-header />
+        @if ($researchWing)
+            <x-research-wing-header />
+        @else
+            <x-site-header />
+        @endif
     @endunless
 
     <main id="main">
@@ -48,8 +59,12 @@
     </main>
 
     @unless ($workspace)
-        <x-site-footer />
-        <x-floating-actions />
+        @if ($researchWing)
+            <x-research-wing-footer />
+        @else
+            <x-site-footer />
+            <x-floating-actions />
+        @endif
     @endunless
 </body>
 </html>

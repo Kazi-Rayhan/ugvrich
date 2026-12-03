@@ -39,11 +39,23 @@ Route::middleware('guest')->group(function () {
 
 Route::get('/about', [PageController::class, 'about'])->name('about');
 Route::get('/research', [PageController::class, 'research'])->name('research');
+Route::get('/research/library', [PageController::class, 'researchLibrary'])->name('research.library');
+Route::view('/research/library/authorship-policy', 'pages.research.authorship')->name('research.library.authorship');
+Route::get('/research/library/{record}', [PageController::class, 'researchPublication'])->name('research.library.record');
+Route::get('/research/funding', [PageController::class, 'researchFunding'])->name('research.funding');
+Route::get('/research/funding/{call}', [PageController::class, 'researchCall'])->name('research.call');
+Route::view('/research/membership', 'pages.research.membership')->name('research.membership');
+Route::view('/research/partners', 'pages.research.partners')->name('research.partners');
+Route::view('/research/programs', 'pages.research.programs')->name('research.programs');
+Route::get('/research/overview', [PageController::class, 'researchOverview'])->name('research.overview');
 // The planning document the hub page is drawn from.
 Route::get('/research/framework', [PageController::class, 'researchFramework'])->name('research.framework');
+Route::view('/research/policies', 'pages.research.policies')->name('research.policies');
+Route::get('/research/policies/{policy}', [PageController::class, 'researchPolicy'])->name('research.policy');
 
 // What a researcher can send the wing: a support request, or a proposal.
-Route::get('/research/support', [ResearchRequestController::class, 'supportCreate'])->name('research.support');
+Route::view('/research/support', 'pages.research.support-office')->name('research.support');
+Route::get('/research/support/request', [ResearchRequestController::class, 'supportCreate'])->name('research.support.request');
 Route::post('/research/support', [ResearchRequestController::class, 'supportStore'])->name('research.support.store');
 Route::get('/research/proposal', [ResearchRequestController::class, 'proposalCreate'])->name('research.proposal');
 Route::post('/research/proposal', [ResearchRequestController::class, 'proposalStore'])->name('research.proposal.store');

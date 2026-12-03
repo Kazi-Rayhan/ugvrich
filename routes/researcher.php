@@ -31,7 +31,8 @@ Route::prefix('researcher')->name('researcher.')->group(function () {
 
     // ----------------------------------------------------------- guest
     Route::middleware('guest')->group(function () {
-        Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+        Route::view('/register', 'researcher.auth.application')->name('register');
+        Route::get('/register/account', [AuthController::class, 'showRegister'])->name('register.account');
         Route::post('/register', [AuthController::class, 'register'])->name('register.store');
         Route::get('/login', fn () => redirect()->route('login'))->name('login');
         Route::post('/login', [AuthController::class, 'login'])->name('login.store');

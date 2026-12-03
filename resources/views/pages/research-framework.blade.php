@@ -25,10 +25,13 @@
     {{-- ---------------- Cover ---------------- --}}
     <section class="relative isolate overflow-hidden bg-navy-700">
         {{-- The hub page is where a reader arrives from; keep the way back. --}}
-        <div class="container-rich pt-8">
+        <div class="container-rich flex flex-wrap items-center gap-5 pt-8">
             <a href="{{ route('research') }}" class="inline-flex items-center gap-2 text-[13px] text-white/60 transition hover:text-white">
                 <x-ui-icon name="arrow-right" class="h-3.5 w-3.5 rotate-180" />
                 {{ __('research_hub.framework.back') }}
+            </a>
+            <a href="{{ route('research.overview') }}" class="text-[13px] text-white/60 transition hover:text-white">
+                {{ __('research_hub.about.title') }}
             </a>
         </div>
 

@@ -13,6 +13,8 @@ use App\Models\Stat;
 use App\Models\StudentTeam;
 use App\Support\MeetingSlots;
 use App\Support\ResearchFramework;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class PageController extends Controller
 {
@@ -34,6 +36,56 @@ class PageController extends Controller
         ]);
     }
 
+    public function research()
+    {
+        return view('pages.research.wing');
+    }
+
+    public function researchLibrary(Request $request)
+    {
+        $records = collect(config('research-wing.publications'));
+        $disciplines = $records->pluck(0)->unique()->mapWithKeys(fn ($name) => [Str::slug($name) => $name]);
+        $params = $request->query();
+        $search = is_string($params['q'] ?? null) ? trim($params['q']) : '';
+        $discipline = is_string($params['discipline'] ?? null) ? $params['discipline'] : '';
+        $discipline = $disciplines->has($discipline) ? $discipline : '';
+        $records = $records->filter(fn ($record) =>
+            ($discipline === '' || $record[0] === $disciplines[$discipline])
+            && ($search === '' || Str::contains($record[3].' '.$record[4], $search, ignoreCase: true))
+        );
+
+        return view('pages.research.library', compact('records', 'disciplines', 'search', 'discipline'));
+    }
+
+    public function researchPublication(string $record)
+    {
+        $publication = config('research-wing.publications')[$record] ?? null;
+        abort_if($publication === null, 404);
+
+        return view('pages.research.publication', compact('publication'));
+    }
+
+    public function researchFunding()
+    {
+        return view('pages.research.funding');
+    }
+
+    public function researchPolicy(string $policy)
+    {
+        $record = config('research-wing.policies')[$policy] ?? null;
+        abort_if($record === null, 404);
+
+        return view('pages.research.policy', ['record' => $record, 'slug' => $policy]);
+    }
+
+    public function researchCall(string $call)
+    {
+        $record = config('research-wing.calls')[$call] ?? null;
+        abort_if($record === null, 404);
+
+        return view('pages.research.call', ['call' => $record]);
+    }
+
     /**
      * The Research hub: what RICH is, and what it is being built to become.
      *
@@ -42,7 +94,7 @@ class PageController extends Controller
      * or a count taken from this database. Nothing is invented: where there is
      * nothing to count, the page says "coming soon" instead of showing a number.
      */
-    public function research()
+    public function researchOverview()
     {
         return view('pages.research', [
             'framework' => ResearchFramework::all(),

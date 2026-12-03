@@ -34,8 +34,9 @@ class ResearchRequestTest extends TestCase
 
     public function test_the_support_form_renders_in_both_languages(): void
     {
-        $this->get(route('research.support'))->assertOk();
-        $this->get(route('en.research.support'))->assertOk()->assertSee(__('research_hub.forms.support.title', [], 'en'));
+        $this->get(route('research.support.request'))->assertOk();
+        $this->get(route('en.research.support.request'))->assertOk()->assertSee(__('research_hub.forms.support.title', [], 'en'));
+        $this->get(route('research.support'))->assertOk()->assertSee(route('research.support.request'), escape: false);
     }
 
     public function test_a_support_request_is_recorded(): void
