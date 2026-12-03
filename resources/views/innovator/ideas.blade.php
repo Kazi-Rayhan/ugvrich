@@ -6,7 +6,12 @@
     <section id="idea-table" class="innovator-panel innovator-idea-index" aria-labelledby="idea-table-heading">
         <div class="innovator-panel-heading">
             <h1 id="idea-table-heading">{{ __('innovator.ideas_title') }}</h1>
-            <span class="innovator-overview-count">{{ $number($ideas->total()) }}</span>
+            <div class="flex flex-wrap items-center justify-end gap-2">
+                <span class="innovator-overview-count">{{ $number($ideas->total()) }}</span>
+                @if ($user->canLeadInnovatorIdea() && $site->ideasOpen())
+                    <a href="{{ route('innovator.ideas.create') }}" class="btn-primary">{{ __('rich.startup_stages.idea') }}</a>
+                @endif
+            </div>
         </div>
         @if ($ideas->isNotEmpty())
             <div class="innovator-idea-table-scroll" role="region" aria-labelledby="idea-table-heading" tabindex="0">
@@ -59,9 +64,6 @@
             <div class="innovator-overview-empty">
                 <h3>{{ __('innovator.empty_title') }}</h3>
                 <p>{{ __($user->canLeadInnovatorIdea() ? 'innovator.empty_body' : 'innovator.membership.no_assigned_ideas') }}</p>
-                @if ($user->canLeadInnovatorIdea() && $site->ideasOpen())
-                    <a href="{{ route('innovator.ideas.create') }}" class="btn-primary">{{ __('innovator.submit_another') }}</a>
-                @endif
             </div>
         @endif
     </section>
