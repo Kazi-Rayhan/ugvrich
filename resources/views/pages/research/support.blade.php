@@ -108,7 +108,7 @@
                                           has-[:checked]:shadow-[0_8px_22px_-16px_var(--color-brand-600)]
                                           has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand-500/15">
                                 <input type="checkbox" name="support_types[]" value="{{ $item }}"
-                                       @checked(in_array($item, (array) old('support_types', []), true))
+                                       @checked(in_array($item, (array) old('support_types', session()->hasOldInput() ? [] : $selectedSupport), true))
                                        class="peer sr-only">
 
                                 <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-ink-300 bg-white transition duration-200

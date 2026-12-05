@@ -26,7 +26,7 @@ class ResearchHubTest extends TestCase
     public function test_the_hub_renders_in_both_languages(): void
     {
         $this->get(route('research'))->assertOk()
-            ->assertSee('Research that serves the delta, and the world beyond it.')
+            ->assertSeeTextInOrder(['Where research', 'becomes impact', 'Start where you are', 'From idea to a recorded decision', 'Two ways in this month', 'Featured research', 'A fair exchange, written down', 'Twelve services, one desk', 'Governed by published policies', 'Research notes, once a month'])
             ->assertSee(route('research.programs'), escape: false)
             ->assertSee(route('research.library'), escape: false)
             ->assertSee(route('research.funding'), escape: false);

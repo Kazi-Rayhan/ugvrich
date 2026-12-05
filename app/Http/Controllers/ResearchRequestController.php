@@ -20,10 +20,13 @@ class ResearchRequestController extends Controller
 {
     /* ------------------------------------------------------ support desk */
 
-    public function supportCreate()
+    public function supportCreate(Request $request)
     {
+        $service = $request->integer('service', -1);
+
         return view('pages.research.support', [
             'departments' => ResearchTaxonomy::departments(),
+            'selectedSupport' => array_intersect_key(__('research_hub.support.items'), [$service => true]),
         ]);
     }
 
