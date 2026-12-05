@@ -36,11 +36,15 @@
 
         <section data-step="Personal details" data-invalid="{{ $errors->hasAny(['name', 'email', 'phone', 'location', 'affiliation_type', 'service_category_id', 'expertise_service_ids', 'expertise_service_ids.*']) ? 'yes' : 'no' }}">
             <h2 class="mb-5 font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">Personal details</h2>
+            @auth
+                <p class="mb-4">{{ __('portals.using_account', ['email' => auth()->user()->email]) }}</p>
+            @endauth
             <div class="grid gap-4 sm:grid-cols-2">
                 @foreach (['name' => ['Full name', 'text', 'name'], 'email' => ['Email address', 'email', 'email'], 'phone' => ['Phone number', 'tel', 'tel'], 'location' => ['City and country', 'text', 'address-level2']] as $key => [$label, $type, $autocomplete])
+                    @continue(auth()->check() && in_array($key, ['name', 'email'], true))
                     <label class="field-label">
                         {{ $label }}
-                        <input class="field-input mt-2" type="{{ $type }}" name="{{ $key }}" value="{{ old($key) }}" autocomplete="{{ $autocomplete }}" maxlength="{{ $key === 'phone' ? 40 : ($key === 'email' ? 180 : 150) }}" required>
+                        <input class="field-input mt-2" type="{{ $type }}" name="{{ $key }}" value="{{ old($key, $savedProfile[$key] ?? null) }}" autocomplete="{{ $autocomplete }}" maxlength="{{ $key === 'phone' ? 40 : ($key === 'email' ? 180 : 150) }}" required>
                     </label>
                 @endforeach
                 <label class="field-label">
@@ -86,7 +90,7 @@
         @foreach ($groups as $group => $fields)
             @php
                 $heading = ['education' => 'Education qualifications', 'occupations' => 'Occupation history', 'experience' => 'Work experience', 'skills' => 'Skills and summary'][$group];
-                $rows = old($group, $group === 'experience' ? [] : [[]]);
+                $rows = old($group, ($savedProfile[$group] ?? []) ?: ($group === 'experience' ? [] : [[]]));
             @endphp
             <section data-step="{{ $heading }}" data-invalid="{{ $errors->hasAny([$group, $group.'.*', ...($group === 'skills' ? ['skills_text', 'bio', 'profile_photo'] : [])]) ? 'yes' : 'no' }}">
                 <h2 class="mb-5 font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">{{ $heading }}</h2>
@@ -109,7 +113,7 @@
                     @endif
                     <label class="field-label mt-5 block">
                         Professional summary (optional)
-                        <textarea name="bio" class="field-input mt-2" rows="4" maxlength="3000">{{ old('bio') }}</textarea>
+                        <textarea name="bio" class="field-input mt-2" rows="4" maxlength="3000">{{ old('bio', $savedProfile['bio'] ?? null) }}</textarea>
                     </label>
                     <div class="flex flex-col items-start gap-4 rounded-xl border border-ink-100 mt-5 bg-ink-50/60 p-4 sm:flex-row sm:items-center">
                         <div class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-white text-brand-700 ring-1 ring-ink-200">

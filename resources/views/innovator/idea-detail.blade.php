@@ -99,7 +99,10 @@
                     <p class="text-xs text-ink-600">{{ __('innovator.workspace.requested') }}</p>
                     <dl class="mt-3 grid grid-cols-[1fr_auto] gap-x-2 gap-y-2 text-sm">
                         <dt class="text-ink-600">{{ __('innovator.workspace.approved') }}</dt><dd>—</dd>
-                        <dt class="text-ink-600">{{ __('innovator.workspace.profit_share') }}</dt><dd>—</dd>
+                        @if ($ownsIdea)
+                            <dt class="text-ink-600">{{ __('innovator.workspace.profit_share') }}</dt>
+                            <dd>{{ $idea->ownerSharePercentage() === null ? '—' : \App\Support\Numerals::localize($idea->ownerSharePercentage()).'%' }}</dd>
+                        @endif
                     </dl>
                 </section>
                 <section id="papers" class="innovator-panel scroll-mt-32">

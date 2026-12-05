@@ -86,10 +86,7 @@
 
                 <div class="flex items-center gap-5">
                     @ideasopen
-                    <a href="{{ route('ideas.create') }}" class="group hidden items-center gap-1.5 font-medium transition hover:opacity-100 lg:flex">
-                        {{ __('site.actions.have_an_idea') }}
-                        <x-ui-icon name="arrow-right" class="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-                    </a>
+                    <x-idea-action class="group hidden items-center gap-1.5 font-medium transition hover:opacity-100 lg:flex" label="site.actions.have_an_idea" icon="arrow-right" icon-class="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" compact />
                     @endideasopen
 
                     <x-language-switch class="!py-1" />

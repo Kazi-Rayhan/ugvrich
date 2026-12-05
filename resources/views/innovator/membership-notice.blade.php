@@ -7,12 +7,12 @@
             <div>
                 <h2 class="font-display text-lg font-bold text-navy-900">{{ __('innovator.membership.roles.'.$membership->team_role) }}</h2>
                 <p class="mt-1 text-sm text-ink-600">{{ __('innovator.membership.notices.'.$membership->team_role) }}</p>
-                @if ($membership->team_role === 'leader' && $site->ideasOpen())
-                    <a href="{{ route('ideas.create') }}" class="mt-3 inline-flex text-sm font-bold text-brand-700 underline">{{ __('site.actions.submit_idea') }}</a>
+                @if ($membership->team_role !== 'supervisor' && $membership->can_supervise)
+                    <p class="mt-1 text-sm text-ink-600">{{ __('innovator.membership.notices.supervisor') }}</p>
                 @endif
             </div>
         </div>
-        @if (in_array($membership->team_role, ['member', 'supervisor'], true))
+        @if ($membership->team_role === 'member' || $user->canSuperviseInnovatorIdea())
             @include('innovator.member-id')
         @endif
     </section>

@@ -24,13 +24,25 @@
                     </div>
                     <x-language-switch />
                 </div>
-                <form method="POST" action="{{ route('innovator.register.store') }}" class="member-registration-fields" x-data="{ type: @js(old('member_type', 'student')) }">
+                @php
+                    $memberType = old('member_type', ($savedProfile['member_type'] ?? null) === 'faculty' ? 'lecturer' : 'student');
+                    $teamRole = request('team_role') === 'supervisor' ? 'supervisor' : 'leader';
+                    $defaults = ['member_type' => $memberType, 'affiliation' => $savedProfile['affiliation'] ?? 'ugv', 'team_role' => $teamRole];
+                @endphp
+                <form method="POST" action="{{ route('innovator.register.store') }}" class="member-registration-fields" x-data="{ type: @js($memberType) }">
                     @csrf
+                    @auth
+                        <p>{{ __('portals.using_account', ['email' => auth()->user()->email]) }}</p>
+                    @endauth
                     <div class="member-registration-grid">
+                        @guest
                         <x-form.field name="name" :label="__('innovator.membership.full_name')" required autocomplete="name" maxlength="150" />
-                        <x-form.field name="phone" :label="__('site.forms.phone')" type="tel" required autocomplete="tel" maxlength="40" />
+                        @endguest
+                        <x-form.field name="phone" :label="__('site.forms.phone')" :value="$savedProfile['phone'] ?? null" type="tel" required autocomplete="tel" maxlength="40" />
                     </div>
+                    @guest
                     <x-form.field name="email" :label="__('site.forms.email')" type="email" required autocomplete="email" maxlength="180" />
+                    @endguest
                     <fieldset class="member-registration-section">
                         <legend>{{ __('innovator.membership.membership_details') }}</legend>
                         <div class="member-registration-grid">
@@ -43,20 +55,21 @@
                                 {{ __('innovator.membership.'.$name) }}
                                 <select name="{{ $name }}" @if ($name === 'member_type') x-model="type" @endif required>
                                     @foreach ($options as $value => $label)
-                                        <option value="{{ $value }}" @selected(old($name) === $value)>{{ $label }}</option>
+                                        <option value="{{ $value }}" @selected(old($name, $defaults[$name]) === $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
                                 @error($name)<span class="text-red-700">{{ $message }}</span>@enderror
                             </label>
                         @endforeach
                         <div x-show="type === 'student'" x-cloak>
-                            <x-form.field name="student_id" :label="__('innovator.membership.student_id')" ::disabled="type !== 'student'" ::required="type === 'student'" maxlength="60" />
+                            <x-form.field name="student_id" :label="__('innovator.membership.student_id')" :value="$savedProfile['student_id'] ?? null" ::disabled="type !== 'student'" ::required="type === 'student'" maxlength="60" />
                         </div>
                         <div x-show="type === 'lecturer'" x-cloak>
-                            <x-form.field name="designation" :label="__('innovator.membership.designation')" ::disabled="type !== 'lecturer'" ::required="type === 'lecturer'" maxlength="150" />
+                            <x-form.field name="designation" :label="__('innovator.membership.designation')" :value="$savedProfile['designation'] ?? null" ::disabled="type !== 'lecturer'" ::required="type === 'lecturer'" maxlength="150" />
                         </div>
                         </div>
                     </fieldset>
+                    @guest
                     <fieldset class="member-registration-section">
                         <legend>{{ __('innovator.workspace.security') }}</legend>
                         <div class="member-registration-grid">
@@ -64,9 +77,12 @@
                             <x-form.field name="password_confirmation" :label="__('innovator.password.confirm')" type="password" required autocomplete="new-password" minlength="8" />
                         </div>
                     </fieldset>
+                    @endguest
                     <div class="member-registration-actions">
-                        <button type="submit" class="btn-primary">{{ __('innovator.membership.create_account') }} <x-ui-icon name="arrow-right" class="size-4" /></button>
-                        <a href="{{ route('login') }}">{{ __('site.nav.login') }}</a>
+                        <button type="submit" class="btn-primary">{{ auth()->check() ? __('portals.save_membership') : __('innovator.membership.create_account') }} <x-ui-icon name="arrow-right" class="size-4" /></button>
+                        @guest
+                            <a href="{{ route('login') }}">{{ __('site.nav.login') }}</a>
+                        @endguest
                     </div>
                 </form>
             </div>

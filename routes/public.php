@@ -14,6 +14,9 @@ use App\Http\Controllers\Researcher\AuthController;
 use App\Http\Controllers\ResearchRequestController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SubscriberController;
+use App\Http\Middleware\EnsureIdeaSubmitter;
+use App\Http\Middleware\EnsureInnovatorPolicies;
+use App\Http\Middleware\RequireIdeaSupervisor;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -92,10 +95,11 @@ Route::view('/innovation/application-screening', 'pages.innovation.screening')->
 Route::get('/innovation/{slug}', [InnovationController::class, 'show'])->name('innovation.show');
 
 Route::get('/startup', [PageController::class, 'startup'])->name('startup');
-Route::get('/submit-idea', [IdeaSubmissionController::class, 'create'])->name('ideas.create');
+Route::get('/submit-idea', [IdeaSubmissionController::class, 'create'])
+    ->middleware([EnsureInnovatorPolicies::class, EnsureIdeaSubmitter::class])->name('ideas.create');
 Route::get('/submit-idea/thank-you', [IdeaSubmissionController::class, 'thanks'])->name('ideas.thanks');
 Route::post('/submit-idea', [IdeaSubmissionController::class, 'store'])
-    ->middleware('throttle:8,1')
+    ->middleware(['throttle:8,1', EnsureInnovatorPolicies::class, RequireIdeaSupervisor::class])
     ->name('ideas.store');
 
 Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');

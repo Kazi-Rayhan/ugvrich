@@ -195,6 +195,11 @@
                     </div>
                 @endif
 
+                @if (request()->routeIs('expert.dashboard', 'en.expert.dashboard'))
+                    <x-portal-access />
+                @else
+                    <x-portal-access dropdown />
+                @endif
                 {{ $slot }}
             </div>
         </main>

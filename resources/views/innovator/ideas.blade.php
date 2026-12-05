@@ -8,7 +8,7 @@
             <h1 id="idea-table-heading">{{ __('innovator.ideas_title') }}</h1>
             <div class="flex flex-wrap items-center justify-end gap-2">
                 <span class="innovator-overview-count">{{ $number($ideas->total()) }}</span>
-                @if ($user->canLeadInnovatorIdea() && $site->ideasOpen())
+                @if ($user->canSubmitInnovatorIdea() && $site->ideasOpen())
                     <a href="{{ route('innovator.ideas.create') }}" class="btn-primary">{{ __('rich.startup_stages.idea') }}</a>
                 @endif
             </div>
@@ -30,7 +30,8 @@
                         @foreach ($ideas as $idea)
                             @php
                                 $stage = $idea->boardStage();
-                                $role = (int) $idea->user_id === (int) $user->id ? 'leader' : $idea->team->first()?->pivot->team_role;
+                                $ownerRole = $user->innovatorMembership?->team_role === 'supervisor' ? 'supervisor' : 'leader';
+                                $role = (int) $idea->user_id === (int) $user->id ? $ownerRole : $idea->team->first()?->pivot->team_role;
                                 $phases = count($idea->timelinePhases());
                                 $completed = $idea->completedPhaseCount();
                                 $url = route('innovator.ideas.show', $idea);
@@ -70,7 +71,7 @@
         @else
             <div class="innovator-overview-empty">
                 <h3>{{ __('innovator.empty_title') }}</h3>
-                <p>{{ __($user->canLeadInnovatorIdea() ? 'innovator.empty_body' : 'innovator.membership.no_assigned_ideas') }}</p>
+                <p>{{ __($user->canSubmitInnovatorIdea() ? 'innovator.empty_body' : 'innovator.membership.no_assigned_ideas') }}</p>
             </div>
         @endif
     </section>

@@ -66,11 +66,13 @@ class ConsultancyReview
                 return;
             }
 
-            $user = User::firstOrCreate(['email' => $application->email], [
-                'name' => $application->name,
-                'password' => Str::random(64),
-                'role' => User::EXPERT,
-            ]);
+            $user = $application->user
+                ?? User::whereRaw('LOWER(email) = ?', [Str::lower($application->email)])->first()
+                ?? User::firstOrCreate(['email' => Str::lower($application->email)], [
+                    'name' => $application->name,
+                    'password' => Str::random(64),
+                    'role' => User::EXPERT,
+                ]);
 
             $application->update([
                 'status' => Application::APPROVED,

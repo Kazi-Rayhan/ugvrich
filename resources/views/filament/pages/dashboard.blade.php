@@ -97,6 +97,7 @@
     </style>
 
     <div class="rd">
+        <x-portal-access />
 
         {{-- Headline figures --}}
         <div class="rd-kpis">

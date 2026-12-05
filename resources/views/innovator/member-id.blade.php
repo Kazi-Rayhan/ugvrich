@@ -1,7 +1,7 @@
 @php($qrCode = (new \chillerlan\QRCode\QRCode)->render($membership->member_code))
 
 <div x-data="{ copied: false }" class="flex min-w-0 max-w-full flex-wrap items-center gap-3">
-    <img src="{{ $qrCode }}" alt="{{ __('innovator.membership.id_qr') }}" width="88" height="88" class="rounded-lg border border-ink-200 bg-white">
+    <img src="{{ $qrCode }}" alt="{{ __('innovator.membership.id_qr') }}" width="192" height="192" class="h-auto max-w-full rounded-lg border border-ink-200 bg-white">
     <div class="min-w-0 max-w-full">
         <label for="innovator-member-code" class="block text-xs font-semibold text-ink-600">{{ __('innovator.membership.unique_id') }}</label>
         <input id="innovator-member-code" x-ref="code" readonly value="{{ $membership->member_code }}" @focus="$el.select()"

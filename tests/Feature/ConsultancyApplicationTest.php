@@ -167,7 +167,8 @@ class ConsultancyApplicationTest extends TestCase
             'password_confirmation' => 'Example-password-2026',
         ])->assertRedirect(route('expert.dashboard'));
         $this->assertAuthenticatedAs($user);
-        $this->get('/en/expert/dashboard')->assertOk()->assertSee('Waiting for engagement assignment');
+        $this->get('/en/expert/dashboard')->assertOk()->assertSee('Waiting for engagement assignment')
+            ->assertSee('class="portal-access-notice"', false)->assertSeeText('Interested in another role?');
         $this->post(route('expert.sign'))->assertForbidden();
 
         $admin = User::factory()->create();

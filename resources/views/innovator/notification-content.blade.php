@@ -3,7 +3,11 @@
     $ideaUrl = route('innovator.ideas.show', $data['idea_id']);
     $title = ['title' => $data['title']];
 @endphp
-@if ($notice->type === \App\Notifications\IdeaApproved::class)
+@if ($notice->type === \App\Notifications\IdeaOwnerPortalMessage::class)
+    <p class="innovator-notice-title">{{ $data['subject'] }}</p>
+    <p>{{ __('innovator.inbox.owner_message', $title) }}</p>
+    <a href="{{ $ideaUrl }}#messages">{{ __('innovator.workspace.messages') }}</a>
+@elseif ($notice->type === \App\Notifications\IdeaApproved::class)
     @php($signed = $data['agreement_signed'] ?? false)
     <p class="innovator-notice-title">{{ __($signed ? 'innovator.timeline.agreement_signed_title' : 'innovator.timeline.approved_title') }}</p>
     <p>{{ __($signed ? 'innovator.timeline.agreement_notification' : 'innovator.timeline.notification', $title) }}</p>

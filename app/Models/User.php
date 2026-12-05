@@ -10,6 +10,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -36,6 +37,7 @@ class User extends Authenticatable implements FilamentUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'email_notifications' => 'boolean',
+            'researcher_enrolled' => 'boolean',
         ];
     }
 
@@ -103,12 +105,26 @@ class User extends Authenticatable implements FilamentUser
 
     public function isResearcher(): bool
     {
-        return $this->role === self::RESEARCHER;
+        return $this->role === self::RESEARCHER || $this->researcher_enrolled;
+    }
+
+    public function scopeResearchers(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $users) => $users
+            ->where('role', self::RESEARCHER)
+            ->orWhere('researcher_enrolled', true));
     }
 
     public function isInnovator(): bool
     {
-        return $this->role === self::INNOVATOR;
+        return $this->role === self::INNOVATOR || $this->innovatorMembership !== null;
+    }
+
+    public function canSuperviseInnovatorIdea(): bool
+    {
+        $membership = $this->innovatorMembership;
+
+        return $membership && ($membership->team_role === 'supervisor' || $membership->can_supervise);
     }
 
     /** The ideas submitted from this innovator account, newest first. */
@@ -122,9 +138,19 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(InnovatorMembership::class);
     }
 
+    public function innovatorPolicySignatures(): HasMany
+    {
+        return $this->hasMany(InnovatorPolicySignature::class);
+    }
+
     public function canLeadInnovatorIdea(): bool
     {
         return $this->isInnovator() && ($this->innovatorMembership?->team_role ?? 'leader') === 'leader';
+    }
+
+    public function canSubmitInnovatorIdea(): bool
+    {
+        return $this->canLeadInnovatorIdea() || $this->canSuperviseInnovatorIdea();
     }
 
     /** The permission that opens the admin panel at all. */
@@ -235,6 +261,32 @@ class User extends Authenticatable implements FilamentUser
     public function profile(): ResearcherProfile
     {
         return $this->researcherProfile()->firstOrCreate([]);
+    }
+
+    /** Reuse saved profile fields, with the approved consultancy application as a fallback. */
+    public function registrationProfile(): array
+    {
+        $application = $this->consultancyApplication;
+        $application = $application?->status === ConsultancyApplication::APPROVED ? $application : null;
+        $membership = $this->innovatorMembership;
+        $profile = $this->researcherProfile;
+
+        return [
+            'phone' => $profile?->phone ?: $application?->phone,
+            'affiliation' => $profile?->affiliation ?: $membership?->affiliation,
+            'member_type' => $profile?->member_type ?: match ($membership?->member_type) {
+                'lecturer' => 'faculty',
+                default => $membership?->member_type,
+            },
+            'designation' => $profile?->designation ?: $membership?->designation,
+            'student_id' => $profile?->student_id ?: $membership?->student_id,
+            'organization' => $profile?->organization,
+            'location' => $application?->location ?: $profile?->city,
+            'bio' => $profile?->biography ?: $application?->bio,
+            'education' => $profile?->education ?: ($application?->education ?? []),
+            'occupations' => $profile?->occupations ?: ($application?->occupations ?? []),
+            'experience' => $profile?->experience ?: ($application?->experience ?? []),
+        ];
     }
 
     public function researchIdeas(): HasMany

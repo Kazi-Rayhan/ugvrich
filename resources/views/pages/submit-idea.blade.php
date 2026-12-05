@@ -17,50 +17,20 @@
     $draft = array_replace($defaults, session()->getOldInput());
 @endphp
 
-<x-dynamic-component :component="$innovator ? 'innovator-workspace' : 'layouts.app'"
-    :user="$innovator" section="submit"
-    :title="$innovator ? __('innovator.portal') : __('site.actions.submit_idea')"
-    :description="__('site.ideas.meta_description')">
-    @unless ($innovator)
-        <x-page-hero
-            :title="__('site.ideas.hero_title')"
-            :lead="__('site.ideas.hero_lead')"
-            :breadcrumbs="[__('site.nav.startup') => route('startup'), __('site.actions.submit_idea') => null]" />
-    @endunless
-
-    <section class="{{ $innovator ? 'idea-wizard-portal' : 'idea-wizard' }}" data-idea-wizard>
-        <div @class(['container-rich idea-wizard-layout' => ! $innovator])>
+<x-innovator-workspace :user="$innovator" section="submit">
+    <section class="idea-wizard-portal" data-idea-wizard>
+        <div>
           <div class="idea-wizard-wrap">
-            @if ($innovator)
-                <header class="mb-3">
-                    <h1 class="font-display text-2xl font-bold text-navy-900">{{ __('site.actions.submit_idea') }}</h1>
-                    <p class="mt-1 text-sm text-ink-600">Your idea is kept private. Your linked team, the Innovation Wing, and assigned reviewers can see it.</p>
-                </header>
-            @else
-            <header>
-                <h2 class="font-display text-2xl font-bold text-navy-900">Send your idea</h2>
-                <p lang="bn">আপনার আইডিয়া পাঠান — ১০ মিনিট লাগবে। ভালো আইডিয়া হলে UGV RICH টাকা দিয়ে প্রোটোটাইপ বানাবে, লাভের ভাগ আপনিও পাবেন।</p>
-                <p>Your idea is kept private. Your linked team, the Innovation Wing, and assigned reviewers can see it.</p>
+            <header class="mb-3">
+                <h1 class="font-display text-2xl font-bold text-navy-900">{{ __('site.actions.submit_idea') }}</h1>
+                <p class="mt-1 text-sm text-ink-600">Your idea is kept private. Your linked team, the Innovation Wing, and assigned reviewers can see it.</p>
+                @if ($innovator->canLeadInnovatorIdea())
+                    <a href="{{ route('innovator.ideas.supervisors') }}" class="mt-2 inline-flex text-sm font-semibold text-brand-700 underline">{{ __('innovator.membership.change_supervisor') }}</a>
+                @endif
             </header>
-            @endif
-
-            @guest
-                <div class="idea-account">
-                    <p>{{ __('innovator.submit.existing') }} <a href="{{ route('login', ['from' => 'submit-idea']) }}">{{ __('innovator.submit.sign_in') }}</a></p>
-                    <p>{{ __('innovator.submit.first_time') }}</p>
-                </div>
-            @endguest
-
-            @if (! $innovator && $errors->any())
-                <ul class="my-4 list-disc rounded-lg border border-red-200 bg-red-50 p-4 pl-8 text-red-800" role="alert">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            @endif
 
             <form action="{{ route('ideas.store') }}" method="POST" enctype="multipart/form-data"
-                  x-data="ideaWizard(@js($draft), @js($roles), @js($areas), {{ $errors->any() ? 1 : 0 }}, {{ $innovator ? 'true' : 'false' }})"
+                  x-data="ideaWizard(@js($draft), @js($roles), @js($areas), {{ $errors->any() ? 1 : 0 }}, true)"
                   @input="save()" @change="save()" @submit.prevent="send()" novalidate>
                 @csrf
                 <input type="hidden" name="wizard" value="1">
@@ -94,7 +64,7 @@
                             <div class="idea-grid">
                                 <label>Full name<input name="name" x-model="draft.name" placeholder="Your full name" autocomplete="name" maxlength="150" required></label>
                                 <label>Mobile number<input type="tel" name="phone" x-model="draft.phone" placeholder="01XXXXXXXXX" autocomplete="tel" maxlength="40" required></label>
-                                <label>Email<input type="email" name="email" x-model="draft.email" placeholder="name@email.com" autocomplete="email" maxlength="180" @readonly($innovator) required></label>
+                                <label>Email<input type="email" name="email" x-model="draft.email" placeholder="name@email.com" autocomplete="email" maxlength="180" readonly required></label>
                                 <label>Department<select name="department" x-model="draft.department">
                                     <option value="">Select department</option>
                                     @foreach (config('rich.departments') as $code => $department)
@@ -180,7 +150,7 @@
                 @endforeach
 
                 <nav class="idea-actions" aria-label="Form navigation">
-                    <a class="idea-button" href="{{ route($innovator ? 'innovator.dashboard' : 'startup') }}" x-show="step === 1">Back</a>
+                    <a class="idea-button" href="{{ route('innovator.dashboard') }}" x-show="step === 1">Back</a>
                     <button class="idea-button" type="button" x-show="step > 1" x-cloak @click="go(step - 1)">Back</button>
                     <div>
                         <span class="idea-note" x-show="saved" x-cloak>Saved automatically</span>
@@ -191,11 +161,6 @@
             </form>
           </div>
 
-          @unless ($innovator)
-              <div class="idea-wizard-art" aria-hidden="true">
-                @include('pages.partials.idea-illustration')
-              </div>
-          @endunless
         </div>
     </section>
-</x-dynamic-component>
+</x-innovator-workspace>

@@ -155,7 +155,8 @@
                     @endif
                 </a>
 
-                <a href="{{ route('researcher.profile') }}" class="flex items-center gap-2.5 rounded-xl border border-ink-200 py-1.5 pe-3 ps-1.5 transition hover:border-brand-300">
+                <x-portal-profile-menu :profile-url="route('researcher.profile')" :profile-label="__('researcher.nav.profile')"
+                    class="flex items-center gap-2.5 rounded-xl border border-ink-200 py-1.5 pe-3 ps-1.5 transition hover:border-brand-300">
                     @if ($profile?->photo)
                         <img src="{{ Storage::url($profile->photo) }}" alt="" class="h-7 w-7 rounded-lg object-cover">
                     @else
@@ -164,7 +165,7 @@
                         </span>
                     @endif
                     <span class="hidden text-[13px] font-semibold text-ink-800 sm:block">{{ \Illuminate\Support\Str::of($user?->name ?? '')->words(1, '') }}</span>
-                </a>
+                </x-portal-profile-menu>
             </div>
         </header>
 

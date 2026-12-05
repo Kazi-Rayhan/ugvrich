@@ -58,8 +58,9 @@ class InnovatorTest extends TestCase
         $this->assertDatabaseHas('innovator_registration_policies', ['title' => 'Lab safety']);
     }
 
-    public function test_new_members_must_acknowledge_the_current_policies_before_access(): void
+    public function test_team_leaders_must_review_and_sign_current_policies_before_access(): void
     {
+        Storage::fake('local');
         $policy = InnovatorRegistrationPolicy::create([
             'title' => 'Team policy', 'description' => 'Read before joining.',
             'title_bn' => 'দলের নীতিমালা', 'description_bn' => 'যোগ দেওয়ার আগে পড়ুন।',
@@ -73,7 +74,12 @@ class InnovatorTest extends TestCase
 
         $this->get(route('innovator.ideas.index'))->assertRedirect(route('innovator.policies.show'));
         $this->get('/innovator/policies')->assertOk()->assertSee('যোগ দেওয়ার আগে পড়ুন।');
-        $page = $this->get('/en/innovator/policies')->assertOk()->assertSee('Read before joining.');
+        $page = $this->get('/en/innovator/policies')->assertOk()
+            ->assertSee('Read before joining.')->assertSee('data-signature-panel', false)
+            ->assertSee('id="innovator-sidebar"', false)
+            ->assertSee('data-confirm-all', false)
+            ->assertSeeText('You’re signed in.')
+            ->assertSeeText('Confirm each engagement item before signing.');
         preg_match('/name="version" value="([a-f0-9]{64})"/', $page->getContent(), $matches);
         $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1]])->assertSessionHasErrors('acknowledged');
 
@@ -82,9 +88,39 @@ class InnovatorTest extends TestCase
             ->assertSessionHasErrors('acknowledged');
         $page = $this->get('/en/innovator/policies')->assertOk()->assertSee('Updated team policy.');
         preg_match('/name="version" value="([a-f0-9]{64})"/', $page->getContent(), $matches);
-        $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1], 'acknowledged' => '1'])
+        preg_match_all('/name="reviewed\[(\d+)\]"/', $page->getContent(), $reviewFields);
+        $this->assertSame([(string) $policy->id], $reviewFields[1]);
+        $agreement = ['version' => $matches[1], 'acknowledged' => '1'];
+        $this->post(route('innovator.policies.acknowledge'), $agreement)
+            ->assertSessionHasErrors(['reviewed.'.$policy->id, 'signature']);
+        $this->get('/en/submit-idea')->assertRedirect('/en/innovator/policies');
+        $this->post('/en/submit-idea', ['wizard' => '1'])->assertRedirect('/en/innovator/policies');
+
+        $image = imagecreatetruecolor(720, 240);
+        imagefill($image, 0, 0, imagecolorallocate($image, 255, 255, 255));
+        imagesetthickness($image, 7);
+        imageline($image, 45, 190, 250, 60, imagecolorallocate($image, 12, 25, 40));
+        ob_start();
+        imagepng($image);
+        $signature = 'data:image/png;base64,'.base64_encode(ob_get_clean());
+
+        $this->post(route('innovator.policies.acknowledge'), $agreement + [
+            'reviewed' => array_fill_keys($reviewFields[1], '1'), 'signature' => $signature,
+        ])
             ->assertRedirect(route('innovator.dashboard'));
+        $signed = auth()->user()->innovatorPolicySignatures()->sole();
+        Storage::disk('local')->assertExists($signed->signature_path);
+        $this->assertSame('Updated team policy.', $signed->policies[0]['description']);
         $this->get(route('innovator.ideas.index'))->assertOk();
+
+        $policy->update(['description' => 'Revised after signing.']);
+        $this->get('/en/innovator/dashboard')->assertRedirect('/en/innovator/policies');
+
+        $supervisor = User::factory()->create(['role' => User::RESEARCHER]);
+        $supervisor->innovatorMembership()->create([
+            'member_code' => 'INV-SUPERVISOR', 'member_type' => 'lecturer', 'affiliation' => 'ugv', 'team_role' => 'supervisor',
+        ]);
+        $this->actingAs($supervisor)->get('/en/innovator/dashboard')->assertRedirect('/en/innovator/policies');
     }
 
     public function test_logout_from_english_portal_redirects_to_site_root(): void

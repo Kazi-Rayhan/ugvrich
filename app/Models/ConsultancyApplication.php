@@ -6,6 +6,7 @@ use App\Services\ConsultancyEngagement;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ConsultancyApplication extends Model
@@ -32,6 +33,11 @@ class ConsultancyApplication extends Model
     public function canWorkOnOrders(): bool
     {
         return $this->signed_at !== null || $this->orderAssignments()->exists();
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function scopeAssignableToOrders(Builder $query): Builder

@@ -72,6 +72,11 @@
             @if (session('status'))
                 <p class="notice" role="status">{{ session('status') }}</p>
             @endif
+            @if ($section === 'dashboard')
+                <x-portal-access />
+            @else
+                <x-portal-access dropdown />
+            @endif
             {{ $slot }}
         </main>
     </div>

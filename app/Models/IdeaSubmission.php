@@ -117,6 +117,11 @@ class IdeaSubmission extends Model
         return $items ? collect($items)->sum(fn ($item) => (int) $item['quantity'] * Money::toMinor($item['price'])) : null;
     }
 
+    public function ownerSharePercentage(): ?string
+    {
+        return $this->details['owner_share_percentage'] ?? null;
+    }
+
     public function scopeVisibleToInnovator(Builder $query, User $user): Builder
     {
         return $query->where(fn (Builder $query) => $query->where('user_id', $user->id)

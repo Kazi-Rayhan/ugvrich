@@ -16,15 +16,13 @@
 
         <p class="reveal mx-auto mt-6 max-w-xl text-[17px] leading-[1.8] text-white/70">{{ __('site.home.cta_body') }}</p>
 
-        <div class="reveal mt-10 flex flex-wrap items-center justify-center gap-3">
+        <div class="reveal mt-10 flex flex-wrap {{ auth()->guest() ? 'items-start' : 'items-center' }} justify-center gap-3">
             <a href="{{ route('consultancy.create') }}" class="btn-lead group" data-magnetic>
                 <span class="relative">{{ __('site.actions.request_consultancy') }}</span>
                 <x-ui-icon name="arrow-right" class="relative h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-x-1" />
             </a>
             @ideasopen
-            <a href="{{ route('ideas.create') }}" class="btn-invert px-7 py-4 text-[15px]" data-magnetic>
-                {{ __('site.actions.submit_idea') }}
-            </a>
+            <x-idea-action class="btn-invert px-7 py-4 text-[15px]" data-magnetic inverse />
             @endideasopen
         </div>
     </div>

@@ -9,6 +9,7 @@ use App\Support\RoleRedirector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
@@ -30,17 +31,39 @@ class AuthController extends Controller
             return view('researcher.auth.registration-paths');
         }
 
-        return view('researcher.auth.register', ['category' => $request->query('category')]);
+        if ($request->user()?->isResearcher()) {
+            return redirect()->route('researcher.profile');
+        }
+
+        return view('researcher.auth.register', [
+            'category' => $request->query('category'),
+            'savedProfile' => $request->user()?->registrationProfile() ?? [],
+        ]);
     }
 
     public function register(Request $request)
     {
+        $account = $request->user();
+        if ($account?->isResearcher()) {
+            return redirect()->route('researcher.profile');
+        }
+
+        if (! $account && is_string($request->input('email'))) {
+            $request->merge(['email' => Str::lower($request->input('email'))]);
+        }
+
         $isUgv = $request->input('affiliation') === 'ugv';
         $memberType = $request->input('member_type');
-        $data = $request->validate([
+        $accountRules = $account ? [] : [
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email:rfc', 'max:180', 'unique:users,email'],
+            'email' => ['required', 'email:rfc', 'max:180', function ($attribute, $value, $fail) {
+                if (User::whereRaw('LOWER(email) = ?', [$value])->exists()) {
+                    $fail(__('portals.sign_in_to_join'));
+                }
+            }],
             'password' => ['required', 'confirmed', Password::min(8)],
+        ];
+        $data = $request->validate($accountRules + [
             'affiliation' => ['required', Rule::in(['ugv', 'external', 'partner'])],
             'member_type' => ['exclude_unless:affiliation,ugv', 'required', Rule::in(['faculty', 'student'])],
             'designation' => [Rule::excludeIf(! $isUgv || $memberType !== 'faculty'), 'required', 'string', 'max:150'],
@@ -49,29 +72,52 @@ class AuthController extends Controller
             'website' => ['nullable', 'size:0'],   // honeypot
         ] + RegistrationHistory::rules());
 
-        $user = DB::transaction(function () use ($data) {
-            $user = User::create([
+        $user = DB::transaction(function () use ($account, $data) {
+            $user = $account ? User::lockForUpdate()->findOrFail($account->id) : User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'password' => $data['password'],
                 'role' => User::RESEARCHER,
             ]);
-            $user->researcherProfile()->create([
+            if ($account && $user->isResearcher()) {
+                return $user;
+            }
+
+            $profile = $user->profile();
+            $saved = $account ? $user->registrationProfile() : [];
+            $details = [
                 'affiliation' => $data['affiliation'],
                 'member_type' => $data['member_type'] ?? null,
                 'designation' => $data['designation'] ?? null,
                 'student_id' => $data['student_id'] ?? null,
                 'organization' => $data['organization'] ?? null,
-                'education' => array_values($data['education'] ?? []),
-                'occupations' => array_values($data['occupations'] ?? []),
-                'experience' => array_values($data['experience'] ?? []),
-            ]);
+                'education' => array_values($data['education'] ?? $saved['education'] ?? []),
+                'occupations' => array_values($data['occupations'] ?? $saved['occupations'] ?? []),
+                'experience' => array_values($data['experience'] ?? $saved['experience'] ?? []),
+                'phone' => $saved['phone'] ?? null,
+                'biography' => $saved['bio'] ?? null,
+            ];
+            $profile->update(collect($details)
+                ->filter(fn ($value, $key) => filled($value) && blank($profile->{$key}))
+                ->all());
+
+            if ($account) {
+                $user->researcher_enrolled = true;
+                $user->save();
+            }
 
             return $user;
         });
 
-        Auth::login($user, remember: true);
+        if ($account) {
+            $account->refresh();
 
+            return $user->profile()->completion() < 100
+                ? redirect()->route('researcher.profile')->with('complete_portal_profile', true)
+                : redirect()->route('researcher.dashboard');
+        }
+
+        Auth::login($user, remember: true);
         $request->session()->regenerate();
 
         return redirect()->route('researcher.dashboard')->with('welcome', true);

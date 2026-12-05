@@ -51,6 +51,10 @@
         </x-slot:actions>
     </x-portal-heading>
 
+    @if (session('complete_portal_profile'))
+        <p role="status" class="mb-5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">{{ __('portals.complete_profile') }}</p>
+    @endif
+
     <div x-data="stepForm({{ count($steps) }}, {{ $openStep }}, @js($stepNames))"
          class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
 

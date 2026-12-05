@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\IdeaSubmission;
 use App\Models\User;
 use App\Notifications\IdeaApproved;
+use App\Notifications\IdeaOwnerPortalMessage;
 use App\Notifications\IdeaRequestedAmountChanged;
 use App\Notifications\IdeaTimelineReviewed;
 use App\Notifications\InnovatorIdeaAssigned;
@@ -117,7 +118,7 @@ class InnovatorController extends Controller
     private function teamNotifications(User $user, array $ideaIds): MorphMany
     {
         return $user->notifications()
-            ->whereIn('type', [InnovatorIdeaAssigned::class, IdeaRequestedAmountChanged::class, IdeaApproved::class, IdeaTimelineReviewed::class])
+            ->whereIn('type', [InnovatorIdeaAssigned::class, IdeaRequestedAmountChanged::class, IdeaApproved::class, IdeaTimelineReviewed::class, IdeaOwnerPortalMessage::class])
             ->whereIn('data->idea_id', $ideaIds)
             ->orderByDesc('data->verified')
             ->orderByDesc('data->agreement_signed')
@@ -231,6 +232,43 @@ class InnovatorController extends Controller
             'idea' => $record,
             'team' => $record->team()->orderBy('users.name')->get(),
         ]);
+    }
+
+    public function showSubmissionSupervisors(Request $request)
+    {
+        $user = $request->user();
+        abort_unless($user->canLeadInnovatorIdea(), 403);
+
+        return view('innovator.assign-team', [
+            'user' => $user,
+            'idea' => null,
+            'selectedIds' => [
+                'supervisor_ids' => $request->session()->get(InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id),
+                'team_member_ids' => $request->session()->get(InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id),
+            ],
+        ]);
+    }
+
+    public function selectSubmissionSupervisors(Request $request, InnovatorIdeaTeam $teams)
+    {
+        $user = $request->user();
+        abort_unless($user->canLeadInnovatorIdea(), 403);
+
+        try {
+            $input = $request->validate([
+                'supervisor_ids' => ['required', 'string', 'max:800'],
+            ] + InnovatorIdeaTeam::RULES, ['supervisor_ids.required' => __('innovator.membership.supervisor_required')]);
+            $roster = $teams->resolveSubmissionTeam($input, $user);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('innovator.ideas.supervisors'));
+        }
+
+        $request->session()->put([
+            InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id => $roster->where('assignment_role', 'supervisor')->pluck('member_code')->implode(', '),
+            InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id => $roster->where('assignment_role', 'member')->pluck('member_code')->implode(', '),
+        ]);
+
+        return redirect()->route('innovator.ideas.create');
     }
 
     public function addTeam(Request $request, int $idea, InnovatorIdeaTeam $teams)

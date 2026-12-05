@@ -177,8 +177,14 @@ class IdeaSubmissionTest extends TestCase
 
     public function test_idea_form_renders(): void
     {
-        $this->get(route('ideas.create'))->assertOk()
-            ->assertSeeTextInOrder(['Send your idea', 'About you', 'Your idea', 'Money needed', 'Check & send']);
+        $user = User::factory()->create(['role' => User::INNOVATOR]);
+        $user->innovatorMembership()->create([
+            'member_code' => 'INV-SUPERVISOR', 'member_type' => 'lecturer',
+            'affiliation' => 'ugv', 'team_role' => 'supervisor',
+        ]);
+        $this->actingAs($user)
+            ->get(route('ideas.create'))->assertOk()
+            ->assertSeeTextInOrder(['About you', 'Your idea', 'Money needed', 'Check & send']);
     }
 
     public function test_an_idea_is_stored_with_its_attachment(): void
@@ -207,6 +213,15 @@ class IdeaSubmissionTest extends TestCase
     public function test_the_wizard_persists_proposal_details_and_protects_attachments(): void
     {
         Storage::fake('local');
+        $user = User::factory()->create(['role' => User::INNOVATOR]);
+        $this->actingAs($user);
+        $supervisor = User::factory()->create(['role' => User::INNOVATOR]);
+        $supervisor->innovatorMembership()->create([
+            'member_code' => 'INV-SUPERVISOR', 'member_type' => 'lecturer',
+            'affiliation' => 'ugv', 'team_role' => 'supervisor',
+        ]);
+        $this->post(route('innovator.ideas.supervisors.store'), ['supervisor_ids' => 'INV-SUPERVISOR'])
+            ->assertRedirect(route('innovator.ideas.create'));
         $area = InnovationArea::create(['name' => 'Clean Mobility', 'slug' => 'clean-mobility', 'is_active' => true]);
         $this->get(route('ideas.create'))->assertOk()->assertSeeText($area->name);
 
@@ -235,7 +250,7 @@ class IdeaSubmissionTest extends TestCase
         $this->post(route('ideas.store'), $submission)->assertRedirect(route('ideas.thanks'));
 
         $idea = IdeaSubmission::sole();
-        $this->assertAuthenticatedAs($idea->user);
+        $this->assertSame($user->id, $idea->user_id);
         $this->assertTrue($idea->user->isInnovator());
         $this->get(route('ideas.thanks'))->assertRedirect(route('innovator.ideas.team.show', $idea));
         $this->get(route('innovator.ideas.index'))->assertOk()->assertSeeText($idea->title);
@@ -258,7 +273,7 @@ class IdeaSubmissionTest extends TestCase
         $this->get($letterUrl)->assertDownload('signed-proposal.pdf');
 
         auth()->logout();
-        $this->post(route('ideas.store'), $submission)->assertSessionHasErrors(['email']);
+        $this->post(route('ideas.store'), $submission)->assertRedirect(route('login'));
         $this->assertGuest();
         $this->assertSame(1, IdeaSubmission::count());
     }
@@ -267,10 +282,13 @@ class IdeaSubmissionTest extends TestCase
     {
         $user = User::factory()->create(['role' => User::INNOVATOR]);
 
-        $this->get(route('login', ['from' => 'submit-idea']))->assertOk();
-        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-            ->assertRedirect(route('ideas.create'));
+        $this->get('/submit-idea')->assertRedirect('/login');
+        $this->get('/en/submit-idea')->assertRedirect('/en/login');
+        $this->get('/en/login')->assertOk();
+        $this->post('/en/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/en/submit-idea');
         $this->assertAuthenticatedAs($user);
+        $this->get('/en/submit-idea')->assertRedirect('/en/innovator/ideas/assign-supervisor');
     }
 
     public function test_an_idea_needs_the_registration_details_and_a_file(): void

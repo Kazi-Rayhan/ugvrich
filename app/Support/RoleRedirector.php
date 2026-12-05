@@ -2,15 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\ConsultancyApplication;
 use App\Models\User;
 
-/**
- * Where an account belongs once it is signed in.
- *
- * Researcher accounts use the portal, innovator accounts their dashboard;
- * every other account uses the admin dashboard. One place decides it, so signing in and signing in as somebody
- * else agree with each other.
- */
+/** Default landing page for sign-in and impersonation. */
 class RoleRedirector
 {
     public static function pathFor(User $user): string
@@ -18,8 +13,10 @@ class RoleRedirector
         return match (true) {
             $user->role === User::CLIENT => route('client.dashboard', absolute: false),
             $user->role === User::EXPERT => route('expert.dashboard', absolute: false),
-            $user->role !== User::ADMIN && $user->consultancyApplication()
-                ->where('status', \App\Models\ConsultancyApplication::APPROVED)->exists() => route('expert.dashboard', absolute: false),
+            $user->role === User::ADMIN => '/admin',
+            $user->consultancyApplication()
+                ->where('status', ConsultancyApplication::APPROVED)->exists() => route('expert.dashboard', absolute: false),
+            $user->role === User::INNOVATOR => route('innovator.dashboard', absolute: false),
             $user->isResearcher() => route('researcher.dashboard', absolute: false),
             $user->isInnovator() => route('innovator.dashboard', absolute: false),
             $user->role === User::INNOVATION_EXPERT => route('home', absolute: false),

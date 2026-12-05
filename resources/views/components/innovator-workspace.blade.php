@@ -2,11 +2,12 @@
 
 @php
     $title ??= __('innovator.portal');
-    $submitIdea ??= $user->canLeadInnovatorIdea();
+    $submitIdea ??= $user->canSubmitInnovatorIdea();
     $home ??= route('innovator.dashboard');
     $profileUrl ??= route('innovator.profile');
     $navigation ??= [
         ['dashboard', route('innovator.dashboard'), 'chart', __('innovator.overview.heading')],
+        ...($section === 'policies' ? [['policies', route('innovator.policies.show'), 'document', __('innovator.policy_review.title')]] : []),
         ['ideas', route('innovator.ideas.index'), 'lightbulb', __('innovator.ideas_title')],
         ['notifications', route('innovator.notifications'), 'bell', __('innovator.membership.notifications')],
         ['profile', route('innovator.profile'), 'users', __('innovator.workspace.profile')],
@@ -63,10 +64,10 @@
                         @if ($submitIdea && $site->ideasOpen())
                             <a href="{{ route('innovator.ideas.create') }}" class="innovator-new-idea" @if ($section === 'submit') aria-current="page" @endif><x-ui-icon name="plus" class="size-4" />{{ __('innovator.submit_another') }}</a>
                         @endif
-                        <a href="{{ $profileUrl }}" class="innovator-account" aria-label="{{ __('innovator.workspace.profile') }}" @click="menuOpen = false">
+                        <x-portal-profile-menu :profile-url="$profileUrl" :profile-label="__('innovator.workspace.profile')" class="innovator-account">
                             <span class="innovator-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
-                            <span>{{ $user->name }}</span>
-                        </a>
+                            <span class="hidden truncate sm:block" style="max-width: 150px">{{ $user->name }}</span>
+                        </x-portal-profile-menu>
                     </div>
                 </header>
                 <div @class(['innovator-content', 'innovator-content-submit' => $section === 'submit'])>

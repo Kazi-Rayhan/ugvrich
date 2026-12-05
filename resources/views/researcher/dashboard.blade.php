@@ -21,6 +21,8 @@
             <p class="mt-2 text-[14.5px] text-ink-600">{{ __('researcher.dashboard.lead') }}</p>
         </div>
 
+        <x-portal-access :show-dashboards="false" />
+
         {{-- Profile completion. Shown as a prompt, never as a gate: the rest of
              the portal stays usable whatever this says. --}}
         @if ($completion < 100)

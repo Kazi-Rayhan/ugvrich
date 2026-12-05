@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\RequireIdeaSupervisor;
 use App\Models\IdeaSubmission;
 use App\Models\InnovationArea;
 use App\Models\User;
 use App\Notifications\SetInnovatorPassword;
+use App\Services\InnovatorIdeaTeam;
 use App\Support\Money;
 use App\Support\Site;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -16,7 +18,6 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -31,33 +32,38 @@ class IdeaSubmissionController extends Controller
             return view('pages.ideas-closed');
         }
 
-        // A signed-in innovator has registered already: their details are filled in.
-        $innovator = $request->user()?->isInnovator() ? $request->user() : null;
-        if ($innovator && ! $innovator->canLeadInnovatorIdea()) {
-            return redirect()->route('innovator.dashboard')->with('saved', __('innovator.membership.leader_required'));
-        }
+        $innovator = $request->user();
 
         return view('pages.submit-idea', [
             'innovator' => $innovator,
-            'innovatorPhone' => $innovator?->researcherProfile
+            'innovatorPhone' => $innovator->researcherProfile
                 ? $innovator->researcherProfile->phone
-                : $innovator?->ideaSubmissions()->value('phone'),
+                : $innovator->ideaSubmissions()->value('phone'),
             'areas' => $this->submissionAreas(),
         ]);
     }
 
-    public function store(Request $request, Site $site)
+    public function store(Request $request, Site $site, InnovatorIdeaTeam $teams)
     {
+        $wizard = $request->boolean('wizard');
+        $user = $request->user();
+        if ($wizard && ! $user) {
+            return redirect()->setIntendedUrl(route('ideas.create'))->route('login');
+        }
+
         // Closed: nothing is saved and no welcome email is sent.
         if (! $site->ideasOpen()) {
             return redirect()->route('ideas.create');
         }
-        if ($request->user()?->isInnovator() && ! $request->user()->canLeadInnovatorIdea()) {
-            return redirect()->route('innovator.dashboard')->with('saved', __('innovator.membership.leader_required'));
+        if ($wizard && ! $user->isInnovator()) {
+            return redirect()->route('innovator.register');
+        }
+        if ($user?->isInnovator() && ! $user->canSubmitInnovatorIdea()) {
+            return redirect()->route('innovator.dashboard')->with('saved', __('innovator.membership.submit_role_required'));
         }
 
-        $wizard = $request->boolean('wizard');
         $areas = $wizard ? $this->submissionAreas() : [];
+        $roster = $request->attributes->get(RequireIdeaSupervisor::class) ?? collect();
         if ($wizard && is_array($request->input('items'))) {
             $request->merge(['items' => array_filter($request->input('items'), fn ($item) => ! is_array($item) || collect($item)->contains(fn ($value) => $value !== null && $value !== '')
             )]);
@@ -107,12 +113,8 @@ class IdeaSubmissionController extends Controller
         ]);
 
         unset($data['website']);
-        if ($wizard && $request->user() && ! $request->user()->isInnovator()) {
-            throw ValidationException::withMessages(['email' => __('innovator.submit.switch_account')]);
-        }
-
-        if ($request->user()?->isInnovator()) {
-            $data['email'] = $request->user()->email;
+        if ($user?->isInnovator()) {
+            $data['email'] = $user->email;
         }
 
         $stored = [];
@@ -160,15 +162,23 @@ class IdeaSubmissionController extends Controller
                 $data['document'] = $path;
             }
 
-            [$user, $isNew, $idea] = DB::transaction(function () use ($request, $data, $wizard) {
-                [$user, $isNew] = $this->innovatorFor($request, $data, $wizard);
+            [$user, $isNew, $idea, $added] = DB::transaction(function () use ($request, $data, $teams, $roster) {
+                [$user, $isNew] = $this->innovatorFor($request, $data);
                 $idea = IdeaSubmission::create($data + ['user_id' => $user?->id]);
 
-                return [$user, $isNew, $idea];
+                return [$user, $isNew, $idea, $teams->attach($idea, $roster)];
             });
         } catch (Throwable $e) {
             Storage::disk($disk)->delete($stored);
             throw $e;
+        }
+
+        $teams->notify($idea, $added);
+        if ($wizard && $added->isNotEmpty()) {
+            $request->session()->forget([
+                InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id,
+                InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id,
+            ]);
         }
 
         // A new account gets the link to choose its password. Mail trouble is
@@ -237,7 +247,7 @@ class IdeaSubmissionController extends Controller
      *
      * @return array{0: ?User, 1: bool}
      */
-    protected function innovatorFor(Request $request, array $data, bool $requireSignIn = false): array
+    protected function innovatorFor(Request $request, array $data): array
     {
         if ($request->user()?->isInnovator()) {
             return [$request->user(), false];
@@ -249,10 +259,6 @@ class IdeaSubmissionController extends Controller
         $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
         if ($existing) {
-            if ($requireSignIn) {
-                throw ValidationException::withMessages(['email' => __('innovator.submit.existing_email')]);
-            }
-
             return [$existing->isInnovator() ? $existing : null, false];
         }
 
@@ -264,10 +270,6 @@ class IdeaSubmissionController extends Controller
                 'role' => User::INNOVATOR,
             ]);
         } catch (UniqueConstraintViolationException) {
-            if ($requireSignIn) {
-                throw ValidationException::withMessages(['email' => __('innovator.submit.existing_email')]);
-            }
-
             // A second submit raced this one (a double click) and made the
             // account first: use that account, never a second one.
             $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
@@ -293,6 +295,11 @@ class IdeaSubmissionController extends Controller
             }
 
             return $redirect;
+        }
+
+        if (isset($submission['id']) && auth()->user()?->canSuperviseInnovatorIdea()) {
+            return redirect()->route('innovator.ideas.show', $submission['id'])
+                ->with('saved', __('site.thanks.idea_title'));
         }
 
         return view('pages.idea-thanks', [

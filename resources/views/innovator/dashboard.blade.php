@@ -1,15 +1,31 @@
-<x-innovator-workspace :user="$user" section="dashboard" :notification-count="$unreadTeamNotifications">
+<x-innovator-workspace :user="$user" section="dashboard" :notification-count="$unreadTeamNotifications" :submit-idea="false">
     @php
         $number = fn ($value) => \App\Support\Numerals::localize((string) $value);
+        $canSubmit = $user->canSubmitInnovatorIdea() && $site->ideasOpen();
     @endphp
-    <header class="innovator-overview-hero">
+    <header @class(['innovator-overview-hero', 'innovator-overview-hero-submit' => $canSubmit])>
         <div>
             <h1>{{ __('innovator.overview.heading') }}</h1>
             <p>{{ __('innovator.overview.subtitle') }}</p>
-            <a href="{{ route('innovator.ideas.index') }}" class="innovator-overview-jump">{{ __('innovator.overview.browse_ideas') }} <span aria-hidden="true">↗</span></a>
+            <div class="innovator-overview-actions">
+                @if ($canSubmit)
+                    <a href="{{ route('innovator.ideas.create') }}" class="innovator-overview-submit">
+                        <x-ui-icon name="lightbulb" width="20" height="20" />
+                        {{ __('site.actions.submit_idea') }}
+                        <x-ui-icon name="arrow-right" width="18" height="18" />
+                    </a>
+                @endif
+                <a href="{{ route('innovator.ideas.index') }}" class="innovator-overview-jump">{{ __('innovator.overview.browse_ideas') }} <span aria-hidden="true">↗</span></a>
+            </div>
         </div>
-        @include('innovator.overview-art')
+        @if ($canSubmit)
+            @include('innovator.submit-idea-art')
+        @else
+            @include('innovator.overview-art')
+        @endif
     </header>
+
+    <x-portal-access :show-dashboards="false" />
 
     @include('innovator.notification-alert')
 

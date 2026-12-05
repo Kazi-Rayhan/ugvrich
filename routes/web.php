@@ -3,8 +3,10 @@
 use App\Http\Controllers\Admin\IdeaSubmissionExportController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\SalesPrintController;
+use App\Http\Controllers\Admin\SendIdeaOwnerMessageController;
 use App\Http\Controllers\Admin\SignatureImageController;
 use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
+use App\Http\Controllers\Admin\UpdateIdeaOwnerShareController;
 use App\Http\Middleware\SetLocale;
 use App\Mail\IdeaSelectionNotice;
 use Illuminate\Support\Facades\Mail;
@@ -58,6 +60,12 @@ Route::middleware('auth')->get('/admin/idea-submissions/{idea}/attachments/{inde
 
 Route::middleware('auth')->post('/admin/idea-submissions/{idea}/budget/{index}', UpdateIdeaBudgetRowController::class)
     ->whereNumber(['idea', 'index'])->name('admin.ideas.budget.update');
+
+Route::middleware('auth')->put('/admin/idea-submissions/{idea}/owner-share', UpdateIdeaOwnerShareController::class)
+    ->whereNumber('idea')->name('admin.ideas.owner-share.update');
+
+Route::middleware(['auth', 'throttle:10,1'])->post('/admin/idea-submissions/{idea}/contact', SendIdeaOwnerMessageController::class)
+    ->whereNumber('idea')->name('admin.ideas.contact');
 
 Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/{index}', \App\Http\Controllers\Admin\UpdateIdeaTimelinePhaseController::class)
     ->whereNumber(['idea', 'index'])->name('admin.ideas.timeline.update');

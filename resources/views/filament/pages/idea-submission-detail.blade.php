@@ -12,6 +12,11 @@
         $total = $idea->requestedAmountInPaisa();
         $money = fn (int $paisa) => number_format(intdiv($paisa, 100)).($paisa % 100 === 0 ? '' : '.'.str_pad((string) ($paisa % 100), 2, '0', STR_PAD_LEFT));
         $canHandle = auth()->user()->can('update', $idea);
+        $owner = $idea->user;
+        $ownerEmail = $owner?->email ?: $idea->email;
+        $canEmailOwner = filter_var($ownerEmail, FILTER_VALIDATE_EMAIL);
+        $canMessageOwner = $owner?->isInnovator();
+        $ownerShare = $idea->ownerSharePercentage();
         $phone = preg_replace('/[^0-9+]/', '', $idea->phone ?? '');
         $whatsapp = str_starts_with($phone, '01') ? '88'.$phone : ltrim($phone, '+');
         $templates = [
@@ -24,16 +29,17 @@
     @endphp
 
     <div class="idea-detail" x-data="{
-        template: '', noteKind: 'note', templates: @js($templates), owner: @js($idea->name),
+        template: @js(old('template', '')), noteKind: 'note', templates: @js($templates), owner: @js($idea->name),
         choose(key) {
+            if (!this.$refs.subject || !this.$refs.message) return;
             const [subject, body] = this.templates[key];
             this.template = key;
-            this.$wire.subject = subject;
-            this.$wire.message = 'Dear ' + this.owner + ',\n\n' + body;
+            this.$refs.subject.value = subject;
+            this.$refs.message.value = 'Dear ' + this.owner + ',\n\n' + body;
             if (key !== 'meeting') {
-                this.$wire.meetingDate = null;
-                this.$wire.meetingTime = null;
-                this.$wire.meetingPlace = null;
+                this.$refs.meetingDate.value = '';
+                this.$refs.meetingTime.value = '';
+                this.$refs.meetingPlace.value = '';
             }
         },
         logCall() {
@@ -294,7 +300,13 @@
                     <p class="idea-detail-owner"><strong>{{ $idea->name }}</strong></p>
                     <p class="idea-detail-muted">{{ collect([config('rich.idea_roles.'.$idea->role, $idea->role), $idea->department, $details['team_name'] ?? null])->filter()->join(' · ') }}</p>
                     @if ($idea->phone)<p>{{ $idea->phone }}</p>@endif
-                    <p>{{ $idea->email }}</p>
+                    <p>
+                        @if ($canEmailOwner)
+                            <a href="mailto:{{ $ownerEmail }}" class="underline">{{ $ownerEmail }}</a>
+                        @else
+                            {{ $ownerEmail ?: 'No email on file' }}
+                        @endif
+                    </p>
                     <div class="idea-detail-tools">
                         @if ($phone)
                             <a href="tel:{{ $phone }}">Call</a>
@@ -304,37 +316,65 @@
                     </div>
                 </section>
 
+                <section id="owner-share" class="idea-detail-card">
+                    <div class="idea-detail-card-heading">
+                        <h2>Idea owner profit share</h2>
+                        <strong>{{ $ownerShare === null ? 'Unassigned' : $ownerShare.'%' }}</strong>
+                    </div>
+                    @if ($canHandle)
+                        <form method="POST" action="{{ route('admin.ideas.owner-share.update', $idea) }}" class="idea-detail-compose">
+                            @csrf
+                            @method('PUT')
+                            <label for="owner-share-percentage">Owner share (%)</label>
+                            <input id="owner-share-percentage" name="owner_share" type="number" inputmode="decimal" min="0" max="100" step="0.01"
+                                value="{{ old('owner_share', $ownerShare) }}" required>
+                            @error('owner_share', 'ownerShare')<p class="idea-detail-error" role="alert">{{ $message }}</p>@enderror
+                            @if (session('owner_share_status'))<p role="status">{{ session('owner_share_status') }}</p>@endif
+                            <button class="idea-detail-send" type="submit">Save owner share</button>
+                        </form>
+                    @endif
+                </section>
+
                 @if ($canHandle)
-                    <section class="idea-detail-card idea-detail-contact" x-ref="contact">
+                    <section id="contact-owner" class="idea-detail-card idea-detail-contact" x-ref="contact">
                         <h2>Contact the owner</h2>
+                        @if (session('owner_contact_status'))<p role="status">{{ session('owner_contact_status') }}</p>@endif
+                        @if (session('owner_contact_error'))<p class="idea-detail-error" role="alert">{{ session('owner_contact_error') }}</p>@endif
+                        @if ($canEmailOwner || $canMessageOwner)
                         <p class="idea-detail-caption">1 · Pick what you want to say</p>
                         <div class="idea-detail-tools presets">
                             @foreach (['thanks' => 'Thanks, we got it', 'more' => 'Need more info', 'meeting' => 'Invite to meeting', 'approved' => 'Approved', 'declined' => 'Not selected'] as $key => $label)
                                 <button type="button" @click="choose(@js($key))" :aria-pressed="template === @js($key)">{{ $label }}</button>
                             @endforeach
                         </div>
-                        <form wire:submit="sendOwnerMessage" class="idea-detail-compose">
+                        <form method="POST" action="{{ route('admin.ideas.contact', $idea) }}" class="idea-detail-compose" @submit="$refs.sendOwnerMessage.disabled = true">
+                            @csrf
+                            <input type="hidden" name="template" :value="template">
                             <p class="idea-detail-caption">2 · Check the message</p>
-                            <input type="text" wire:model="subject" maxlength="200" required aria-label="Subject" placeholder="Subject">
-                            <textarea wire:model="message" rows="6" maxlength="3000" required aria-label="Message to the owner" placeholder="Write a message…"></textarea>
+                            <input type="text" name="subject" x-ref="subject" value="{{ old('subject') }}" maxlength="200" required aria-label="Subject" placeholder="Subject">
+                            <textarea name="message" x-ref="message" rows="6" maxlength="3000" required aria-label="Message to the owner" placeholder="Write a message…">{{ old('message') }}</textarea>
                             <div x-show="template === 'meeting'" x-cloak class="idea-detail-meeting">
-                                <label>Date<input type="date" wire:model="meetingDate" :required="template === 'meeting'"></label>
-                                <label>Time (Dhaka)<input type="time" wire:model="meetingTime" :required="template === 'meeting'"></label>
-                                <label>Place or meeting link<input wire:model="meetingPlace" maxlength="200" :required="template === 'meeting'"></label>
+                                <label>Date<input type="date" name="meetingDate" x-ref="meetingDate" value="{{ old('meetingDate') }}" :disabled="template !== 'meeting'" :required="template === 'meeting'"></label>
+                                <label>Time (Dhaka)<input type="time" name="meetingTime" x-ref="meetingTime" value="{{ old('meetingTime') }}" :disabled="template !== 'meeting'" :required="template === 'meeting'"></label>
+                                <label>Place or meeting link<input name="meetingPlace" x-ref="meetingPlace" value="{{ old('meetingPlace') }}" maxlength="200" :disabled="template !== 'meeting'" :required="template === 'meeting'"></label>
                             </div>
                             <fieldset>
                                 <legend class="idea-detail-caption">3 · Send by</legend>
                                 <div class="idea-detail-channel">
-                                    <label><input type="radio" wire:model="channel" value="email"> Email</label>
-                                    @if ($idea->user_id)<label><input type="radio" wire:model="channel" value="portal"> Only in My Ideas</label>@endif
+                                    @php($channel = old('channel', $canEmailOwner ? 'email' : 'portal'))
+                                    @if ($canEmailOwner)<label><input type="radio" name="channel" value="email" @checked($channel === 'email') required> Email</label>@endif
+                                    @if ($canMessageOwner)<label><input type="radio" name="channel" value="portal" @checked($channel === 'portal') required> Only in My Ideas</label>@endif
                                 </div>
                             </fieldset>
                             @foreach (['subject', 'message', 'channel', 'meetingDate', 'meetingTime', 'meetingPlace'] as $field)
-                                @error($field)<p class="idea-detail-error">{{ $message }}</p>@enderror
+                                @error($field, 'ownerContact')<p class="idea-detail-error" role="alert">{{ $message }}</p>@enderror
                             @endforeach
-                            <button class="idea-detail-send" type="submit" wire:loading.attr="disabled" wire:target="sendOwnerMessage">Send to {{ str($idea->name)->explode(' ')->first() }}</button>
+                            <button class="idea-detail-send" type="submit" x-ref="sendOwnerMessage">Send to {{ str($idea->name)->explode(' ')->first() }}</button>
                             <small class="idea-detail-muted">Sent messages appear in History.</small>
                         </form>
+                        @else
+                            <p class="idea-detail-muted">The owner has no valid email address or linked Innovator account.</p>
+                        @endif
                     </section>
                 @endif
             </aside>

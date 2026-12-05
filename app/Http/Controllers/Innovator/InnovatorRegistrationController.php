@@ -16,57 +16,105 @@ use Illuminate\Validation\ValidationException;
 
 class InnovatorRegistrationController extends Controller
 {
-    public function create()
+    public function create(Request $request)
     {
-        return view('innovator.register');
+        if ($request->user()?->innovatorMembership) {
+            return redirect()->route('innovator.dashboard');
+        }
+
+        return view('innovator.register', ['savedProfile' => $request->user()?->registrationProfile() ?? []]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        $account = $request->user();
+        if ($account?->innovatorMembership) {
+            return redirect()->route('innovator.dashboard');
+        }
+
+        $savedPhone = $account?->registrationProfile()['phone'];
+        if (filled($savedPhone)) {
+            $request->mergeIfMissing(['phone' => $savedPhone]);
+        }
+
+        $accountRules = $account ? [] : [
             'name' => ['required', 'string', 'max:150'],
-            'phone' => ['required', 'string', 'max:40'],
             'email' => ['required', 'email:rfc', 'max:180'],
             'password' => ['required', 'confirmed', Password::min(8)],
+        ];
+        $data = $request->validate($accountRules + [
+            'phone' => ['required', 'string', 'max:40'],
             'member_type' => ['required', Rule::in(['student', 'lecturer'])],
             'affiliation' => ['required', Rule::in(['ugv', 'external'])],
             'team_role' => ['required', Rule::in(['leader', 'member', 'supervisor'])],
             'student_id' => ['exclude_unless:member_type,student', 'required', 'string', 'max:60'],
             'designation' => ['exclude_unless:member_type,lecturer', 'required', 'string', 'max:150'],
         ]);
-        $email = Str::lower($data['email']);
-        if (User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+        $email = Str::lower($account?->email ?? $data['email']);
+        if (! $account && User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
             throw ValidationException::withMessages(['email' => __('innovator.membership.email_exists')]);
         }
 
         try {
-            $user = DB::transaction(function () use ($data, $email) {
-                $user = User::create([
+            $user = DB::transaction(function () use ($account, $data, $email) {
+                $user = $account ? User::lockForUpdate()->findOrFail($account->id) : User::create([
                     'name' => $data['name'], 'email' => $email, 'password' => $data['password'], 'role' => User::INNOVATOR,
                 ]);
-                $user->profile()->update(['phone' => $data['phone']]);
+                if ($user->innovatorMembership) {
+                    return $user;
+                }
+
+                $profile = $user->profile();
+                if (blank($profile->phone)) {
+                    $profile->update(['phone' => $data['phone']]);
+                }
+
                 $user->innovatorMembership()->create([
                     'member_code' => 'INV-'.Str::upper((string) Str::ulid()),
                     'member_type' => $data['member_type'],
                     'affiliation' => $data['affiliation'],
                     'team_role' => $data['team_role'],
+                    'can_supervise' => $data['team_role'] === 'supervisor',
                     'student_id' => $data['student_id'] ?? null,
                     'designation' => $data['designation'] ?? null,
                     'policy_review_required' => InnovatorRegistrationPolicy::query()->exists(),
                 ]);
+                $user->unsetRelation('innovatorMembership');
 
                 return $user;
             });
         } catch (UniqueConstraintViolationException $exception) {
-            if (! User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+            if ($account || ! User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
                 throw $exception;
             }
             throw ValidationException::withMessages(['email' => __('innovator.membership.email_exists')]);
         }
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        if (! $account) {
+            Auth::login($user);
+            $request->session()->regenerate();
+        } else {
+            $account->unsetRelation('innovatorMembership');
+            $account->unsetRelation('researcherProfile');
+        }
 
         return redirect()->route('innovator.dashboard');
+    }
+
+    public function supervise(Request $request)
+    {
+        $data = $request->validate(['team_role' => ['required', Rule::in(['leader', 'supervisor'])]]);
+        $membership = $request->user()->innovatorMembership;
+        if (! $membership) {
+            return redirect()->route('innovator.register', ['team_role' => $data['team_role']]);
+        }
+
+        if ($data['team_role'] === 'supervisor') {
+            $membership->update(['can_supervise' => true]);
+        } elseif ($membership->team_role === 'supervisor') {
+            $membership->update(['team_role' => 'leader', 'can_supervise' => true]);
+        }
+
+        return redirect()->route('innovator.dashboard')->with('saved', __('portals.role_saved'));
     }
 }

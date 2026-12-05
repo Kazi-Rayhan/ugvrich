@@ -257,17 +257,42 @@ class IdeaSubmissionDetailTest extends TestCase
             ->assertSee('Tk 13,000')
             ->set('note', 'Keep this internal.')
             ->call('saveNote')
-            ->assertSee('Keep this internal.')
-            ->set('subject', 'Prototype meeting')
-            ->set('message', 'Please bring your design.')
-            ->set('meetingDate', '2026-12-02')
-            ->set('meetingTime', '11:00')
-            ->set('meetingPlace', 'RICH office')
-            ->call('sendOwnerMessage')
-            ->assertSee('Prototype meeting');
-        Notification::assertSentOnDemand(IdeaOwnerMessage::class);
+            ->assertSee('Keep this internal.');
+        $this->post(route('admin.ideas.contact', $idea), [
+            'channel' => 'email', 'subject' => 'Prototype meeting', 'message' => 'Please bring your design.',
+            'meetingDate' => '2026-12-02', 'meetingTime' => '11:00', 'meetingPlace' => 'RICH office',
+        ])->assertRedirect('/admin/idea-submissions/'.$idea->id.'#contact-owner')
+            ->assertSessionHas('owner_contact_status', 'Email submitted for delivery.');
+        Notification::assertSentOnDemand(IdeaOwnerMessage::class, fn ($notice, $channels, $notifiable) => $notifiable->routeNotificationFor('mail') === $owner->email);
 
         $this->actingAs($owner)->get(route('innovator.ideas.show', $idea))
             ->assertOk()->assertSeeText('Prototype meeting')->assertSeeText('RICH office')->assertDontSeeText('Keep this internal.');
+    }
+
+    public function test_owner_receives_portal_only_messages_and_can_see_the_assigned_share(): void
+    {
+        $owner = User::factory()->create(['role' => User::INNOVATOR]);
+        $member = User::factory()->create(['role' => User::INNOVATOR]);
+        $idea = IdeaSubmission::create([
+            'user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email,
+            'title' => 'Prototype', 'details' => ['area_name' => 'Energy'],
+        ]);
+        $idea->team()->attach($member, ['team_role' => 'member']);
+
+        $this->actingAs(User::factory()->create())->put(route('admin.ideas.owner-share.update', $idea), ['owner_share' => '101'])
+            ->assertSessionHasErrors('owner_share', null, 'ownerShare');
+        $this->put(route('admin.ideas.owner-share.update', $idea), ['owner_share' => '37.50'])
+            ->assertRedirect('/admin/idea-submissions/'.$idea->id.'#owner-share');
+        $this->assertSame('37.50', $idea->fresh()->ownerSharePercentage());
+        $this->assertSame('Energy', $idea->fresh()->details['area_name']);
+        $this->post(route('admin.ideas.contact', $idea), [
+            'channel' => 'portal', 'subject' => 'Project update', 'message' => 'Review the revised prototype plan.',
+        ])->assertRedirect('/admin/idea-submissions/'.$idea->id.'#contact-owner');
+        $this->assertSame('portal', $idea->messages()->where('kind', 'message')->sole()->channel);
+        $this->assertSame(1, $owner->unreadNotifications()->count());
+        $this->assertSame(0, $member->unreadNotifications()->count());
+        $this->actingAs($owner)->get('/en/innovator/notifications')->assertOk()->assertSeeText('Project update');
+        $this->get('/en/innovator/ideas/'.$idea->id)->assertOk()->assertSeeText('37.50%')->assertSeeText('Review the revised prototype plan.');
+        $this->actingAs($member)->get('/en/innovator/ideas/'.$idea->id)->assertOk()->assertDontSeeText('37.50%')->assertDontSeeText('Review the revised prototype plan.');
     }
 }

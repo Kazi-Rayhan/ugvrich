@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\InnovatorRegistrationPolicy;
 use App\Support\RoleRedirector;
 use Closure;
 use Illuminate\Http\Request;
@@ -26,12 +25,6 @@ class EnsureInnovator
 
         if (! $user->isInnovator()) {
             return redirect(RoleRedirector::pathFor($user));
-        }
-
-        if (! $request->routeIs('innovator.policies.*', 'en.innovator.policies.*')
-            && $user->innovatorMembership?->policy_review_required
-            && InnovatorRegistrationPolicy::query()->exists()) {
-            return redirect()->route('innovator.policies.show');
         }
 
         return $next($request);

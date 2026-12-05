@@ -3,9 +3,9 @@
         'faculty', 'student' => 'ugv',
         'external' => 'external',
         'partner', 'institutional' => 'partner',
-        default => '',
+        default => $savedProfile['affiliation'] ?? '',
     });
-    $memberType = old('member_type', in_array($category, ['faculty', 'student'], true) ? $category : '');
+    $memberType = old('member_type', in_array($category, ['faculty', 'student'], true) ? $category : ($savedProfile['member_type'] ?? ''));
     $historyGroups = \App\Support\RegistrationHistory::GROUPS;
     $personalHeading = __('researcher.auth.registration_personal');
     $historyHeadings = [
@@ -57,6 +57,9 @@
         <section class="space-y-5" data-step="{{ $personalHeading }}"
             data-invalid="{{ $errors->hasAny(['name', 'email', 'password', 'affiliation', 'member_type', 'designation', 'student_id', 'organization']) ? 'yes' : 'no' }}">
             <h2 class="font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">{{ $personalHeading }}</h2>
+            @auth
+                <p>{{ __('portals.using_account', ['email' => auth()->user()->email]) }}</p>
+            @else
             <div>
                 <label for="name" class="field-label">{{ __('researcher.auth.name') }}</label>
                 <input id="name" name="name" type="text" required autofocus value="{{ old('name') }}" autocomplete="name" class="field-input mt-2">
@@ -66,6 +69,7 @@
                 <label for="email" class="field-label">{{ __('researcher.auth.email') }}</label>
                 <input id="email" name="email" type="email" required value="{{ old('email') }}" autocomplete="email" class="field-input mt-2">
             </div>
+            @endauth
 
             <div>
                 <label for="affiliation" class="field-label">{{ __('researcher.auth.registration_affiliation') }}</label>
@@ -89,7 +93,7 @@
 
             <div x-show="affiliation === 'ugv' && memberType === 'faculty'" x-cloak>
                 <label for="designation" class="field-label">{{ __('consultancy_engagement.designation') }}</label>
-                <input id="designation" name="designation" value="{{ old('designation') }}" class="field-input mt-2"
+                <input id="designation" name="designation" value="{{ old('designation', $savedProfile['designation'] ?? null) }}" class="field-input mt-2"
                     maxlength="150" autocomplete="organization-title"
                     :required="affiliation === 'ugv' && memberType === 'faculty'"
                     :disabled="affiliation !== 'ugv' || memberType !== 'faculty'">
@@ -97,33 +101,34 @@
 
             <div x-show="affiliation === 'ugv' && memberType === 'student'" x-cloak>
                 <label for="student_id" class="field-label">{{ __('researcher.auth.registration_student_id') }}</label>
-                <input id="student_id" name="student_id" value="{{ old('student_id') }}" class="field-input mt-2" maxlength="60"
+                <input id="student_id" name="student_id" value="{{ old('student_id', $savedProfile['student_id'] ?? null) }}" class="field-input mt-2" maxlength="60"
                     :required="affiliation === 'ugv' && memberType === 'student'"
                     :disabled="affiliation !== 'ugv' || memberType !== 'student'">
             </div>
 
             <div x-show="affiliation === 'partner'" x-cloak>
                 <label for="organization" class="field-label">{{ __('researcher.auth.registration_organization') }}</label>
-                <input id="organization" name="organization" value="{{ old('organization') }}" class="field-input mt-2"
+                <input id="organization" name="organization" value="{{ old('organization', $savedProfile['organization'] ?? null) }}" class="field-input mt-2"
                     maxlength="255" autocomplete="organization" :required="affiliation === 'partner'" :disabled="affiliation !== 'partner'">
             </div>
 
+            @guest
             <div>
                 <label for="password" class="field-label">{{ __('researcher.auth.password') }}</label>
                 <input id="password" name="password" type="password" required autocomplete="new-password" class="field-input mt-2">
             </div>
-
             <div>
                 <label for="password_confirmation" class="field-label">{{ __('researcher.auth.password_confirm') }}</label>
                 <input id="password_confirmation" name="password_confirmation" type="password" required autocomplete="new-password" class="field-input mt-2">
             </div>
+            @endguest
 
         </section>
 
         @foreach ($historyGroups as $group => $fields)
             @php
                 $heading = $historyHeadings[$group];
-                $rows = old($group, []);
+                $rows = old($group, $savedProfile[$group] ?? []);
             @endphp
             <section data-step="{{ $heading }}" data-invalid="{{ $errors->hasAny([$group, $group.'.*']) ? 'yes' : 'no' }}">
                 <h2 class="mb-3 font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">{{ $heading }}</h2>
@@ -142,9 +147,11 @@
 
         <div class="flex flex-wrap items-center gap-3 border-t border-ink-100 pt-5">
             <button type="button" hidden data-back class="rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">{{ __('researcher.step.back') }}</button>
-            <a href="{{ route('login') }}" class="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">{{ __('researcher.auth.login') }}</a>
+            @guest
+                <a href="{{ route('login') }}" class="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">{{ __('researcher.auth.login') }}</a>
+            @endguest
             <button type="button" hidden data-next class="btn-lead ml-auto max-sm:w-full">{{ __('researcher.auth.registration_continue') }}</button>
-            <button type="submit" class="btn-lead ml-auto max-sm:w-full">{{ __('researcher.auth.register') }}</button>
+            <button type="submit" class="btn-lead ml-auto max-sm:w-full">{{ auth()->check() ? __('portals.join_researcher') : __('researcher.auth.register') }}</button>
         </div>
     </form>
     @vite('resources/js/consultancy-registration.js')

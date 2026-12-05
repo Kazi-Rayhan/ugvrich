@@ -4,7 +4,6 @@ namespace App\Filament\Resources\IdeaSubmissions\Pages;
 
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Models\IdeaSubmission;
-use App\Notifications\IdeaOwnerMessage;
 use App\Services\IdeaBudget;
 use App\Services\IdeaApproval;
 use App\Support\Money;
@@ -18,11 +17,9 @@ use Filament\Resources\Pages\ViewRecord;
 use Filament\Support\Enums\Width;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Notification as MailNotification;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
-use Throwable;
 
 /** One idea, laid out to be read; handling it (stage, status, notes) is on Edit. */
 class ViewIdeaSubmission extends ViewRecord
@@ -39,18 +36,6 @@ class ViewIdeaSubmission extends ViewRecord
     public int $editingBudgetRow = -1;
 
     public string $note = '';
-
-    public string $subject = '';
-
-    public string $message = '';
-
-    public string $channel = 'email';
-
-    public ?string $meetingDate = null;
-
-    public ?string $meetingTime = null;
-
-    public ?string $meetingPlace = null;
 
     public function getHeading(): string
     {
@@ -143,41 +128,6 @@ class ViewIdeaSubmission extends ViewRecord
         $this->getRecord()->messages()->create(['body' => $this->note, 'from_team' => true, 'kind' => $kind]);
         $this->reset('note');
         Notification::make()->success()->title('Internal activity saved')->send();
-    }
-
-    public function sendOwnerMessage(): void
-    {
-        $idea = $this->getRecord();
-        Gate::authorize('update', $idea);
-        $this->validate([
-            'subject' => ['required', 'string', 'max:200'],
-            'message' => ['required', 'string', 'max:3000'],
-            'channel' => ['required', 'in:email,portal'],
-            'meetingDate' => ['nullable', 'date_format:Y-m-d', 'required_with:meetingTime,meetingPlace'],
-            'meetingTime' => ['nullable', 'date_format:H:i', 'required_with:meetingDate,meetingPlace'],
-            'meetingPlace' => ['nullable', 'string', 'max:200', 'required_with:meetingDate,meetingTime'],
-        ]);
-        abort_if($this->channel === 'portal' && ! $idea->user_id, 422);
-        $body = $this->message;
-        if ($this->meetingDate) {
-            $body .= "\n\nMeeting: {$this->meetingDate} at {$this->meetingTime} (Dhaka time)\nWhere: {$this->meetingPlace}";
-        }
-
-        $entry = $idea->messages()->create(['body' => $body, 'subject' => $this->subject, 'from_team' => true, 'channel' => $this->channel]);
-        if ($this->channel === 'email') {
-            try {
-                MailNotification::route('mail', $idea->email)->notifyNow(new IdeaOwnerMessage($idea, $this->subject, $body));
-            } catch (Throwable $exception) {
-                report($exception);
-                $entry->update(['channel' => 'email_failed']);
-                Notification::make()->warning()->title('Message saved, but email delivery failed')->send();
-                $this->reset('subject', 'message', 'meetingDate', 'meetingTime', 'meetingPlace');
-
-                return;
-            }
-        }
-        $this->reset('subject', 'message', 'meetingDate', 'meetingTime', 'meetingPlace');
-        Notification::make()->success()->title('Message sent')->send();
     }
 
     private function declineIdea(): void

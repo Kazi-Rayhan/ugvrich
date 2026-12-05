@@ -11,12 +11,14 @@ use App\Models\Order;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\Signature;
+use App\Models\User;
 use App\Services\ConsultancyReview;
 use App\Services\ExpertMouPdf;
 use App\Services\ExpertWallet;
 use App\Services\OrderDelivery;
 use App\Support\ExpertBiography;
 use App\Support\RegistrationHistory;
+use App\Support\SignatureImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,9 +33,15 @@ class ConsultancyExpertController extends Controller
 {
     public const GROUPS = RegistrationHistory::GROUPS + ['skills' => ['name' => 'Skill']];
 
-    public function create()
+    public function create(Request $request)
     {
+        $account = $request->user();
+        if ($account?->consultancyApplication?->status === Application::APPROVED) {
+            return redirect()->route('expert.dashboard');
+        }
+
         return view('consultancy.register', [
+            'savedProfile' => $account?->registrationProfile() ?? [],
             'categories' => ServiceCategory::active()
                 ->with(['services' => fn ($query) => $query->active()->orderBy('name')])
                 ->orderBy('sort_order')->orderBy('name')->get(),
@@ -43,6 +51,14 @@ class ConsultancyExpertController extends Controller
 
     public function store(Request $request, ConsultancyReview $review)
     {
+        $account = $request->user();
+        if ($account) {
+            $request->merge(['name' => $account->name, 'email' => $account->email]);
+            $request->mergeIfMissing(array_intersect_key($account->registrationProfile(), array_flip([
+                'phone', 'location', 'bio', 'education', 'occupations', 'experience',
+            ])));
+        }
+
         if (is_string($request->input('email'))) {
             $request->merge(['email' => Str::lower(trim($request->input('email')))]);
         }
@@ -103,9 +119,17 @@ class ConsultancyExpertController extends Controller
         }
 
         try {
-            $application = DB::transaction(function () use ($data, $photoPath, $expertiseIds): Application {
+            $application = DB::transaction(function () use ($account, $data, $photoPath, $expertiseIds): Application {
+                if ($account) {
+                    $user = User::lockForUpdate()->findOrFail($account->id);
+                    if ($user->consultancyApplication()->withTrashed()->exists()) {
+                        throw ValidationException::withMessages(['email' => __('portals.application_exists')]);
+                    }
+                }
+
                 $application = Application::withTrashed()->firstOrCreate(['email' => $data['email']], [
                     ...$data,
+                    'user_id' => $account?->id,
                     'profile_photo_path' => $photoPath,
                 ]);
                 if (! $application->wasRecentlyCreated) {
@@ -122,6 +146,7 @@ class ConsultancyExpertController extends Controller
             throw $exception;
         }
 
+        $account?->unsetRelation('consultancyApplication');
         $confirmationSent = $review->submitted($application);
 
         return redirect()->route('consultancy.registration.thanks')->with([
@@ -389,7 +414,7 @@ class ConsultancyExpertController extends Controller
             'signature' => ['required', 'string', 'max:180000'],
         ], ['reviewed.*.accepted' => __('consultancy_engagement.review_required')]);
 
-        $png = $this->signaturePng($data['signature']);
+        $png = SignatureImage::png($data['signature']);
         $path = 'expert-signatures/'.Str::uuid().'.png';
         $disk = Storage::disk('local');
         if (! $disk->put($path, $png)) {
@@ -626,53 +651,5 @@ class ConsultancyExpertController extends Controller
         abort_if($signed && ! $application->signed_at, 403, 'Complete your onboarding first.');
 
         return $application;
-    }
-
-    private function signaturePng(string $value): string
-    {
-        $prefix = 'data:image/png;base64,';
-        $decoded = str_starts_with($value, $prefix) ? base64_decode(substr($value, strlen($prefix)), true) : false;
-        $details = $decoded ? @getimagesizefromstring($decoded) : false;
-
-        if (! $details || $details[2] !== IMAGETYPE_PNG || $details[0] !== 720 || $details[1] !== 240) {
-            $this->invalidSignature();
-        }
-
-        $image = @imagecreatefromstring($decoded);
-        if (! $image) {
-            $this->invalidSignature();
-        }
-
-        $sample = imagescale($image, 180, 60);
-        $colors = imagecolorstotal($sample);
-        $ink = 0;
-        for ($y = 0; $y < 60; $y++) {
-            for ($x = 0; $x < 180; $x++) {
-                $pixel = imagecolorat($sample, $x, $y);
-                $color = $colors ? imagecolorsforindex($sample, $pixel) : [
-                    'alpha' => ($pixel >> 24) & 127,
-                    'red' => ($pixel >> 16) & 255,
-                    'green' => ($pixel >> 8) & 255,
-                    'blue' => $pixel & 255,
-                ];
-                if ($color['alpha'] < 64 && max($color['red'], $color['green'], $color['blue']) < 180) {
-                    $ink++;
-                }
-            }
-        }
-
-        if ($ink < 8 || $ink > 5400) {
-            $this->invalidSignature();
-        }
-
-        imagesavealpha($image, true);
-        ob_start();
-        imagepng($image);
-        return ob_get_clean();
-    }
-
-    private function invalidSignature(): never
-    {
-        throw ValidationException::withMessages(['signature' => __('consultancy_engagement.signature_error')]);
     }
 }

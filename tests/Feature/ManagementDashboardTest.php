@@ -41,7 +41,8 @@ class ManagementDashboardTest extends TestCase
     {
         $response = $this->actingAs(User::factory()->create())->get('/admin')->assertOk();
 
-        $response->assertSee('Research & Innovation Management System');
+        $response->assertSee('Research & Innovation Management System')
+            ->assertSee('class="portal-access-notice"', false);
 
         foreach (['Active Projects', 'New Ideas', 'Prototypes', 'Patent / IP', 'Startups', 'Publications'] as $figure) {
             $response->assertSee($figure, false);

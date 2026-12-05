@@ -8,9 +8,7 @@
         image="projects/sun-car.jpg"
         :breadcrumbs="[__('site.nav.innovation') => route('innovation.index'), __('site.innovation.areas_title') => null]">
         @ideasopen
-        <a href="{{ route('ideas.create') }}" class="btn-primary group">
-            <x-ui-icon name="lightbulb" class="h-4 w-4" /> {{ __('site.actions.submit_idea') }}
-        </a>
+        <x-idea-action class="btn-primary group" icon="lightbulb" icon-first />
         @endideasopen
         <a href="#areas" class="btn-ghost">{{ __('site.innovation.explore_areas') }}</a>
     </x-page-hero>
@@ -74,7 +72,7 @@
                     <p class="mt-5 font-display text-lg font-bold text-ink-950">{{ __('site.innovation.empty_title') }}</p>
                     <p class="mx-auto mt-2 max-w-md text-[14.5px] muted">{{ __('site.innovation.empty_body') }}</p>
                     @ideasopen
-                    <a href="{{ route('ideas.create') }}" class="btn-primary mt-6">{{ __('site.actions.submit_idea') }}</a>
+                    <x-idea-action class="btn-primary mt-6" />
                     @endideasopen
                 </div>
             @else
@@ -103,7 +101,7 @@
                 </p>
                 <div class="mt-8 flex flex-wrap justify-center gap-3">
                     @ideasopen
-                    <a href="{{ route('ideas.create') }}" class="btn-invert">Submit Your Idea <x-ui-icon name="arrow-up-right" class="h-4 w-4" /></a>
+                    <x-idea-action class="btn-invert" icon="arrow-up-right" inverse />
                     @endideasopen
                     <a href="{{ route('projects.index') }}" class="btn border border-white/30 text-white hover:bg-white/10">All projects</a>
                 </div>
