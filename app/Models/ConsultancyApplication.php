@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\ConsultancyEngagement;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -83,9 +85,35 @@ class ConsultancyApplication extends Model
         return str_replace(':term_years', (string) $years, $description);
     }
 
-    public function engagementReviewItems(?string $agreementDate = null): array
+    public function agreementPolicy(): array
     {
         $policy = $this->engagement_policy ?? [];
+        if ($this->signed_at || $this->engagement_percentage === null) {
+            return $policy;
+        }
+
+        $sections = $policy['sections'] ?? [];
+        $secondPartyShare = Money::toMinor($this->engagement_percentage);
+        foreach ($sections as &$section) {
+            foreach (['description', 'description_bn'] as $field) {
+                if (filled($section[$field] ?? null)) {
+                    $section[$field] = ConsultancyEngagement::fillSharingRates($section[$field], $secondPartyShare, repair: true);
+                }
+            }
+        }
+        unset($section);
+
+        if ($sections !== ($policy['sections'] ?? [])) {
+            $policy['sections'] = $sections;
+            $policy['version'] = hash('sha256', serialize($policy));
+        }
+
+        return $policy;
+    }
+
+    public function engagementReviewItems(?string $agreementDate = null): array
+    {
+        $policy = $this->agreementPolicy();
         $items = [];
 
         if ($this->engagement_percentage !== null) {

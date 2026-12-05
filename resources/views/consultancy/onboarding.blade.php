@@ -1,6 +1,6 @@
 <form method="POST" action="{{ route('expert.sign') }}" class="min-w-0 rounded-2xl border border-ink-200 bg-white p-5 shadow-sm sm:p-7" id="expert-onboarding">
     @csrf
-    <input type="hidden" name="policy_version" value="{{ $application->engagement_policy['version'] }}">
+    <input type="hidden" name="policy_version" value="{{ $application->agreementPolicy()['version'] }}">
 
     <div class="border-b border-ink-100 pb-5">
         <h2 class="font-display text-[17px] font-bold text-ink-950">{{ __('consultancy_engagement.onboarding') }}</h2>

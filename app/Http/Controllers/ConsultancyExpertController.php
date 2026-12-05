@@ -379,7 +379,7 @@ class ConsultancyExpertController extends Controller
         $application = $this->application($request);
         abort_if($application->signed_at, 409);
         abort_unless($application->contract_type && $application->engagement_policy, 403, __('consultancy_engagement.waiting'));
-        $policyVersion = $application->engagement_policy['version'];
+        $policyVersion = $application->agreementPolicy()['version'];
         $reviewItems = $application->engagementReviewItems();
 
         $data = $request->validate([
@@ -401,6 +401,8 @@ class ConsultancyExpertController extends Controller
             DB::transaction(function () use ($application, $path, $disk, $policyVersion, &$publicPhoto) {
                 $application = Application::query()->lockForUpdate()->findOrFail($application->id);
                 abort_if($application->signed_at, 409);
+                $policy = $application->agreementPolicy();
+                abort_unless(($policy['version'] ?? null) === $policyVersion, 409);
 
                 if ($application->profile_photo_path) {
                     $publicPhoto = 'experts/'.basename($application->profile_photo_path);
@@ -428,6 +430,7 @@ class ConsultancyExpertController extends Controller
                     'expert_id' => $expert->id,
                     'signature_path' => $path,
                     'signed_at' => now(),
+                    'engagement_policy' => $policy,
                     'policy_version' => $policyVersion,
                 ]);
             });
