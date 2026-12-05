@@ -27,14 +27,14 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
         for (const field of ['name', 'email', 'phone', 'department', 'student_id', 'designation', 'team_name', 'title', 'area', 'problem', 'solution', 'beneficiaries', 'novelty', 'progress', 'video_url', 'build_time']) {
             this.draft[field] ??= '';
         }
-        for (const field of ['items', 'help']) {
-            this.draft[field] = Object.values(this.draft[field] ?? []);
+        this.draft.help = Object.values(this.draft.help ?? []);
+        if (this.draft.expected_amount == null && this.draft.items) {
+            const oldItems = Object.values(this.draft.items).filter(item => item.name);
+            const paisa = oldItems.reduce((sum, item) => sum + Number(item.quantity) * Math.round(Number(item.price) * 100), 0);
+            if (oldItems.length && Number.isFinite(paisa)) this.draft.expected_amount = (paisa / 100).toFixed(2);
         }
-        for (const item of this.draft.items) {
-            item.name ??= '';
-            item.quantity ??= '';
-            item.price ??= '';
-        }
+        this.draft.expected_amount ??= '';
+        delete this.draft.items;
         for (const field of ['own_idea', 'contact', 'profit_share']) {
             this.draft[field] = Boolean(this.draft[field]);
         }
@@ -101,14 +101,6 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
         this.$el.submit();
     },
 
-    addItem() {
-        this.draft.items.push({ name: '', quantity: '', price: '' });
-        this.save();
-        this.$nextTick(() => this.$refs.step3.querySelectorAll('tbody tr input')[
-            (this.draft.items.length - 1) * 3
-        ]?.focus());
-    },
-
     pickFiles(selection) {
         const selected = [...selection];
         this.fileError = '';
@@ -132,16 +124,11 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
         this.$refs.files.files = transfer.files;
     },
 
-    itemTotal(item) {
-        return Number(item.quantity) * Math.round(Number(item.price) * 100);
-    },
-
-    get total() {
-        return this.draft.items.reduce((sum, item) => sum + this.itemTotal(item), 0);
-    },
-
-    formatMoney(paisa) {
-        return new Intl.NumberFormat('en-BD', { maximumFractionDigits: 2 }).format(paisa / 100);
+    get prototypeEstimate() {
+        const amount = this.draft.expected_amount;
+        if (amount === '') return '';
+        const formatted = new Intl.NumberFormat('en-BD', { maximumFractionDigits: 2 }).format(Number(amount));
+        return 'Total expected amount to build the prototype: Tk ' + formatted + '.';
     },
 
     get proposalDate() {
@@ -166,10 +153,6 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
             + ', submit this idea to the Innovation Wing' + area + '.';
     },
 
-    get proposalItems() {
-        return this.draft.items.filter(item => item.name);
-    },
-
     get proposalSupport() {
         const { build_time, help } = this.draft;
         return [
@@ -190,6 +173,7 @@ export default (initial, roles, areas, hasErrors, signedIn) => ({
             data.beneficiaries && 'Who will use it: ' + data.beneficiaries,
             data.progress && 'Current stage: ' + data.progress,
             data.novelty && 'What is new: ' + data.novelty,
+            this.prototypeEstimate,
         ].filter(Boolean).join('\n\n');
     },
 

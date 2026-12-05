@@ -63,7 +63,7 @@
                             <p><strong>{{ __('innovator.timeline.amount_description') }}</strong> {{ $phase['amount_description'] }}</p>
                         @endif
                         @if ($current && $ownsIdea)
-                            <form method="POST" action="{{ route('innovator.ideas.timeline.complete', [$idea, $loop->index]) }}">
+                            <form class="flex justify-end" method="POST" action="{{ route('innovator.ideas.timeline.complete', [$idea, $loop->index]) }}">
                                 @csrf
                                 <input type="hidden" name="version" value="{{ $idea->currentPhaseVersion() }}">
                                 <button type="submit" class="innovator-hero-button">{{ __('innovator.timeline.mark_complete') }}</button>
@@ -77,7 +77,7 @@
         <p class="innovator-phase-intro">{{ __('innovator.timeline.prompt') }}</p>
     @endif
     @if ($review === 'awaiting_team' && $idea->hasTimelineAccess())
-        <form method="POST" action="{{ route('innovator.ideas.timeline.confirm', $idea) }}">
+        <form class="flex justify-end" method="POST" action="{{ route('innovator.ideas.timeline.confirm', $idea) }}">
             @csrf
             <input type="hidden" name="version" value="{{ $idea->timelineVersion() }}">
             <button type="submit" class="innovator-hero-button">{{ __('innovator.timeline.confirm_revision') }}</button>

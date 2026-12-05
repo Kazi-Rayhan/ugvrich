@@ -11,7 +11,7 @@ return [
     'eyebrow' => 'Become an Innovator',
     'welcome' => 'Welcome, :name',
     'lead' => 'Every idea you submit is here, with where it has got to on the journey from idea to market.',
-    'submit_another' => 'Submit another idea',
+    'submit_another' => 'Submit your idea',
     'back_to_site' => 'Back to the website',
     'role' => 'Innovator',
     'nav_overview' => 'Overview',

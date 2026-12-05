@@ -6,6 +6,7 @@ use App\Models\IdeaSubmission;
 use App\Models\InnovationArea;
 use App\Models\User;
 use App\Notifications\SetInnovatorPassword;
+use App\Support\Money;
 use App\Support\Site;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -85,7 +86,8 @@ class IdeaSubmissionController extends Controller
             'attachments.*' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf'],
             'signed_letter' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf'],
             'letter_text' => ['nullable', 'string', 'max:30000'],
-            'items' => ['nullable', 'array', 'max:20'],
+            'expected_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:999999999'],
+            'items' => ['exclude_with:expected_amount', 'nullable', 'array', 'max:20'],
             'items.*' => ['array:name,quantity,price'],
             'items.*.name' => ['required', 'string', 'max:150'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99999'],
@@ -124,7 +126,13 @@ class IdeaSubmissionController extends Controller
                         unset($data[$key]);
                     }
                 }
-                $details['items'] = array_values($details['items'] ?? []);
+                if (isset($data['expected_amount'])) {
+                    $details['requested_amount_paisa'] = Money::toMinor($data['expected_amount']);
+                    unset($details['items']);
+                } elseif (isset($details['items'])) {
+                    $details['items'] = array_values($details['items']);
+                }
+                unset($data['expected_amount']);
                 $details['area_name'] = $areas[$details['area']];
                 $details['attachments'] = [];
                 foreach ($data['attachments'] ?? [] as $file) {

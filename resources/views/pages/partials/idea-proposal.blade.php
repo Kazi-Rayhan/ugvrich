@@ -16,22 +16,11 @@
                     <p><strong>Our solution:</strong> <span x-text="draft.solution"></span></p>
                     <p x-show="draft.beneficiaries || draft.progress"><span x-show="draft.beneficiaries"><strong>Who will use it:</strong> <span x-text="draft.beneficiaries"></span>. </span><span x-show="draft.progress"><strong>Current stage:</strong> <span x-text="draft.progress"></span>.</span></p>
                     <p x-show="draft.novelty"><strong>What is new:</strong> <span x-text="draft.novelty"></span></p>
+                    <p x-show="prototypeEstimate" x-text="prototypeEstimate"></p>
                 </div>
             </template>
             <p class="idea-letter-custom" x-show="draft.letter_text !== null" x-text="draft.letter_text"></p>
 
-            <div x-show="proposalItems.length">
-                <p><strong>Money needed for a prototype (estimate):</strong></p>
-                <table class="idea-letter-budget">
-                    <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Total (Tk)</th></tr></thead>
-                    <tbody>
-                        <template x-for="(item, index) in proposalItems" :key="index">
-                            <tr><td x-text="item.name"></td><td x-text="item.quantity"></td><td x-text="formatMoney(itemTotal(item))"></td></tr>
-                        </template>
-                    </tbody>
-                    <tfoot><tr><th scope="row" colspan="2">Total</th><td x-text="formatMoney(total)"></td></tr></tfoot>
-                </table>
-            </div>
             <p x-show="proposalSupport" x-text="proposalSupport"></p>
             <p>We confirm this is our own idea. We request that you review it and, if suitable, support us in building the prototype under a written agreement.</p>
             <p class="idea-letter-signature">Sincerely,<br><strong x-text="draft.name"></strong></p>

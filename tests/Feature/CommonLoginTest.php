@@ -16,13 +16,15 @@ class CommonLoginTest extends TestCase
             ->assertOk()
             ->assertSee('href="'.url('/en/login').'"', escape: false)
             ->assertSee('hreflang="en"', escape: false)
-            ->assertSee('action="'.route('login.store').'"', escape: false);
+            ->assertSee('action="'.route('login.store').'"', escape: false)
+            ->assertSee('href="'.route('innovator.register').'"', escape: false);
 
         $this->get('/en/login')
             ->assertOk()
             ->assertSee('href="'.url('/login').'"', escape: false)
             ->assertSee('hreflang="bn"', escape: false)
-            ->assertSee('action="'.route('en.login.store').'"', escape: false);
+            ->assertSee('action="'.route('en.login.store').'"', escape: false)
+            ->assertSee('href="'.route('en.innovator.register').'"', escape: false);
     }
 
     public function test_legacy_researcher_login_url_redirects_to_common_login_page(): void

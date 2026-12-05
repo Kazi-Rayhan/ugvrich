@@ -145,25 +145,9 @@
                             </div>
                             <label>Video link (optional)<input type="url" name="video_url" x-model="draft.video_url" placeholder="YouTube / Google Drive link" maxlength="2048"></label>
                         @elseif ($number === 3)
-                            <p class="idea-note">Write each thing you need to buy. The total adds up by itself. A rough guess is fine — experts will help fix it.</p>
-                            <div class="idea-budget-scroll">
-                                <table class="idea-budget">
-                                    <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Price each (Tk)</th><th scope="col" colspan="2">Total (Tk)</th></tr></thead>
-                                    <tbody>
-                                        <template x-for="(item, index) in draft.items" :key="index">
-                                            <tr>
-                                                <td><input :name="'items[' + index + '][name]'" x-model="item.name" :aria-label="'Item ' + (index + 1)" placeholder="Item name" maxlength="150" :required="item.quantity !== '' || item.price !== ''"></td>
-                                                <td><input type="number" min="1" max="99999" :name="'items[' + index + '][quantity]'" x-model="item.quantity" :aria-label="'Quantity for item ' + (index + 1)" :required="!!item.name || item.price !== ''"></td>
-                                                <td><input type="number" min="0" max="999999999" step="0.01" :name="'items[' + index + '][price]'" x-model="item.price" :aria-label="'Unit price for item ' + (index + 1)" :required="!!item.name || item.quantity !== ''"></td>
-                                                <td x-text="formatMoney(itemTotal(item))"></td>
-                                                <td><button type="button" :aria-label="'Remove item ' + (index + 1)" @click="draft.items.splice(index, 1); save()">×</button></td>
-                                            </tr>
-                                        </template>
-                                        <tr><td colspan="5"><button class="idea-pill idea-dashed" type="button" x-show="draft.items.length < 20" @click="addItem()">+ Add item</button></td></tr>
-                                    </tbody>
-                                    <tfoot><tr><th scope="row" colspan="3">Total money needed</th><td colspan="2" x-text="'Tk ' + formatMoney(total)"></td></tr></tfoot>
-                                </table>
-                            </div>
+                            <label>Total expected amount (Tk)
+                                <input type="number" name="expected_amount" x-model="draft.expected_amount" min="0" max="999999999" step="0.01" placeholder="0.00">
+                            </label>
                             <div class="idea-grid">
                                 <label>Time needed to build<select name="build_time" x-model="draft.build_time">
                                     <option value="">Select a timeframe</option>
@@ -180,7 +164,6 @@
                                     </div>
                                 </div>
                             </div>
-                            <p class="idea-note">Use your best estimate for each cost.</p>
                         @else
                             <p>We made a proposal letter from your answers. Read it, change anything, then send.</p>
                             <div><button class="idea-button" type="button" @click="$refs.proposal.showModal()">See my proposal letter</button></div>

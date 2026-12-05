@@ -223,10 +223,7 @@ class IdeaSubmissionTest extends TestCase
             'problem' => 'Charging is expensive.',
             'solution' => 'Use a solar panel.',
             'members' => [['name' => 'Test member', 'identifier' => 'CSE-123']],
-            'items' => [
-                ['name' => '', 'quantity' => '', 'price' => ''],
-                ['name' => 'Panel', 'quantity' => '2', 'price' => '6500.50'],
-            ],
+            'expected_amount' => '13001.50',
             'help' => ['Money'],
             'own_idea' => '1',
             'contact' => '1',
@@ -247,7 +244,8 @@ class IdeaSubmissionTest extends TestCase
         $this->assertSame('Senior Lecturer', $idea->details['designation']);
         $this->assertArrayNotHasKey('student_id', $idea->details);
         $this->assertArrayNotHasKey('members', $idea->details);
-        $this->assertSame([['name' => 'Panel', 'quantity' => '2', 'price' => '6500.50']], $idea->details['items']);
+        $this->assertArrayNotHasKey('items', $idea->details);
+        $this->assertSame(1300150, $idea->requestedAmountInPaisa());
         Storage::disk('local')->assertExists($idea->details['attachments'][0]['path']);
         Storage::disk('local')->assertExists($idea->details['signed_letter']['path']);
         $this->assertArrayNotHasKey('letter_text', $idea->details);
