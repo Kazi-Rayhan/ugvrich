@@ -3,60 +3,70 @@ import installSelect2 from 'select2';
 import 'select2/dist/css/select2.css';
 import '../css/consultancy-registration.css';
 
-installSelect2(window, jquery);
-
-const form = document.querySelector('#expert-registration');
+const form = document.querySelector('#expert-registration, #researcher-registration');
 const steps = [...form.querySelectorAll('[data-step]')];
 const progress = form.querySelector('[data-progress]');
 const markers = [...progress.querySelectorAll('[data-step-marker]')];
 const back = form.querySelector('[data-back]');
 const next = form.querySelector('[data-next]');
 const submit = form.querySelector('[type=submit]');
-const category = form.elements.service_category_id;
-const expertise = form.querySelector('#expertise-services');
-const expertiseSelect = jquery(expertise);
-const expertiseHelp = form.querySelector('#expertise-help');
-const expertiseRequired = form.querySelector('#expertise-required');
-const selectionHelp = expertiseHelp.textContent;
-const expertiseGroups = new Map([...expertise.querySelectorAll('optgroup')]
-    .map(group => [group.dataset.category, [...group.children]]));
+function consultantFieldValidator() {
+    installSelect2(window, jquery);
+    const category = form.elements.service_category_id;
+    const expertise = form.querySelector('#expertise-services');
+    const expertiseSelect = jquery(expertise);
+    const expertiseHelp = form.querySelector('#expertise-help');
+    const expertiseRequired = form.querySelector('#expertise-required');
+    const selectionHelp = expertiseHelp.textContent;
+    const expertiseGroups = new Map([...expertise.querySelectorAll('optgroup')]
+        .map(group => [group.dataset.category, [...group.children]]));
 
-function updateExpertise(selected = []) {
-    if (expertise.classList.contains('select2-hidden-accessible')) {
-        expertiseSelect.select2('destroy');
+    function updateExpertise(selected = []) {
+        if (expertise.classList.contains('select2-hidden-accessible')) {
+            expertiseSelect.select2('destroy');
+        }
+
+        const options = expertiseGroups.get(category.value) ?? [];
+        expertise.replaceChildren(...options);
+        options.forEach(option => { option.selected = selected.includes(option.value); });
+        expertise.disabled = options.length === 0;
+        expertise.required = options.length > 0;
+        expertiseHelp.textContent = options.length ? selectionHelp :
+            (category.value ? 'No areas are available for this category.' : 'Choose a consultancy category first.');
+        expertiseRequired.hidden = true;
+        expertiseSelect.select2({
+            width: '100%',
+            placeholder: expertiseHelp.textContent,
+            dropdownCssClass: 'expertise-dropdown',
+        });
     }
 
-    const options = expertiseGroups.get(category.value) ?? [];
-    expertise.replaceChildren(...options);
-    options.forEach(option => { option.selected = selected.includes(option.value); });
-    expertise.disabled = options.length === 0;
-    expertise.required = options.length > 0;
-    expertiseHelp.textContent = options.length ? selectionHelp :
-        (category.value ? 'No areas are available for this category.' : 'Choose a consultancy category first.');
-    expertiseRequired.hidden = true;
-    expertiseSelect.select2({
-        width: '100%',
-        placeholder: expertiseHelp.textContent,
-        dropdownCssClass: 'expertise-dropdown',
+    updateExpertise(Array.from(expertise.selectedOptions, option => option.value));
+    category.addEventListener('change', () => updateExpertise());
+    expertiseSelect.on('change', () => { expertiseRequired.hidden = true; });
+    const photo = form.querySelector('#profile-photo');
+    const preview = form.querySelector('[data-photo-preview]');
+    let previewUrl;
+
+    photo.addEventListener('change', () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        const file = photo.files[0];
+        previewUrl = file ? URL.createObjectURL(file) : undefined;
+        preview.hidden = !previewUrl;
+        if (previewUrl) preview.src = previewUrl;
+        else preview.removeAttribute('src');
     });
+
+    return field => {
+        if (field !== expertise || field.validity.valid) return field.reportValidity();
+        expertiseRequired.hidden = false;
+        expertiseSelect.select2('open');
+        return false;
+    };
 }
 
-updateExpertise(Array.from(expertise.selectedOptions, option => option.value));
-category.addEventListener('change', () => updateExpertise());
-expertiseSelect.on('change', () => { expertiseRequired.hidden = true; });
+const validateField = form.id === 'expert-registration' ? consultantFieldValidator() : field => field.reportValidity();
 let current = 0;
-const photo = form.querySelector('#profile-photo');
-const preview = form.querySelector('[data-photo-preview]');
-let previewUrl;
-
-photo.addEventListener('change', () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    const file = photo.files[0];
-    previewUrl = file ? URL.createObjectURL(file) : undefined;
-    preview.hidden = !previewUrl;
-    if (previewUrl) preview.src = previewUrl;
-    else preview.removeAttribute('src');
-});
 
 function showStep(index, focus = true) {
     current = index;
@@ -74,13 +84,7 @@ function showStep(index, focus = true) {
 }
 
 function validStep(step) {
-    return [...step.querySelectorAll('input, select, textarea')].every(field => {
-        if (field !== expertise || field.validity.valid) return field.reportValidity();
-
-        expertiseRequired.hidden = false;
-        expertiseSelect.select2('open');
-        return false;
-    });
+    return [...step.querySelectorAll('input, select, textarea')].every(validateField);
 }
 
 function advance() {

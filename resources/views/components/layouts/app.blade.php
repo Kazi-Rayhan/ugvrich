@@ -5,7 +5,7 @@
 ])
 
 @php
-    $researchWing = request()->routeIs('research', 'research.*', 'en.research', 'en.research.*', 'researcher.register', 'en.researcher.register');
+    $researchWing = request()->routeIs('research', 'research.*', 'en.research', 'en.research.*', 'researcher.register', 'en.researcher.register', 'researcher.register.account', 'en.researcher.register.account');
 @endphp
 
 <!DOCTYPE html>

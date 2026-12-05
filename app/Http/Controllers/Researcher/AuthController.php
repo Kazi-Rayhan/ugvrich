@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Researcher;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\RegistrationHistory;
 use App\Support\RoleRedirector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 /**
@@ -16,36 +19,56 @@ use Illuminate\Validation\Rules\Password;
  * no second authentication system, and no package. The shared public sign-in
  * sends researchers to the portal and other accounts to the admin dashboard.
  *
- * Registration asks for an account and nothing more. The academic record is
- * filled in afterwards, from the dashboard, where there is room for it and
- * where leaving it half-done costs nothing.
+ * Registration captures affiliation alongside the account. Researchers
+ * complete the rest of their academic profile from the dashboard.
  */
 class AuthController extends Controller
 {
-    public function showRegister()
+    public function showRegister(Request $request)
     {
-        return view('researcher.auth.register');
+        if ($request->boolean('choose')) {
+            return view('researcher.auth.registration-paths');
+        }
+
+        return view('researcher.auth.register', ['category' => $request->query('category')]);
     }
 
     public function register(Request $request)
     {
+        $isUgv = $request->input('affiliation') === 'ugv';
+        $memberType = $request->input('member_type');
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
             'email' => ['required', 'email:rfc', 'max:180', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
+            'affiliation' => ['required', Rule::in(['ugv', 'external', 'partner'])],
+            'member_type' => ['exclude_unless:affiliation,ugv', 'required', Rule::in(['faculty', 'student'])],
+            'designation' => [Rule::excludeIf(! $isUgv || $memberType !== 'faculty'), 'required', 'string', 'max:150'],
+            'student_id' => [Rule::excludeIf(! $isUgv || $memberType !== 'student'), 'required', 'string', 'max:60'],
+            'organization' => ['exclude_unless:affiliation,partner', 'required', 'string', 'max:255'],
             'website' => ['nullable', 'size:0'],   // honeypot
-        ]);
+        ] + RegistrationHistory::rules());
 
-        $user = User::create([
-            'name' => $data['name'],
-            'email' => $data['email'],
-            'password' => $data['password'],
-            'role' => User::RESEARCHER,
-        ]);
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'role' => User::RESEARCHER,
+            ]);
+            $user->researcherProfile()->create([
+                'affiliation' => $data['affiliation'],
+                'member_type' => $data['member_type'] ?? null,
+                'designation' => $data['designation'] ?? null,
+                'student_id' => $data['student_id'] ?? null,
+                'organization' => $data['organization'] ?? null,
+                'education' => array_values($data['education'] ?? []),
+                'occupations' => array_values($data['occupations'] ?? []),
+                'experience' => array_values($data['experience'] ?? []),
+            ]);
 
-        // The profile row exists from the first minute, so every page can read
-        // it without checking whether it is there.
-        $user->profile();
+            return $user;
+        });
 
         Auth::login($user, remember: true);
 

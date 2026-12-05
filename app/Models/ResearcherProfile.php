@@ -23,6 +23,9 @@ class ResearcherProfile extends Model
         'research_fields' => 'array',
         'expertise' => 'array',
         'languages' => 'array',
+        'education' => 'array',
+        'occupations' => 'array',
+        'experience' => 'array',
     ];
 
     /**

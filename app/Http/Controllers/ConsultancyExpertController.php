@@ -16,6 +16,7 @@ use App\Services\ExpertMouPdf;
 use App\Services\ExpertWallet;
 use App\Services\OrderDelivery;
 use App\Support\ExpertBiography;
+use App\Support\RegistrationHistory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,12 +29,7 @@ use Throwable;
 
 class ConsultancyExpertController extends Controller
 {
-    public const GROUPS = [
-        'education' => ['qualification' => 'Degree or qualification', 'institution' => 'Institution', 'year' => 'Completion year'],
-        'occupations' => ['title' => 'Occupation or job title', 'institution' => 'Institution or organization', 'start_date' => 'Start date', 'end_date' => 'End date (leave blank if current)'],
-        'experience' => ['position' => 'Role or job title', 'organization' => 'Organization', 'period' => 'Period (e.g. 2021 to 2024)'],
-        'skills' => ['name' => 'Skill'],
-    ];
+    public const GROUPS = RegistrationHistory::GROUPS + ['skills' => ['name' => 'Skill']];
 
     public function create()
     {
@@ -85,18 +81,11 @@ class ConsultancyExpertController extends Controller
             'website' => ['nullable', 'size:0'],
         ];
 
-        foreach (self::GROUPS as $group => $fields) {
-            $rules[$group] = $group === 'experience' ? ['sometimes', 'array', 'max:15'] : ['required', 'array', 'min:1', 'max:15'];
-            $rules[$group.'.*'] = ['required', 'array:'.implode(',', array_keys($fields))];
-            foreach ($fields as $field => $label) {
-                $rules[$group.'.*.'.$field] = match ($field) {
-                    'year' => ['required', 'integer', 'min:1900', 'max:'.now()->year],
-                    'start_date' => ['required', 'date_format:Y-m-d'],
-                    'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:occupations.*.start_date'],
-                    default => ['required', 'string', 'max:150'],
-                };
-            }
-        }
+        $rules += RegistrationHistory::rules(['education', 'occupations']) + [
+            'skills' => ['required', 'array', 'min:1', 'max:15'],
+            'skills.*' => ['required', 'array:name'],
+            'skills.*.name' => ['required', 'string', 'max:150'],
+        ];
 
         $data = $request->validate($rules, [], [
             'expertise_service_ids' => 'areas of expertise',

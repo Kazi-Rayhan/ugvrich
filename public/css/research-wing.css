@@ -674,7 +674,7 @@
     .rw-button { white-space: normal; padding-inline: 16px; }
 }
 
-.rw-landing { --rw-home-unit: clamp(.8px, .052083333vw, 1px); }
+:is(.rw-landing, .rw-registration-paths) { --rw-home-unit: clamp(.8px, .052083333vw, 1px); }
 @media (min-width: 1121px) {
     body:has(.rw-landing) :is(.rw-header, .rw-landing, .rw-footer) .rw-wrap {
         width: min(75.520833vw, 1450px);
@@ -683,8 +683,15 @@
 }
 .rw-landing .rw-hero + .rw-section { border-top: 1px solid var(--rw-line); }
 .rw-landing .rw-lead { max-width: calc(560 * var(--rw-home-unit)); }
-.rw-landing .rw-path { display: flex; flex-direction: column; }
-.rw-landing .rw-path > p { flex: 1; }
+.rw-path { display: flex; flex-direction: column; }
+.rw-path > p { flex: 1; }
+.rw-path-heading h1 {
+    margin-top: calc(17 * var(--rw-home-unit));
+    font-size: clamp(32px, 2.083333vw, 40px);
+    line-height: 1.2;
+    letter-spacing: -.035em;
+}
+.rw-registration-paths .rw-section { padding-block: calc(24 * var(--rw-home-unit)) calc(50 * var(--rw-home-unit)); }
 .rw-landing .rw-text-link { display: inline-block; }
 .rw-sample {
     padding: 4px 12px;

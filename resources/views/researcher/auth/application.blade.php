@@ -1,11 +1,7 @@
 @php
-    $categories = ['Student member', 'Faculty & researcher', 'External researcher', 'Institutional'];
-    $selectedCategory = match (request()->query('category')) {
-        'student' => 'Student member',
-        'external' => 'External researcher',
-        'institutional' => 'Institutional',
-        default => 'Faculty & researcher',
-    };
+    $categories = ['student' => 'Student member', 'faculty' => 'Faculty & researcher', 'external' => 'External researcher', 'institutional' => 'Institutional'];
+    $category = request()->query('category');
+    $selectedCategory = is_string($category) && isset($categories[$category]) ? $category : 'faculty';
 @endphp
 
 <x-layouts.app title="Join RICH" description="Apply to join the UGV RICH research community.">
@@ -32,7 +28,7 @@
                     <p>All fields are required. Sample form for design review.</p>
 
                     {{-- Input values stay in the browser, including when JavaScript is unavailable. --}}
-                    <form x-data="{ submitted: false }" @submit.prevent="submitted = true" @input="submitted = false" autocomplete="off">
+                    <form x-data="{ submitted: false, category: @js($selectedCategory) }" @submit.prevent="submitted = true" @input="submitted = false" autocomplete="off">
                         <div class="rw-application-fields">
                             <div class="rw-application-name">
                                 <label for="application-name">Full name</label>
@@ -48,9 +44,9 @@
                             </div>
                             <div>
                                 <label for="application-category">Membership category</label>
-                                <select id="application-category" required>
-                                    @foreach ($categories as $category)
-                                        <option @selected($category === $selectedCategory)>{{ $category }}</option>
+                                <select id="application-category" required x-model="category">
+                                    @foreach ($categories as $value => $label)
+                                        <option value="{{ $value }}" @selected($value === $selectedCategory)>{{ $label }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -62,7 +58,7 @@
                         <button class="rw-button rw-primary" type="submit">Submit application</button>
                         <p class="rw-application-note">This demo form does not send or store anything.</p>
                         <div role="status" aria-live="polite">
-                            <p class="rw-application-feedback" x-show="submitted" x-cloak>Sample application complete. <a href="{{ route('researcher.register.account') }}">Create a researcher account</a> to access the portal.</p>
+                            <p class="rw-application-feedback" x-show="submitted" x-cloak>Sample application complete. <a :href="@js(route('researcher.register.account')) + '?category=' + encodeURIComponent(category)" href="{{ route('researcher.register.account', ['category' => $selectedCategory]) }}">Create a researcher account</a> to access the portal.</p>
                         </div>
                     </form>
                 </section>

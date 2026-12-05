@@ -27,6 +27,64 @@ class CommonLoginTest extends TestCase
             ->assertSee('href="'.route('en.innovator.register').'"', escape: false);
     }
 
+    public function test_researcher_registration_validates_and_records_affiliation(): void
+    {
+        $this->get('/en/researcher/register/account')->assertOk()
+            ->assertSee('name="affiliation"', escape: false)
+            ->assertSeeTextInOrder(['Personal information', 'Education', 'Occupation', 'Work experience']);
+        $this->get('/en/researcher/register/account?choose=1')->assertOk()
+            ->assertSeeTextInOrder(['Start where you are', 'UGV Faculty', 'UGV Student', 'External Researcher', 'Expert / Consultant', 'Partner Organization'])
+            ->assertSee(route('en.researcher.register.account', ['category' => 'student']), escape: false)
+            ->assertSee(route('en.researcher.register.account', ['category' => 'partner']), escape: false)
+            ->assertSee(route('en.consultancy.registration.register'), escape: false);
+        $this->get('/en/researcher/register/account?category=partner')->assertOk()
+            ->assertSee('value="partner" selected', escape: false);
+        $this->get('/en/researcher/register/account?category=student')->assertOk()
+            ->assertSee('UGV member type')
+            ->assertSee('value="student" selected', escape: false);
+
+        $account = [
+            'name' => 'Research Applicant', 'email' => 'applicant@example.test',
+            'password' => 'example-pass-2026', 'password_confirmation' => 'example-pass-2026',
+        ];
+        $history = [
+            'education' => [['qualification' => 'BSc', 'institution' => 'UGV', 'year' => 2025]],
+            'occupations' => [['title' => 'Lecturer', 'institution' => 'UGV', 'start_date' => '2026-01-01']],
+            'experience' => [['position' => 'Research Assistant', 'organization' => 'UGV', 'period' => '2024 to 2025']],
+        ];
+        $this->post(route('researcher.register.store'), $account)->assertSessionHasErrors('affiliation');
+        $this->post(route('researcher.register.store'), $account + ['affiliation' => 'ugv'])->assertSessionHasErrors('member_type');
+        $this->post(route('researcher.register.store'), $account + ['affiliation' => 'ugv', 'member_type' => 'faculty'])->assertSessionHasErrors('designation');
+        $this->post(route('researcher.register.store'), $account + ['affiliation' => 'ugv', 'member_type' => 'student'])->assertSessionHasErrors('student_id');
+        $this->post(route('researcher.register.store'), $account + ['affiliation' => 'partner'])->assertSessionHasErrors('organization');
+
+        foreach ([
+            ['affiliation' => 'ugv', 'member_type' => 'faculty', 'designation' => 'Lecturer', 'student_id' => 'Ignored'],
+            ['affiliation' => 'ugv', 'member_type' => 'student', 'designation' => 'Ignored', 'student_id' => 'UGV-123'],
+            ['affiliation' => 'external', 'member_type' => 'faculty', 'designation' => 'Ignored', 'student_id' => 'Ignored'],
+            ['affiliation' => 'partner', 'organization' => 'Research Partner'],
+        ] as $index => $membership) {
+            $email = "applicant-$index@example.test";
+            $this->post(route('researcher.register.store'), array_replace($account, ['email' => $email], $membership, $index === 0 ? $history : []))
+                ->assertRedirect(route('researcher.dashboard'));
+            $user = User::whereEmail($email)->sole();
+            $this->assertDatabaseHas('researcher_profiles', [
+                'user_id' => $user->id,
+                'affiliation' => $membership['affiliation'],
+                'member_type' => $membership['affiliation'] === 'ugv' ? $membership['member_type'] : null,
+                'designation' => $index === 0 ? 'Lecturer' : null,
+                'student_id' => $index === 1 ? 'UGV-123' : null,
+                'organization' => $membership['organization'] ?? null,
+            ]);
+            if ($index === 0) {
+                foreach ($history as $group => $records) {
+                    $this->assertSame($records, $user->researcherProfile->{$group});
+                }
+            }
+            auth()->logout();
+        }
+    }
+
     public function test_legacy_researcher_login_url_redirects_to_common_login_page(): void
     {
         $this->get('/researcher/login')->assertRedirect('/login');
