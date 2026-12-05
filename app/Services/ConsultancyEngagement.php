@@ -70,18 +70,25 @@ class ConsultancyEngagement
         });
     }
 
-    private static function fillSharingRates(string $description, int $secondPartyShare): string
+    public static function fillSharingRates(string $description, int $secondPartyShare, bool $repair = false): string
     {
         $richRate = Money::fromMinor(10_000 - $secondPartyShare).'%';
         $expertRate = Money::fromMinor($secondPartyShare).'%';
         $placeholder = '(?:_{2,}|\.{3,}|…|\[\h*\])\h*%';
 
-        // Older policies use identical blanks for both parties. Resolve the RICH line first.
+        // Previously assigned drafts may already contain the same rate on both lines.
+        $rate = $repair ? "|[0-9০-৯]+(?:\.[0-9০-৯]+)?\h*%" : '';
+        $value = "(?::(?:rich_percentage|second_party_percentage|percentage)\b(?:\h*%)?|{$placeholder}{$rate})";
+        $party = '(?:Second\h+Party|দ্বিতী(?:য়|য়)\h+পক্ষ)(?:\h*\([^\r\n)]*\))?';
         $description = preg_replace_callback(
-            "/((?:UGV\h+RICH|ইউজিভি\h+রিচ)\h*:\h*)(?::percentage\b(?:\h*%)?|{$placeholder})/iu",
-            fn (array $match) => $match[1].$richRate,
+            "/(?<label>(?:(?<rich>UGV\h+RICH|ইউজিভি\h+রিচ)|{$party})\h*:\h*){$value}/iu",
+            fn (array $match) => $match['label'].(filled($match['rich'] ?? null) ? $richRate : $expertRate),
             $description,
         );
+
+        if ($repair) {
+            return $description;
+        }
 
         $description = preg_replace('/:rich_percentage\b(?:\h*%)?/u', $richRate, $description);
 
