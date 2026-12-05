@@ -87,6 +87,14 @@ class InnovatorTest extends TestCase
         $this->get(route('innovator.ideas.index'))->assertOk();
     }
 
+    public function test_logout_from_english_portal_redirects_to_site_root(): void
+    {
+        $user = User::factory()->create(['role' => User::INNOVATOR]);
+
+        $this->actingAs($user)->post('/en/innovator/logout')->assertRedirect('/');
+        $this->assertGuest();
+    }
+
     public function test_dashboard_links_to_dedicated_ideas_list_and_detail_pages(): void
     {
         $user = User::factory()->create(['role' => User::INNOVATOR]);
