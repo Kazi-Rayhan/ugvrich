@@ -1,7 +1,8 @@
 @php
-    $categories = ['Student member', 'Faculty & researcher', 'Institutional'];
+    $categories = ['Student member', 'Faculty & researcher', 'External researcher', 'Institutional'];
     $selectedCategory = match (request()->query('category')) {
         'student' => 'Student member',
+        'external' => 'External researcher',
         'institutional' => 'Institutional',
         default => 'Faculty & researcher',
     };

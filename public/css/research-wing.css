@@ -266,7 +266,7 @@
 }
 .rw-library-pagination [aria-current], .rw-library-pagination a:hover { border-color: var(--rw-green); background: #f0f6f1; color: var(--rw-green); }
 .rw-library-pagination [aria-disabled] { border-color: #edf0f5; color: #8694a7; }
-.rw-library-footer .rw-footer-bottom { margin-top: calc(60 * var(--rw-footer-unit)); }
+.rw-footer-compact-policies .rw-footer-bottom { margin-top: calc(60 * var(--rw-footer-unit)); }
 
 @media (max-width: 960px) {
     .rw-library-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -333,54 +333,47 @@
 .rw-funding-arrow { display: inline-block; margin-left: calc(14 * var(--rw-library-unit)); color: var(--rw-green); font-size: calc(19 * var(--rw-library-unit)); }
 .rw-funding .rw-funding-process { gap: calc(30 * var(--rw-library-unit)); }
 
-:is(.rw-membership, .rw-partners, .rw-programs) .rw-library-sample { margin-top: calc(19.5 * var(--rw-library-unit)); }
+:is(.rw-partners, .rw-programs) .rw-library-sample { margin-top: calc(19.5 * var(--rw-library-unit)); }
 :is(.rw-membership, .rw-partners, .rw-programs) .rw-section-heading { margin-bottom: calc(45.5 * var(--rw-library-unit)); }
-.rw-membership-category { display: flex; flex-direction: column; }
-.rw-membership-featured { border-color: #a5c6ad; }
-.rw-membership-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
-.rw-membership .rw-membership-category h3 { font-size: calc(24 * var(--rw-library-unit)); line-height: 1.34; }
-.rw-membership-badge {
-    display: inline-block;
-    padding: calc(4 * var(--rw-library-unit)) calc(13 * var(--rw-library-unit));
-    border: 1px solid #b8d3bf;
-    border-radius: 999px;
-    background: #f0f6f1;
-    color: var(--rw-green);
-    font-size: calc(13.5 * var(--rw-library-unit));
+.rw-membership .rw-library-sample { margin-top: calc(25 * var(--rw-library-unit)); }
+.rw-membership .rw-button { font-size: calc(18 * var(--rw-library-unit)); }
+.rw-membership .rw-membership-category {
+    display: flex;
+    flex-direction: column;
+    padding: calc(35 * var(--rw-library-unit));
 }
-.rw-membership-category p.rw-membership-audience { margin-top: calc(6 * var(--rw-library-unit)); font-size: inherit; }
-.rw-membership-category p.rw-membership-fee {
-    margin-top: calc(28 * var(--rw-library-unit));
-    padding-bottom: calc(27 * var(--rw-library-unit));
-    border-bottom: 1px solid var(--rw-line);
-    color: var(--rw-ink);
-    font: 400 calc(28 * var(--rw-library-unit))/1.35 var(--rw-serif);
-}
-.rw-membership-category ul { display: grid; gap: calc(13 * var(--rw-library-unit)); margin-block: calc(24 * var(--rw-library-unit)) calc(26 * var(--rw-library-unit)); }
-.rw-membership-category li { display: flex; gap: calc(14 * var(--rw-library-unit)); font-size: calc(17 * var(--rw-library-unit)); }
-.rw-membership-category li span, .rw-membership-note a { color: var(--rw-green); }
-.rw-membership-category .rw-text-link { margin-top: auto; }
-.rw-membership-benefits .rw-card { box-shadow: none; }
-.rw-membership .rw-membership-benefits h3 { font-size: calc(22 * var(--rw-library-unit)); line-height: 1.4; }
-.rw-membership-note { max-width: calc(720 * var(--rw-library-unit)); margin-top: calc(41 * var(--rw-library-unit)); }
-.rw-membership-note a:hover { text-decoration: underline; }
-
-.rw-partner-collaboration {
+.rw-membership .rw-membership-category h3 { font-size: calc(25 * var(--rw-library-unit)); line-height: 1.34; }
+.rw-membership-category p.rw-membership-audience { margin-top: calc(8 * var(--rw-library-unit)); font-size: inherit; }
+.rw-membership-category ul {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: center;
-    gap: calc(40 * var(--rw-library-unit));
+    gap: calc(13 * var(--rw-library-unit));
+    margin-block: calc(24 * var(--rw-library-unit)) calc(32 * var(--rw-library-unit));
+    padding-top: calc(24 * var(--rw-library-unit));
+    border-top: 1px solid var(--rw-line);
 }
-.rw-partner-collaboration img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 722 / 460;
-    object-fit: cover;
+.rw-membership-category li { display: flex; align-items: start; gap: calc(14 * var(--rw-library-unit)); }
+.rw-membership-category li,
+.rw-membership-note,
+.rw-membership .rw-membership-responsibilities p { font-size: calc(17 * var(--rw-library-unit)); }
+.rw-membership-category .rw-primary { margin-top: auto; }
+.rw-membership .rw-membership-responsibilities p { margin: 0; }
+.rw-membership-responsibilities .rw-text-link { display: inline-block; margin-top: calc(20 * var(--rw-library-unit)); }
+.rw-membership-note {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: calc(16 * var(--rw-library-unit));
+    padding: calc(24 * var(--rw-library-unit)) calc(30 * var(--rw-library-unit));
     border: 1px solid var(--rw-line);
     border-radius: 15px;
 }
-.rw-partner-points { display: grid; gap: calc(25 * var(--rw-library-unit)); }
-.rw-partner-points article { padding-left: calc(25 * var(--rw-library-unit)); border-left: 2px solid #b8d3bf; }
+.rw-membership-external { margin-top: calc(30 * var(--rw-library-unit)); background: #f7f9fa; }
+.rw-membership-external strong { color: #171c25; font-weight: 500; }
+.rw-membership-note a { color: var(--rw-green); }
+.rw-membership-note a:hover { text-decoration: underline; }
+.rw-membership-terms { justify-content: space-between; margin-top: calc(40 * var(--rw-library-unit)); }
+.rw-membership-terms .rw-text-link { margin: 0; }
+
 .rw-partners .rw-partner-points h3 { font-size: calc(22 * var(--rw-library-unit)); line-height: 1.4; }
 .rw-partner-points p { margin-top: calc(8 * var(--rw-library-unit)); font-size: calc(18 * var(--rw-library-unit)); }
 .rw-partner-model > span { display: block; margin-bottom: calc(12.5 * var(--rw-library-unit)); font-size: calc(14 * var(--rw-library-unit)); }

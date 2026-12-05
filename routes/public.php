@@ -45,6 +45,7 @@ Route::get('/research/library/{record}', [PageController::class, 'researchPublic
 Route::get('/research/funding', [PageController::class, 'researchFunding'])->name('research.funding');
 Route::get('/research/funding/{call}', [PageController::class, 'researchCall'])->name('research.call');
 Route::view('/research/membership', 'pages.research.membership')->name('research.membership');
+Route::view('/research/membership/directory', 'pages.research.member-directory')->name('research.membership.directory');
 Route::view('/research/partners', 'pages.research.partners')->name('research.partners');
 Route::view('/research/programs', 'pages.research.programs')->name('research.programs');
 Route::get('/research/overview', [PageController::class, 'researchOverview'])->name('research.overview');

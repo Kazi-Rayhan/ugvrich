@@ -1,5 +1,5 @@
-@php($libraryFooter = request()->routeIs('research.library', 'en.research.library'))
-<footer @class(['rw-footer', 'rw-library-footer' => $libraryFooter]) lang="en">
+@php($compactPolicies = request()->routeIs('research.library', 'en.research.library', 'research.membership*', 'en.research.membership*'))
+<footer @class(['rw-footer', 'rw-footer-compact-policies' => $compactPolicies]) lang="en">
     <div class="rw-wrap">
         <div class="rw-footer-grid">
             <div>
@@ -20,7 +20,7 @@
             <nav aria-label="Research policies">
                 <h2>Policies</h2>
                 <ul class="rw-footer-policies">
-                    @if ($libraryFooter)
+                    @if ($compactPolicies)
                         <li><a href="{{ route('research.policy', 'research-ethics') }}">Research Ethics Policy</a></li>
                         <li><a href="{{ route('research.policy', 'research-integrity-and-misconduct') }}">Research Integrity Policy</a></li>
                         <li><a href="{{ route('research.library.authorship') }}">Authorship & AI Use Policy</a></li>
