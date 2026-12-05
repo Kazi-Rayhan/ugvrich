@@ -8,6 +8,7 @@ use App\Filament\Resources\ConsultancyApplications\Pages\ViewConsultancyChain;
 use App\Models\ConsultancyApplication as Application;
 use App\Services\ConsultancyReview;
 use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Textarea;
@@ -15,7 +16,9 @@ use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class ConsultancyApplicationResource extends Resource
 {
@@ -48,6 +51,8 @@ class ConsultancyApplicationResource extends Resource
                 })->formatStateUsing(fn (string $state) => Application::STATUSES[$state]),
             ])
             ->filters([SelectFilter::make('status')->options(Application::STATUSES)])
+            ->checkIfRecordIsSelectableUsing(fn (Application $record) => auth()->user()->can('review', $record)
+                || auth()->user()->can('delete', $record))
             ->recordActions([
                 Action::make('details')
                     ->label('View application')
@@ -58,8 +63,36 @@ class ConsultancyApplicationResource extends Resource
                 self::deleteAction(),
             ])
             ->toolbarActions([
+                self::bulkApprovalAction(),
                 DeleteBulkAction::make()->authorizeIndividualRecords(),
             ]);
+    }
+
+    private static function bulkApprovalAction(): BulkAction
+    {
+        return BulkAction::make('approveSelected')
+            ->label('Approve selected')
+            ->icon('heroicon-o-check')
+            ->color('success')
+            ->visible(fn () => auth()->user()->consultancyReviewStages()->whereIn('key', array_keys(Application::REVIEW_STAGES))->exists())
+            ->authorizeIndividualRecords('review')
+            ->requiresConfirmation()
+            ->modalDescription('Approve the selected applications at your current review stage.')
+            ->action(function (BulkAction $action, Collection $records): void {
+                $review = app(ConsultancyReview::class);
+                $reviewer = auth()->user();
+
+                foreach ($records as $record) {
+                    try {
+                        $review->decide($record, $reviewer, true, null);
+                    } catch (ValidationException) {
+                        $action->reportBulkProcessingFailure();
+                    }
+                }
+            })
+            ->successNotificationTitle('Selected applications approved')
+            ->failureNotificationTitle('Some selected applications could not be approved')
+            ->deselectRecordsAfterCompletion();
     }
 
     public static function canView(Model $record): bool

@@ -143,7 +143,7 @@ class ConsultancyApplicationTest extends TestCase
         $this->actingAs($director);
         Livewire::test(ListConsultancyApplications::class)
             ->assertTableActionVisible('approve', $application)
-            ->callTableAction('approve', $application)
+            ->callTableBulkAction('approveSelected', [$application])
             ->assertHasNoErrors();
         $application->refresh();
         $this->assertSame(Application::APPROVED, $application->status);
