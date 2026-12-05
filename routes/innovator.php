@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\IdeaSubmissionController;
 use App\Http\Controllers\Innovator\InnovatorController;
+use App\Http\Controllers\Innovator\InnovatorPolicyReviewController;
 use App\Http\Controllers\Innovator\InnovatorRegistrationController;
 use App\Http\Middleware\EnsureInnovator;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,8 @@ Route::prefix('innovator')->name('innovator.')->group(function () {
     Route::post('/logout', [InnovatorController::class, 'logout'])->middleware('auth')->name('logout');
 
     Route::middleware(EnsureInnovator::class)->group(function () {
+        Route::get('/policies', [InnovatorPolicyReviewController::class, 'show'])->name('policies.show');
+        Route::post('/policies', [InnovatorPolicyReviewController::class, 'acknowledge'])->name('policies.acknowledge');
         Route::get('/dashboard', [InnovatorController::class, 'dashboard'])->name('dashboard');
         Route::get('/notifications', [InnovatorController::class, 'notifications'])->name('notifications');
         Route::post('/notifications/read', [InnovatorController::class, 'markNotificationsRead'])->name('notifications.read');

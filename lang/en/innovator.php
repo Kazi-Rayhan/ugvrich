@@ -178,6 +178,13 @@ return [
         'expiry' => 'This link stays valid for 7 days.',
     ],
 
+    'policy_review' => [
+        'title' => 'Innovator Policies',
+        'lead' => 'Read the policies below before continuing to your dashboard.',
+        'acknowledge' => 'I have read and understood these policies.',
+        'continue' => 'Continue to dashboard',
+        'changed' => 'The policies changed. Read the updated policies before continuing.',
+    ],
     'membership' => [
         'register' => 'Register as an Innovator Member',
         'register_lead' => 'Join as a student or lecturer and choose how you will take part in an idea team.',

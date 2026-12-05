@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\IdeaSubmission;
+use App\Models\InnovatorRegistrationPolicy;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\SetInnovatorPassword;
@@ -27,17 +28,46 @@ class InnovatorTest extends TestCase
         Notification::fake();
     }
 
-    public function test_admin_member_list_requires_the_innovator_membership_permission(): void
+    public function test_admin_policy_list_requires_the_innovator_policy_permission(): void
     {
         $this->artisan('permissions:sync')->assertSuccessful();
         $role = Role::create(['name' => 'member_reader', 'display_name' => 'Member reader', 'group' => Role::DASHBOARD]);
         $role->syncPermissionNames([User::ACCESS_PANEL]);
         $staff = User::factory()->create(['role' => User::ADMIN, 'role_id' => $role->id]);
 
-        $this->actingAs($staff)->get('/admin/innovator-members')->assertForbidden();
+        $this->actingAs($staff)->get('/admin/innovator-policies')->assertForbidden();
 
-        $role->syncPermissionNames([User::ACCESS_PANEL, 'view_any_innovator_membership']);
-        $this->actingAs($staff->fresh())->get('/admin/innovator-members')->assertOk()->assertSee('Innovator Members');
+        $role->syncPermissionNames([User::ACCESS_PANEL, 'view_any_innovator_registration_policy']);
+        $this->actingAs($staff->fresh())->get('/admin/innovator-policies')
+            ->assertOk()
+            ->assertSee('Deputy Director')
+            ->assertSee('href="'.url('/admin/innovator-policies').'"', escape: false)
+            ->assertSee('Innovator Policies');
+    }
+
+    public function test_new_members_must_acknowledge_the_current_policies_before_access(): void
+    {
+        $policy = InnovatorRegistrationPolicy::create(['title' => 'Team policy', 'description' => 'Read before joining.']);
+
+        $this->post(route('innovator.register.store'), [
+            'name' => 'New Member', 'email' => 'new-member@example.test', 'phone' => '01700000000',
+            'password' => 'example-pass-2026', 'password_confirmation' => 'example-pass-2026',
+            'member_type' => 'student', 'affiliation' => 'ugv', 'team_role' => 'leader', 'student_id' => '20261205',
+        ])->assertRedirect(route('innovator.dashboard'));
+
+        $this->get(route('innovator.ideas.index'))->assertRedirect(route('innovator.policies.show'));
+        $page = $this->get(route('innovator.policies.show'))->assertOk()->assertSee('Read before joining.');
+        preg_match('/name="version" value="([a-f0-9]{64})"/', $page->getContent(), $matches);
+        $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1]])->assertSessionHasErrors('acknowledged');
+
+        $policy->update(['description' => 'Updated team policy.']);
+        $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1], 'acknowledged' => '1'])
+            ->assertSessionHasErrors('acknowledged');
+        $page = $this->get(route('innovator.policies.show'))->assertOk()->assertSee('Updated team policy.');
+        preg_match('/name="version" value="([a-f0-9]{64})"/', $page->getContent(), $matches);
+        $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1], 'acknowledged' => '1'])
+            ->assertRedirect(route('innovator.dashboard'));
+        $this->get(route('innovator.ideas.index'))->assertOk();
     }
 
     public function test_dashboard_links_to_dedicated_ideas_list_and_detail_pages(): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Innovator;
 
 use App\Http\Controllers\Controller;
+use App\Models\InnovatorRegistrationPolicy;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -51,6 +52,7 @@ class InnovatorRegistrationController extends Controller
                     'team_role' => $data['team_role'],
                     'student_id' => $data['student_id'] ?? null,
                     'designation' => $data['designation'] ?? null,
+                    'policy_review_required' => InnovatorRegistrationPolicy::query()->exists(),
                 ]);
 
                 return $user;
