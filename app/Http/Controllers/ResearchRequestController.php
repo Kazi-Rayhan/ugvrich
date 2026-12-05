@@ -73,13 +73,6 @@ class ResearchRequestController extends Controller
 
     /* --------------------------------------------------------- proposals */
 
-    public function proposalCreate()
-    {
-        return view('pages.research.proposal', [
-            'tree' => ResearchTaxonomy::tree(),
-        ]);
-    }
-
     public function proposalStore(Request $request)
     {
         $tree = collect(ResearchTaxonomy::tree());

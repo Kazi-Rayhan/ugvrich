@@ -45,7 +45,16 @@
                 </div>
                 <div>
                     <div class="rw-actions">
-                        <a class="rw-button rw-primary" href="{{ route('research.proposal') }}">Submit a proposal <span aria-hidden="true">→</span></a>
+                        <div class="rw-proposal-action">
+                            <a class="rw-button rw-primary"
+                               href="{{ route('researcher.proposals.create') }}"
+                               @guest aria-describedby="rw-proposal-sign-in" @endguest>
+                                Submit Your Proposal <span aria-hidden="true">→</span>
+                            </a>
+                            @guest
+                                <small id="rw-proposal-sign-in">Please log in or sign up</small>
+                            @endguest
+                        </div>
                         <a class="rw-button" href="{{ route('research.partners') }}">Partner with us</a>
                     </div>
                     <p class="rw-demo">Design review demo · every listing on this site is sample data</p>
@@ -56,13 +65,7 @@
 
         <section class="rw-section" id="areas" aria-labelledby="rw-registration-path-heading">
             <div class="rw-wrap">
-                <x-research-registration-paths :links="[
-                    'faculty' => route('research.membership'),
-                    'student' => route('research.membership'),
-                    'external' => route('research.membership'),
-                    'expert' => route('research.partners'),
-                    'partner' => route('research.partners'),
-                ]" />
+                <x-research-registration-paths />
             </div>
         </section>
 

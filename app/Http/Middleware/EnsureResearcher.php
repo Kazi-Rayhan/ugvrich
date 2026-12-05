@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\RoleRedirector;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,13 +18,22 @@ class EnsureResearcher
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+        $openingProposal = $request->routeIs('researcher.proposals.create', 'en.researcher.proposals.create');
 
         if (! $user) {
+            if ($openingProposal) {
+                return redirect()->guest(route('login'));
+            }
+
             return response()->view('researcher.auth.login');
         }
 
         if (! $user->isResearcher()) {
-            return redirect(\App\Support\RoleRedirector::pathFor($user));
+            if ($openingProposal) {
+                return redirect()->route('researcher.register.account');
+            }
+
+            return redirect(RoleRedirector::pathFor($user));
         }
 
         return $next($request);

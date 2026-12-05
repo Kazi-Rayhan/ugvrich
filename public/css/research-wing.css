@@ -60,6 +60,9 @@
 }
 .rw-lead { max-width: 580px; margin-top: 32px; font-size: clamp(17px, 1.09375vw, 21px); line-height: 1.6; }
 .rw-actions { flex-wrap: wrap; gap: 15px; }
+.rw-hero .rw-actions { align-items: flex-start; }
+.rw-proposal-action { display: grid; justify-items: start; gap: 4px; }
+.rw-proposal-action small { color: var(--rw-text); font-size: 13px; line-height: 1.4; }
 .rw-button {
     display: inline-flex;
     align-items: center;
@@ -685,6 +688,9 @@
 .rw-landing .rw-lead { max-width: calc(560 * var(--rw-home-unit)); }
 .rw-path { display: flex; flex-direction: column; }
 .rw-path > p { flex: 1; }
+.rw-path:hover, .rw-path:focus-visible { border-color: var(--rw-green); }
+.rw-path:focus-visible { outline: 2px solid var(--rw-green); outline-offset: 3px; }
+.rw-path:hover .rw-text-link { text-decoration: underline; }
 .rw-path-heading h1 {
     margin-top: calc(17 * var(--rw-home-unit));
     font-size: clamp(32px, 2.083333vw, 40px);

@@ -61,8 +61,10 @@ Route::get('/research/policies/{policy}', [PageController::class, 'researchPolic
 Route::view('/research/support', 'pages.research.support-office')->name('research.support');
 Route::get('/research/support/request', [ResearchRequestController::class, 'supportCreate'])->name('research.support.request');
 Route::post('/research/support', [ResearchRequestController::class, 'supportStore'])->name('research.support.store');
-Route::get('/research/proposal', [ResearchRequestController::class, 'proposalCreate'])->name('research.proposal');
-Route::post('/research/proposal', [ResearchRequestController::class, 'proposalStore'])->name('research.proposal.store');
+Route::middleware('auth')->group(function () {
+    Route::get('/research/proposal', fn () => redirect()->route('researcher.proposals.create'))->name('research.proposal');
+    Route::post('/research/proposal', [ResearchRequestController::class, 'proposalStore'])->name('research.proposal.store');
+});
 Route::get('/research/thank-you', [ResearchRequestController::class, 'thanks'])->name('research.thanks');
 Route::get('/contact', [PageController::class, 'contact'])->name('contact');
 Route::get('/request-consultancy', [PageController::class, 'requestConsultancy'])->name('consultancy.create');

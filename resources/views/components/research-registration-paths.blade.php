@@ -1,4 +1,4 @@
-@props(['links', 'heading' => 'h2'])
+@props(['heading' => 'h2'])
 
 @php
     $paths = [
@@ -20,10 +20,12 @@
 </div>
 <div class="rw-discipline-grid">
     @foreach ($paths as $path => [$title, $description])
-        <article class="rw-card rw-path">
+        <a class="rw-card rw-path"
+           href="{{ $path === 'expert' ? route('consultancy.registration.register') : route('researcher.register.account', ['category' => $path]) }}"
+           aria-label="Get started as {{ $title }}">
             <h3>{{ $title }}</h3>
             <p>{{ $description }}</p>
-            <a class="rw-text-link" href="{{ $links[$path] }}" aria-label="Get started as {{ $title }}">Get started <span aria-hidden="true">→</span></a>
-        </article>
+            <span class="rw-text-link">Get started <span aria-hidden="true">→</span></span>
+        </a>
     @endforeach
 </div>

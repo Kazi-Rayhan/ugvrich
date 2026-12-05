@@ -125,8 +125,14 @@ class AuthController extends Controller
 
     public function showLogin(Request $request)
     {
-        if ($request->query('from') === 'submit-idea') {
-            $request->session()->put('url.intended', route('ideas.create'));
+        $destination = match ($request->query('from')) {
+            'submit-idea' => 'ideas.create',
+            'research-proposal' => 'researcher.proposals.create',
+            default => null,
+        };
+
+        if ($destination) {
+            $request->session()->put('url.intended', route($destination));
         }
 
         return view('researcher.auth.login');

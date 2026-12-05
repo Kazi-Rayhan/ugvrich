@@ -10,7 +10,9 @@
             <div class="rw-utility-links">
                 <a href="{{ route('research.policies') }}" @if ($activeRoute === 'research.policies') aria-current="page" @endif>Policies & Governance</a>
                 <a href="{{ route(auth()->check() ? 'researcher.dashboard' : 'login') }}">{{ auth()->check() ? 'Researcher portal' : 'Sign in' }}</a>
-                <a class="rw-button rw-primary" href="{{ route($joinRoute) }}">Join RICH</a>
+                @if ($activeRoute !== 'research')
+                    <a class="rw-button rw-primary" href="{{ route($joinRoute) }}">Join RICH</a>
+                @endif
             </div>
         </div>
     </div>

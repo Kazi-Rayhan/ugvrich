@@ -29,6 +29,14 @@ class CommonLoginTest extends TestCase
 
     public function test_researcher_registration_validates_and_records_affiliation(): void
     {
+        $paths = $this->get('/en/research')->assertOk()->assertSeeText('Start where you are');
+        foreach (['faculty', 'student', 'external', 'partner'] as $category) {
+            $registration = route('en.researcher.register.account', ['category' => $category]);
+            $paths->assertSee('href="'.$registration.'"', escape: false);
+            $this->get($registration)->assertOk()->assertSee('value="'.$category.'" selected', escape: false);
+        }
+        $paths->assertSee('href="'.route('en.consultancy.registration.register').'"', escape: false);
+
         $this->get('/en/researcher/register/account')->assertOk()
             ->assertSee('name="affiliation"', escape: false)
             ->assertSeeTextInOrder(['Personal information', 'Education', 'Occupation', 'Work experience']);

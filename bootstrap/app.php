@@ -27,10 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // over https, which the browser then blocks as mixed content.
         $middleware->trustProxies(at: '*');
 
-        // The framework sends unauthenticated visitors to a route called
-        // `login`, which this application does not have: the Researcher Portal
-        // has its own, and Filament keeps a separate one for staff.
-        $middleware->redirectGuestsTo(fn () => route('researcher.login'));
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->routeIs(
+            'research.proposal', 'research.proposal.store', 'en.research.proposal', 'en.research.proposal.store',
+        ) ? app('url')->inLocale($request->routeIs('en.*') ? 'en' : 'bn', 'login', ['from' => 'research-proposal'])
+            : route('researcher.login'));
     })
     ->booted(function (): void {
         // https on every generated link, asset and form action.

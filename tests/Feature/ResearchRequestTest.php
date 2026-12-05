@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ResearchProposal;
 use App\Models\ResearchSupport;
+use App\Models\User;
 use App\Support\ResearchTaxonomy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -104,7 +105,8 @@ class ResearchRequestTest extends TestCase
 
     public function test_the_proposal_form_offers_the_frameworks_own_departments(): void
     {
-        $page = $this->get(route('en.research.proposal'))->assertOk();
+        $page = $this->actingAs(User::factory()->create(['role' => User::RESEARCHER]))
+            ->get(route('en.researcher.proposals.create'))->assertOk();
 
         foreach (ResearchTaxonomy::departments() as $department) {
             $page->assertSee($department, escape: false);
@@ -126,6 +128,8 @@ class ResearchRequestTest extends TestCase
     public function test_a_proposal_is_recorded(): void
     {
         [$department, $field, $area] = $this->somewhereInTheFramework();
+
+        $this->actingAs(User::factory()->create(['role' => User::RESEARCHER]));
 
         $this->post(route('research.proposal.store'), [
             'name' => 'Rafiul Karim',
@@ -188,6 +192,8 @@ class ResearchRequestTest extends TestCase
     {
         [$department, $field] = $this->somewhereInTheFramework();
 
+        $this->actingAs(User::factory()->create(['role' => User::RESEARCHER]));
+
         $this->post(route('research.proposal.store'), [
             'name' => 'Nusrat Jahan',
             'email' => 'nusrat@example.edu',
@@ -210,6 +216,8 @@ class ResearchRequestTest extends TestCase
     public function test_non_collaborative_public_proposals_do_not_save_team_details(): void
     {
         [$department, $field] = $this->somewhereInTheFramework();
+
+        $this->actingAs(User::factory()->create(['role' => User::RESEARCHER]));
 
         $this->post(route('research.proposal.store'), [
             'name' => 'Rafiul Karim',
@@ -251,6 +259,8 @@ class ResearchRequestTest extends TestCase
 
         $this->assertGreaterThan(1, count($tree), 'need two departments for this test');
 
+        $this->actingAs(User::factory()->create(['role' => User::RESEARCHER]));
+
         $this->post(route('research.proposal.store'), [
             'name' => 'Rafiul Karim',
             'email' => 'rafiul@example.edu',
@@ -267,6 +277,8 @@ class ResearchRequestTest extends TestCase
 
     public function test_a_proposal_must_say_where_it_sits(): void
     {
+        $this->actingAs(User::factory()->create(['role' => User::RESEARCHER]));
+
         $this->post(route('research.proposal.store'), [
             'name' => 'Rafiul Karim',
             'email' => 'rafiul@example.edu',
@@ -282,11 +294,26 @@ class ResearchRequestTest extends TestCase
         $this->get(route('research.thanks'))->assertRedirect(route('research'));
     }
 
-    public function test_the_research_page_links_to_both_forms(): void
+    public function test_the_research_page_routes_guests_through_login_before_the_proposal_form(): void
     {
         $page = $this->get(route('en.research'))->assertOk();
 
         $page->assertSee(route('en.research.support'), escape: false);
-        $page->assertSee(route('en.research.proposal'), escape: false);
+        $page->assertSee(route('en.researcher.proposals.create'), escape: false)
+            ->assertSeeTextInOrder(['Submit Your Proposal', 'Please log in or sign up'])
+            ->assertDontSee('>Join RICH</a>', escape: false);
+
+        $user = User::factory()->create(['role' => User::RESEARCHER]);
+        $this->get('/en/research/proposal')->assertRedirect('/en/login?from=research-proposal');
+        $this->get('/en/researcher/proposals/new')->assertRedirect('/en/login');
+        $this->get('/en/login')->assertOk();
+        $this->post('/en/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/en/researcher/proposals/new');
+        $this->get('/en/research/proposal')->assertRedirect('/en/researcher/proposals/new');
+        $this->get('/en/researcher/proposals/new')->assertOk()
+            ->assertSee('action="'.route('en.researcher.proposals.store').'"', escape: false);
+        $this->get('/en/research')->assertOk()
+            ->assertSee(route('en.researcher.proposals.create'), escape: false)
+            ->assertDontSee('id="rw-proposal-sign-in"', escape: false);
     }
 }
