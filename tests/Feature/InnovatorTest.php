@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\InnovatorRegistrationPolicies\Pages\ListInnovatorRegistrationPolicies;
 use App\Models\IdeaSubmission;
 use App\Models\InnovatorRegistrationPolicy;
 use App\Models\Role;
@@ -12,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /** Submitting an idea makes an innovator account, and the dashboard follows it. */
@@ -43,11 +45,25 @@ class InnovatorTest extends TestCase
             ->assertSee('Deputy Director')
             ->assertSee('href="'.url('/admin/innovator-policies').'"', escape: false)
             ->assertSee('Innovator Policies');
+
+        $role->syncPermissionNames([User::ACCESS_PANEL, 'view_any_innovator_registration_policy', 'create_innovator_registration_policy']);
+        $this->actingAs($staff->fresh());
+        Livewire::test(ListInnovatorRegistrationPolicies::class)
+            ->callAction('create', ['policies' => [
+                ['title' => 'Team conduct', 'description' => 'Work respectfully.', 'title_bn' => 'দলের আচরণ', 'description_bn' => 'সম্মান বজায় রাখুন।'],
+                ['title' => 'Lab safety', 'description' => 'Follow lab instructions.'],
+            ]])
+            ->assertHasNoErrors();
+        $this->assertDatabaseHas('innovator_registration_policies', ['title' => 'Team conduct', 'title_bn' => 'দলের আচরণ']);
+        $this->assertDatabaseHas('innovator_registration_policies', ['title' => 'Lab safety']);
     }
 
     public function test_new_members_must_acknowledge_the_current_policies_before_access(): void
     {
-        $policy = InnovatorRegistrationPolicy::create(['title' => 'Team policy', 'description' => 'Read before joining.']);
+        $policy = InnovatorRegistrationPolicy::create([
+            'title' => 'Team policy', 'description' => 'Read before joining.',
+            'title_bn' => 'দলের নীতিমালা', 'description_bn' => 'যোগ দেওয়ার আগে পড়ুন।',
+        ]);
 
         $this->post(route('innovator.register.store'), [
             'name' => 'New Member', 'email' => 'new-member@example.test', 'phone' => '01700000000',
@@ -56,14 +72,15 @@ class InnovatorTest extends TestCase
         ])->assertRedirect(route('innovator.dashboard'));
 
         $this->get(route('innovator.ideas.index'))->assertRedirect(route('innovator.policies.show'));
-        $page = $this->get(route('innovator.policies.show'))->assertOk()->assertSee('Read before joining.');
+        $this->get('/innovator/policies')->assertOk()->assertSee('যোগ দেওয়ার আগে পড়ুন।');
+        $page = $this->get('/en/innovator/policies')->assertOk()->assertSee('Read before joining.');
         preg_match('/name="version" value="([a-f0-9]{64})"/', $page->getContent(), $matches);
         $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1]])->assertSessionHasErrors('acknowledged');
 
         $policy->update(['description' => 'Updated team policy.']);
         $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1], 'acknowledged' => '1'])
             ->assertSessionHasErrors('acknowledged');
-        $page = $this->get(route('innovator.policies.show'))->assertOk()->assertSee('Updated team policy.');
+        $page = $this->get('/en/innovator/policies')->assertOk()->assertSee('Updated team policy.');
         preg_match('/name="version" value="([a-f0-9]{64})"/', $page->getContent(), $matches);
         $this->post(route('innovator.policies.acknowledge'), ['version' => $matches[1], 'acknowledged' => '1'])
             ->assertRedirect(route('innovator.dashboard'));

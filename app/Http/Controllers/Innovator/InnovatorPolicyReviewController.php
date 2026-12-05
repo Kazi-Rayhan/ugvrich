@@ -32,7 +32,7 @@ class InnovatorPolicyReviewController
 
     private function policies(): Collection
     {
-        return InnovatorRegistrationPolicy::query()->orderBy('id')->get(['id', 'title', 'description']);
+        return InnovatorRegistrationPolicy::query()->orderBy('id')->get(['id', 'title', 'description', 'title_bn', 'description_bn']);
     }
 
     private function version(Collection $policies): string

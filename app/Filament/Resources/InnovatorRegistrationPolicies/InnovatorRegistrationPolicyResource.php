@@ -23,10 +23,17 @@ class InnovatorRegistrationPolicyResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return $schema->components([
-            TextInput::make('title')->required()->maxLength(200)->columnSpanFull(),
-            Textarea::make('description')->required()->maxLength(10000)->rows(8)->columnSpanFull(),
-        ]);
+        return $schema->components(self::policyFields());
+    }
+
+    public static function policyFields(): array
+    {
+        return [
+            TextInput::make('title')->label('Title (English)')->required()->maxLength(200),
+            TextInput::make('title_bn')->label('Title (Bangla)')->maxLength(200),
+            Textarea::make('description')->label('Description (English)')->required()->maxLength(10000)->rows(6),
+            Textarea::make('description_bn')->label('Description (Bangla)')->maxLength(10000)->rows(6),
+        ];
     }
 
     public static function table(Table $table): Table

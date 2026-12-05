@@ -4,8 +4,8 @@
         <p class="mt-2">{{ __('innovator.policy_review.lead') }}</p>
         @forelse ($policies as $policy)
             <article class="my-5 rounded-xl border border-ink-200 p-4">
-                <h2 class="font-semibold">{{ $policy->title }}</h2>
-                <p class="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{{ $policy->description }}</p>
+                <h2 class="font-semibold">{{ app()->isLocale('bn') ? ($policy->title_bn ?: $policy->title) : $policy->title }}</h2>
+                <p class="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{{ app()->isLocale('bn') ? ($policy->description_bn ?: $policy->description) : $policy->description }}</p>
             </article>
         @empty
             <a class="btn-primary mt-5" href="{{ route('innovator.dashboard') }}">{{ __('innovator.policy_review.continue') }}</a>
