@@ -1,4 +1,5 @@
-<footer class="rw-footer" lang="en">
+@php($libraryFooter = request()->routeIs('research.library', 'en.research.library'))
+<footer @class(['rw-footer', 'rw-library-footer' => $libraryFooter]) lang="en">
     <div class="rw-wrap">
         <div class="rw-footer-grid">
             <div>
@@ -19,9 +20,19 @@
             <nav aria-label="Research policies">
                 <h2>Policies</h2>
                 <ul class="rw-footer-policies">
-                    @foreach (config('research-wing.policies') as $slug => [$title])
-                        <li><a href="{{ route('research.policy', $slug) }}">{{ $title }}</a></li>
-                    @endforeach
+                    @if ($libraryFooter)
+                        <li><a href="{{ route('research.policy', 'research-ethics') }}">Research Ethics Policy</a></li>
+                        <li><a href="{{ route('research.policy', 'research-integrity-and-misconduct') }}">Research Integrity Policy</a></li>
+                        <li><a href="{{ route('research.library.authorship') }}">Authorship & AI Use Policy</a></li>
+                        <li><a href="{{ route('research.policy', 'intellectual-property') }}">Intellectual Property Policy</a></li>
+                        <li><a href="{{ route('research.policy', 'research-data-management') }}">Research Data Management Policy</a></li>
+                        <li><a href="{{ route('research.policy', 'publication-and-authorship') }}">Publication & Authorship Policy</a></li>
+                        <li><a href="{{ route('research.policies') }}">All policies</a></li>
+                    @else
+                        @foreach (config('research-wing.policies') as $slug => [$title])
+                            <li><a href="{{ route('research.policy', $slug) }}">{{ $title }}</a></li>
+                        @endforeach
+                    @endif
                 </ul>
             </nav>
             <div>

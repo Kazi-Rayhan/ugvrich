@@ -14,6 +14,7 @@ use App\Models\StudentTeam;
 use App\Support\MeetingSlots;
 use App\Support\ResearchFramework;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
 
 class PageController extends Controller
@@ -43,18 +44,51 @@ class PageController extends Controller
 
     public function researchLibrary(Request $request)
     {
-        $records = collect(config('research-wing.publications'));
-        $disciplines = $records->pluck(0)->unique()->mapWithKeys(fn ($name) => [Str::slug($name) => $name]);
+        $metadata = config('research-wing.library_metadata');
+        $sdgs = config('research-wing.library_sdgs');
+        $records = collect(config('research-wing.publications'))->map(function (array $record, string $slug) use ($metadata) {
+            [$department, $year, $status, $title, $authors, $abstract] = $record;
+            [$type, $field, $goals] = $metadata[$slug] ?? ['Research', $department, []];
+
+            return compact('department', 'year', 'status', 'title', 'authors', 'abstract', 'type', 'field', 'goals');
+        });
+        $options = [];
+        foreach (['type', 'department', 'field', 'year', 'status'] as $facet) {
+            $options[$facet] = $records->pluck($facet)->unique()->mapWithKeys(fn ($label) => [Str::slug((string) $label) => $label])->all();
+        }
+        foreach ($sdgs as $number => $label) {
+            $options['sdg'][$number] = "SDG $number $label";
+        }
+
         $params = $request->query();
         $search = is_string($params['q'] ?? null) ? trim($params['q']) : '';
-        $discipline = is_string($params['discipline'] ?? null) ? $params['discipline'] : '';
-        $discipline = $disciplines->has($discipline) ? $discipline : '';
-        $records = $records->filter(fn ($record) =>
-            ($discipline === '' || $record[0] === $disciplines[$discipline])
-            && ($search === '' || Str::contains($record[3].' '.$record[4], $search, ignoreCase: true))
-        );
+        $filters = [];
+        foreach ($options as $facet => $choices) {
+            $value = $params[$facet] ?? ($facet === 'department' ? ($params['discipline'] ?? '') : '');
+            $filters[$facet] = is_string($value) && array_key_exists($value, $choices) ? $value : '';
+        }
+        $active = array_filter($filters, fn ($value) => $value !== '');
+        $matching = $records->filter(function (array $record) use ($active, $search) {
+            foreach ($active as $facet => $value) {
+                $matches = $facet === 'sdg'
+                    ? in_array((int) $value, $record['goals'], true)
+                    : Str::slug((string) $record[$facet]) === $value;
+                if (! $matches) {
+                    return false;
+                }
+            }
 
-        return view('pages.research.library', compact('records', 'disciplines', 'search', 'discipline'));
+            return $search === '' || Str::contains(implode(' ', [$record['title'], $record['authors'], $record['abstract']]), $search, ignoreCase: true);
+        });
+        $pageSize = 6;
+        $page = min(LengthAwarePaginator::resolveCurrentPage(), max(1, (int) ceil($matching->count() / $pageSize)));
+        $records = new LengthAwarePaginator($matching->forPage($page, $pageSize), $matching->count(), $pageSize, $page, [
+            'path' => route('research.library'),
+            'query' => $active + ($search === '' ? [] : ['q' => $search]),
+            'fragment' => 'records',
+        ]);
+
+        return view('pages.research.library', compact('records', 'options', 'search', 'filters', 'sdgs'));
     }
 
     public function researchPublication(string $record)

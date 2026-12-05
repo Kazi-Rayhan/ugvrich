@@ -36,19 +36,16 @@ class ConsultancyApplicationResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->recordUrl(fn (Application $record) => self::getUrl('view', ['record' => $record]))
             ->columns([
-                TextColumn::make('id')->label('Reference')->sortable(),
-                TextColumn::make('name')->searchable(),
-                TextColumn::make('email')->searchable(),
+                TextColumn::make('name')
+                    ->description(fn (Application $record) => $record->email)
+                    ->searchable(['name', 'email']),
                 TextColumn::make('category.name'),
-                TextColumn::make('expertiseServices.name')->label('Areas of expertise')->placeholder('—'),
                 TextColumn::make('status')->badge()->color(fn (string $state) => match ($state) {
                     Application::APPROVED => 'success',
                     Application::DECLINED => 'danger',
                     Application::DIRECTOR => 'info',
                     default => 'warning',
                 })->formatStateUsing(fn (string $state) => Application::STATUSES[$state]),
-                TextColumn::make('signed_at')->dateTime(),
-                TextColumn::make('created_at')->label('Submitted')->dateTime()->sortable(),
             ])
             ->filters([SelectFilter::make('status')->options(Application::STATUSES)])
             ->recordActions([
