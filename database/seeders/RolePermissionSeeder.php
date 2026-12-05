@@ -19,6 +19,7 @@ use App\Models\Facility;
 use App\Models\Faq;
 use App\Models\FundingOpportunity;
 use App\Models\IdeaSubmission;
+use App\Models\InnovatorMembership;
 use App\Models\Innovation;
 use App\Models\InnovationArea;
 use App\Models\Order;
@@ -99,6 +100,7 @@ class RolePermissionSeeder extends Seeder
         Facility::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Faq::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         IdeaSubmission::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+        InnovatorMembership::class => ['viewAny'],
         Innovation::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         InnovationArea::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Partner::class => ['viewAny', 'view', 'create', 'update', 'delete'],
@@ -145,6 +147,7 @@ class RolePermissionSeeder extends Seeder
         Facility::class => 'Website content',
         Faq::class => 'Website content',
         IdeaSubmission::class => 'Innovation',
+        InnovatorMembership::class => 'Innovation',
         Innovation::class => 'Innovation',
         InnovationArea::class => 'Innovation',
         Partner::class => 'Partners',
@@ -165,6 +168,7 @@ class RolePermissionSeeder extends Seeder
     /** Models whose public name differs from the class name. */
     protected array $labels = [
         StudentMembership::class => 'apprenticeship application',
+        InnovatorMembership::class => 'innovator member',
     ];
 
     public function run(): void

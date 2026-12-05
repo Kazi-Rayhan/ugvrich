@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\IdeaSubmission;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\SetInnovatorPassword;
 use Database\Seeders\RichContentSeeder;
@@ -24,6 +25,19 @@ class InnovatorTest extends TestCase
         $this->seed(RichContentSeeder::class);
         Storage::fake('public');
         Notification::fake();
+    }
+
+    public function test_admin_member_list_requires_the_innovator_membership_permission(): void
+    {
+        $this->artisan('permissions:sync')->assertSuccessful();
+        $role = Role::create(['name' => 'member_reader', 'display_name' => 'Member reader', 'group' => Role::DASHBOARD]);
+        $role->syncPermissionNames([User::ACCESS_PANEL]);
+        $staff = User::factory()->create(['role' => User::ADMIN, 'role_id' => $role->id]);
+
+        $this->actingAs($staff)->get('/admin/innovator-members')->assertForbidden();
+
+        $role->syncPermissionNames([User::ACCESS_PANEL, 'view_any_innovator_membership']);
+        $this->actingAs($staff->fresh())->get('/admin/innovator-members')->assertOk()->assertSee('Innovator Members');
     }
 
     public function test_dashboard_links_to_dedicated_ideas_list_and_detail_pages(): void

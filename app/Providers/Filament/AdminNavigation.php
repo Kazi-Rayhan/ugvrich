@@ -23,6 +23,7 @@ use App\Filament\Resources\FinanceAccounts\FinanceAccountResource;
 use App\Filament\Resources\FinanceTransactions\FinanceTransactionResource;
 use App\Filament\Resources\FundingOpportunities\FundingOpportunityResource;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
+use App\Filament\Resources\InnovatorMemberships\InnovatorMembershipResource;
 use App\Filament\Resources\InnovationAreas\InnovationAreaResource;
 use App\Filament\Resources\Innovations\InnovationResource;
 use App\Filament\Resources\Orders\OrderResource;
@@ -108,6 +109,7 @@ class AdminNavigation
                 ->items([
                     $this->resource('Idea Submissions', null, IdeaSubmissionResource::class)
                         ->badge(fn () => ($n = IdeaSubmission::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
+                    $this->resource('Innovator Members', null, InnovatorMembershipResource::class),
                     NavigationItem::make('Idea Board')
                         ->url(fn () => IdeaBoard::getUrl())
                         ->visible(fn () => IdeaBoard::canAccess())
