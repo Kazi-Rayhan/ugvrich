@@ -6,6 +6,7 @@ use App\Models\ConsultancyApplication as Application;
 use App\Models\ConsultancyEngagementPolicy;
 use App\Models\User;
 use App\Notifications\ConsultancyUpdate;
+use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
@@ -40,16 +41,12 @@ class ConsultancyEngagement
 
             $policy = ConsultancyEngagementPolicy::where('contract_type', $contract)->sole();
             $terms = $policy->only(['version', ...ConsultancyEngagementPolicy::CONTENT_FIELDS]);
-            $rate = number_format((float) $percentage, 2, '.', '').'%';
+            $secondPartyShare = Money::toMinor($percentage);
             foreach ($terms['sections'] ?? [] as $index => $section) {
                 foreach (['description', 'description_bn'] as $field) {
                     $description = $section[$field] ?? null;
                     if (filled($description)) {
-                        $description = preg_replace(
-                            '/:percentage\b(?:\h*%)?|(?:_{2,}|\.{3,}|…|\[\h*\])\h*%/u',
-                            $rate,
-                            $description,
-                        );
+                        $description = self::fillSharingRates($description, $secondPartyShare);
                         $terms['sections'][$index][$field] = Application::fillEngagementTerm($description, $section, $termYears);
                     }
                 }
@@ -71,5 +68,23 @@ class ConsultancyEngagement
                 __('consultancy_engagement.notification_link', locale: 'en').' / '.__('consultancy_engagement.notification_link', locale: 'bn'),
             ));
         });
+    }
+
+    private static function fillSharingRates(string $description, int $secondPartyShare): string
+    {
+        $richRate = Money::fromMinor(10_000 - $secondPartyShare).'%';
+        $expertRate = Money::fromMinor($secondPartyShare).'%';
+        $placeholder = '(?:_{2,}|\.{3,}|…|\[\h*\])\h*%';
+
+        // Older policies use identical blanks for both parties. Resolve the RICH line first.
+        $description = preg_replace_callback(
+            "/((?:UGV\h+RICH|ইউজিভি\h+রিচ)\h*:\h*)(?::percentage\b(?:\h*%)?|{$placeholder})/iu",
+            fn (array $match) => $match[1].$richRate,
+            $description,
+        );
+
+        $description = preg_replace('/:rich_percentage\b(?:\h*%)?/u', $richRate, $description);
+
+        return preg_replace("/:(?:second_party_percentage|percentage)\b(?:\h*%)?|{$placeholder}/u", $expertRate, $description);
     }
 }

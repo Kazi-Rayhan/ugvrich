@@ -61,7 +61,8 @@ class ConsultancyEngagementResource extends Resource
                     ->schema([
                         Select::make('contract')->label(__('consultancy_engagement.engagement_type'))
                             ->options(['long_term' => Application::contractLabel('long_term')])->default('long_term')->required(),
-                        TextInput::make('percentage')->label(__('consultancy_engagement.percentage'))->required()->numeric()
+                        TextInput::make('percentage')->label(__('consultancy_engagement.second_party_percentage'))->required()->numeric()
+                            ->helperText(__('consultancy_engagement.rich_percentage_hint'))
                             ->minValue(0)->maxValue(100)->step(0.01)->suffix('%')->rule('decimal:0,2'),
                         TextInput::make('term_years')->label(__('consultancy_engagement.term_years'))->required()->integer()
                             ->minValue(1)->maxValue(ConsultancyEngagement::MAX_TERM_YEARS),

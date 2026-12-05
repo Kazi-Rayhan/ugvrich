@@ -178,7 +178,7 @@ class ConsultancyApplicationTest extends TestCase
             ->callTableAction('editPolicy', $policy, [
                 'sections' => [
                     ['title' => 'Scope of work', 'title_bn' => 'কাজের পরিধি', 'description' => 'Complete the agreed deliverables.', 'description_bn' => 'সম্মত কাজগুলো সম্পন্ন করুন।'],
-                    ['title' => '6. Revenue Sharing and Payment policies', 'title_bn' => 'প্রতিবেদন', 'description' => 'Provide a written project summary. The expert receives ___ %.', 'description_bn' => 'প্রকল্পের লিখিত সারসংক্ষেপ দিন।'],
+                    ['title' => '6. Revenue Sharing and Payment policies', 'title_bn' => 'প্রতিবেদন', 'description' => "Provide a written project summary. The expert receives ___ %.\n- UGV RICH: ________ %\n- Second Party (Expert/Organization): ________ %", 'description_bn' => "প্রকল্পের লিখিত সারসংক্ষেপ দিন।\n- ইউজিভি রিচ: ___ %\n- দ্বিতীয় পক্ষ: :second_party_percentage %"],
                     ['title' => '12. Term, Renewal, and Termination', 'title_bn' => '১২. মেয়াদ, নবায়ন ও সমাপ্তি', 'description' => 'This MoU shall remain in force for ____________________ (__________) from its effective date.', 'description_bn' => 'এই সমঝোতা স্মারক কার্যকর হওয়ার তারিখ থেকে (__________) বছর মেয়াদ পর্যন্ত বলবৎ থাকবে।'],
                 ],
             ])->assertHasNoErrors();
@@ -197,6 +197,10 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertSame($director->id, $application->refresh()->engagement_assigned_by);
         $this->assertSame('12.50', $application->engagement_percentage);
         $this->assertStringContainsString('receives 12.50%.', $application->engagement_policy['sections'][1]['description']);
+        $this->assertStringContainsString('UGV RICH: 87.50%', $application->engagement_policy['sections'][1]['description']);
+        $this->assertStringContainsString('Second Party (Expert/Organization): 12.50%', $application->engagement_policy['sections'][1]['description']);
+        $this->assertStringContainsString('ইউজিভি রিচ: 87.50%', $application->engagement_policy['sections'][1]['description_bn']);
+        $this->assertStringContainsString('দ্বিতীয় পক্ষ: 12.50%', $application->engagement_policy['sections'][1]['description_bn']);
         $this->assertSame(2, $application->engagement_term_years);
         $this->assertStringContainsString('for 2 years from its effective date.', $application->engagement_policy['sections'][2]['description']);
         $this->assertStringContainsString('2 বছর', $application->engagement_policy['sections'][2]['description_bn']);

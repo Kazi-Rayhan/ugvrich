@@ -61,6 +61,8 @@ return [
     'pending' => 'Engagement pending',
     'details' => 'Contract details',
     'percentage' => 'Engagement percentage',
+    'second_party_percentage' => 'Second Party percentage',
+    'rich_percentage_hint' => 'UGV RICH receives the remaining percentage.',
     'term_years' => 'Term (years)',
     'waiting' => 'Waiting for engagement assignment',
     'waiting_hint' => 'Your application is approved. We will email you when your engagement is ready.',
