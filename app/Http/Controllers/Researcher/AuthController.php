@@ -58,11 +58,7 @@ class AuthController extends Controller
         $memberType = $request->input('member_type');
         $accountRules = $account ? [] : [
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email:rfc', 'max:180', function ($attribute, $value, $fail) {
-                if (User::whereRaw('LOWER(email) = ?', [$value])->exists()) {
-                    $fail(__('portals.sign_in_to_join'));
-                }
-            }],
+            'email' => ['required', 'email:rfc', 'max:180'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ];
         $data = $request->validate($accountRules + [
@@ -78,6 +74,14 @@ class AuthController extends Controller
             'profile_website' => ['nullable', 'url:http,https', 'max:255'],
             'website' => ['nullable', 'size:0'],   // honeypot
         ] + RegistrationHistory::rules());
+
+        if (! $account && User::whereRaw('LOWER(email) = ?', [$data['email']])->exists()) {
+            $request->session()->put('url.intended', route('researcher.register.account'));
+
+            return redirect()->route('login')
+                ->with('status', __('portals.sign_in_to_join'))
+                ->withInput(['email' => $data['email']]);
+        }
 
         $user = DB::transaction(function () use ($account, $data) {
             $user = $account ? User::lockForUpdate()->findOrFail($account->id) : User::create([

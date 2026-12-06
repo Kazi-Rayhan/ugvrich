@@ -18,6 +18,35 @@ class MultiplePortalAccessTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_researcher_registration_with_an_existing_email_resumes_after_sign_in(): void
+    {
+        $account = User::factory()->create(['role' => User::INNOVATOR, 'email' => 'existing@example.org']);
+
+        $this->post('/en/researcher/register', [
+            'name' => 'Existing Member',
+            'email' => 'EXISTING@example.org',
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+            'affiliation' => 'external',
+        ])->assertRedirect('/en/login')
+            ->assertSessionHasInput('email', $account->email)
+            ->assertSessionMissing('_old_input.password');
+
+        $this->assertGuest();
+        $this->assertFalse($account->fresh()->isResearcher());
+
+        $this->post('/en/login', ['email' => $account->email, 'password' => 'password'])
+            ->assertRedirect('/en/researcher/register/account');
+        $this->get('/en/researcher/register/account')->assertOk()->assertSee($account->email);
+        $this->post('/en/researcher/register', ['affiliation' => 'external'])
+            ->assertRedirect('/en/researcher/profile');
+
+        $this->assertDatabaseCount('users', 1);
+        $this->assertSame(User::INNOVATOR, $account->fresh()->role);
+        $this->assertTrue($account->fresh()->isResearcher());
+        $this->get('/en/researcher/dashboard')->assertOk();
+    }
+
     public function test_an_existing_account_can_add_roles_and_keep_its_profile_and_dashboard_access(): void
     {
         Notification::fake();
