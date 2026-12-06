@@ -17,38 +17,63 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class UsersTable
 {
+    private const ACCOUNT_TYPES = [
+        User::ADMIN => 'Staff',
+        User::RESEARCHER => 'Researcher',
+        User::INNOVATOR => 'Innovator',
+        User::EXPERT => 'Consultancy expert',
+        User::INNOVATION_EXPERT => 'Innovation expert',
+        User::CLIENT => 'Client',
+    ];
+
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles']))
             ->defaultSort('name')
             ->columns([
                 TextColumn::make('name')->searchable()->weight('semibold'),
                 TextColumn::make('email')->searchable()->copyable(),
+                TextColumn::make('role_labels')
+                    ->label('Roles')
+                    ->state(fn (User $record): array => $record->roles
+                        ->pluck('display_name')
+                        ->prepend($record->primaryRole?->display_name)
+                        ->prepend(self::ACCOUNT_TYPES[$record->role] ?? $record->role)
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all())
+                    ->badge()
+                    ->wrap(),
                 TextColumn::make('created_at')->label('Added')->since()->sortable(),
             ])
             ->filters([
                 SelectFilter::make('assigned_role')
                     ->label('Role')
-                    ->options(fn () => Role::query()->orderBy('display_name')->pluck('display_name', 'id'))
+                    ->options(fn (): array => [
+                        'Account types' => self::ACCOUNT_TYPES,
+                        'Assigned roles' => Role::query()->orderBy('display_name')->pluck('display_name', 'id')->all(),
+                    ])
                     ->searchable()
-                    ->query(fn (Builder $query, array $data): Builder => $query->when(
-                        filled($data['value'] ?? null),
-                        fn (Builder $query): Builder => $query->where(
+                    ->optionsLimit(fn (): int => count(self::ACCOUNT_TYPES) + Role::query()->count())
+                    ->query(function (Builder $query, array $data): Builder {
+                        $role = $data['value'] ?? null;
+
+                        if (blank($role)) {
+                            return $query;
+                        }
+
+                        if (isset(self::ACCOUNT_TYPES[$role])) {
+                            return $query->where('role', $role);
+                        }
+
+                        return $query->where(
                             fn (Builder $query): Builder => $query
-                                ->where('role_id', $data['value'])
-                                ->orWhereHas('roles', fn (Builder $roles): Builder => $roles->whereKey($data['value'])),
-                        ),
-                    )),
-                SelectFilter::make('role')
-                    ->label('Account type')
-                    ->options([
-                        User::ADMIN => 'Staff',
-                        User::RESEARCHER => 'Researcher',
-                        User::INNOVATOR => 'Innovator',
-                        User::EXPERT => 'Consultancy expert',
-                        User::INNOVATION_EXPERT => 'Innovation expert',
-                        User::CLIENT => 'Client',
-                    ]),
+                                ->where('role_id', $role)
+                                ->orWhereHas('roles', fn (Builder $roles): Builder => $roles->whereKey($role)),
+                        );
+                    }),
             ])
             ->recordActions([
                 Action::make('login_as')
