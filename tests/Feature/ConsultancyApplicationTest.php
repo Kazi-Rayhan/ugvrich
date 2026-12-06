@@ -18,7 +18,9 @@ use App\Notifications\ConsultancyUpdate;
 use App\Services\ConsultancyReview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -70,7 +72,8 @@ class ConsultancyApplicationTest extends TestCase
             ->assertSee('Areas of expertise')
             ->assertSee('Energy planning')
             ->assertDontSee('Retired advisory service')
-            ->assertSee('Occupation history')
+            ->assertDontSee('Occupation history')
+            ->assertSee('name="occupation"', false)
             ->assertDontSee('name="current_job"', false)
             ->assertDontSee('name="current_designation"', false);
 
@@ -139,6 +142,11 @@ class ConsultancyApplicationTest extends TestCase
             ->assertHasNoErrors();
         $this->assertSame(Application::DIRECTOR, $application->refresh()->status);
         Notification::assertSentTo($director, ConsultancyUpdate::class, fn ($notice) => str_contains($notice->title, 'ready for Director'));
+        Notification::assertSentOnDemand(ConsultancyUpdate::class, fn ($notice, $channels, $recipient) =>
+            $notice->title === 'Congratulations! The Consultancy Wing approved your application'
+            && str_contains($notice->message, 'forwarded it to the Director for a final decision')
+            && $recipient->routes['mail'] === $application->email
+        );
 
         $this->actingAs($director);
         Livewire::test(ListConsultancyApplications::class)
@@ -157,9 +165,21 @@ class ConsultancyApplicationTest extends TestCase
             ConsultancyUpdate::class,
             fn ($notice) => $notice->title === 'Consultancy application approved',
         )->sole();
-        $token = basename(parse_url($approval->url, PHP_URL_PATH));
+        $mail = $approval->toMail(new \Illuminate\Notifications\AnonymousNotifiable);
+        $this->assertSame("Dear {$application->name},", $mail->greeting);
+        $this->assertContains('We are pleased to inform you that you have successfully completed the preliminary stage of your application.', $mail->introLines);
+        $this->assertStringContainsString('Md. Mutassim Fuad', $mail->salutation);
+        $this->assertNull($mail->actionText);
+        $passwordSetup = Notification::sent(
+            new \Illuminate\Notifications\AnonymousNotifiable,
+            ConsultancyUpdate::class,
+            fn ($notice, $channels, $recipient) => $notice->title === 'Set your UGV RICH account password'
+                && $recipient->routes['mail'] === $application->email,
+        )->sole();
+        $this->assertSame('Set your password', $passwordSetup->action);
+        $token = basename(parse_url($passwordSetup->url, PHP_URL_PATH));
         $this->post(route('researcher.logout'));
-        $this->get($approval->url)->assertOk();
+        $this->get($passwordSetup->url)->assertOk();
         $this->post(route('password.store'), [
             'token' => $token,
             'email' => $user->email,
@@ -444,6 +464,35 @@ class ConsultancyApplicationTest extends TestCase
         $user->consultancyReviewStages()->attach(ConsultancyReviewStage::where('key', $stage)->sole());
 
         return $user;
+    }
+
+    public function test_application_review_sends_email_without_a_queue_worker(): void
+    {
+        Queue::fake();
+        $wing = $this->reviewer(Application::WING);
+        $director = $this->reviewer(Application::DIRECTOR);
+        $category = ServiceCategory::create(['name' => 'Advisory', 'slug' => 'advisory']);
+        $application = Application::create([
+            'name' => 'Applicant',
+            'email' => 'applicant@example.org',
+            'phone' => '1234567',
+            'location' => 'Barishal',
+            'occupation' => 'Consultant',
+            'service_category_id' => $category->id,
+            'education' => [],
+            'skills' => [],
+            'status' => Application::WING,
+        ]);
+
+        $review = app(ConsultancyReview::class);
+        $this->assertTrue($review->submitted($application));
+        $review->decide($application, $wing, true, null);
+        $review->decide($application->refresh(), $director, true, null);
+
+        Queue::assertNothingPushed();
+        $this->assertCount(7, Mail::mailer()->getSymfonyTransport()->messages());
+        $this->assertSame(1, $wing->notifications()->count());
+        $this->assertSame(2, $director->notifications()->count());
     }
 
     private function signature(bool $draw = true): string

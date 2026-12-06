@@ -16,9 +16,11 @@ class ConsultancyUpdate extends Notification implements ShouldQueue, ShouldBeEnc
     public function __construct(
         public string $title,
         public string $message,
-        public string $url,
-        public string $action,
+        public ?string $url = null,
+        public ?string $action = null,
         public bool $staff = false,
+        public ?string $salutation = null,
+        public ?string $greeting = null,
     ) {
         $this->afterCommit();
     }
@@ -30,7 +32,23 @@ class ConsultancyUpdate extends Notification implements ShouldQueue, ShouldBeEnc
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject($this->title)->line($this->message)->action($this->action, $this->url);
+        $mail = (new MailMessage)
+            ->subject($this->title)
+            ->lines(explode("\n\n", $this->message));
+
+        if (isset($this->action, $this->url)) {
+            $mail->action($this->action, $this->url);
+        }
+
+        if (isset($this->salutation)) {
+            $mail->salutation($this->salutation);
+        }
+
+        if (isset($this->greeting)) {
+            $mail->greeting($this->greeting);
+        }
+
+        return $mail;
     }
 
     public function toDatabase(object $notifiable): array

@@ -23,8 +23,8 @@
 
         <div hidden data-progress class="border-b border-ink-100 pb-5">
             <p class="mb-2 text-xs font-semibold text-brand-800 sm:sr-only" aria-live="polite" data-progress-label></p>
-            <ol class="grid grid-cols-5 gap-2" aria-label="Application steps">
-                @foreach (['Personal details', 'Education', 'Occupations', 'Work experience', 'Skills'] as $label)
+            <ol class="grid grid-cols-4 gap-2" aria-label="Application steps">
+                @foreach (['Personal details', 'Education', 'Work experience', 'Skills'] as $label)
                     <li data-step-marker class="group min-w-0 text-ink-600 aria-[current=step]:text-brand-800 data-[complete]:text-brand-800">
                         <span aria-hidden="true" class="block h-1 rounded-full bg-ink-100 group-data-[complete]:bg-brand-300 group-aria-[current=step]:bg-brand-600"></span>
                         <span class="sr-only text-xs font-semibold leading-tight sm:not-sr-only sm:mt-2 sm:block">{{ $label }}</span>
@@ -34,7 +34,7 @@
             </ol>
         </div>
 
-        <section data-step="Personal details" data-invalid="{{ $errors->hasAny(['name', 'email', 'phone', 'location', 'affiliation_type', 'service_category_id', 'expertise_service_ids', 'expertise_service_ids.*']) ? 'yes' : 'no' }}">
+        <section data-step="Personal details" data-invalid="{{ $errors->hasAny(['name', 'email', 'phone', 'location', 'occupation', 'affiliation_type', 'service_category_id', 'expertise_service_ids', 'expertise_service_ids.*']) ? 'yes' : 'no' }}">
             <h2 class="mb-5 font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">Personal details</h2>
             @auth
                 <p class="mb-4">{{ __('portals.using_account', ['email' => auth()->user()->email]) }}</p>
@@ -47,6 +47,13 @@
                         <input class="field-input mt-2" type="{{ $type }}" name="{{ $key }}" value="{{ old($key, $savedProfile[$key] ?? null) }}" autocomplete="{{ $autocomplete }}" maxlength="{{ $key === 'phone' ? 40 : ($key === 'email' ? 180 : 150) }}" required>
                     </label>
                 @endforeach
+                <label class="field-label">
+                    Current occupation or job title
+                    <input class="field-input mt-2" name="occupation" maxlength="150" autocomplete="organization-title" required
+                        value="{{ old('occupation', ($savedProfile['designation'] ?? null) ?: data_get($savedProfile, 'occupations.0.title')) }}"
+                        @error('occupation') aria-invalid="true" aria-describedby="occupation-error" @enderror>
+                    @error('occupation')<span id="occupation-error" class="mt-1 block text-sm text-red-700">{{ $message }}</span>@enderror
+                </label>
                 <label class="field-label">
                     {{ __('consultancy_engagement.affiliation') }}
                     <select name="affiliation_type" class="field-input mt-2" required>
@@ -89,12 +96,11 @@
 
         @foreach ($groups as $group => $fields)
             @php
-                $heading = ['education' => 'Education qualifications', 'occupations' => 'Occupation history', 'experience' => 'Work experience', 'skills' => 'Skills and summary'][$group];
+                $heading = ['education' => 'Education qualifications', 'experience' => 'Work experience', 'skills' => 'Skills and summary'][$group];
                 $rows = old($group, ($savedProfile[$group] ?? []) ?: ($group === 'experience' ? [] : [[]]));
             @endphp
             <section data-step="{{ $heading }}" data-invalid="{{ $errors->hasAny([$group, $group.'.*', ...($group === 'skills' ? ['skills_text', 'bio', 'profile_photo'] : [])]) ? 'yes' : 'no' }}">
                 <h2 class="mb-5 font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">{{ $heading }}</h2>
-                @if ($group === 'occupations') <p class="mb-4 text-sm text-ink-600">List your primary occupation first. Add each additional role separately.</p> @endif
                 @if ($group === 'experience') <p class="mb-4 text-sm text-ink-600">Optional. Add each relevant position separately.</p> @endif
                 @if ($group !== 'skills')
                     <div data-repeater data-group="{{ $group }}" data-min="{{ $group === 'experience' ? 0 : 1 }}">
@@ -104,7 +110,7 @@
                             @endforeach
                         </div>
                         <template>@include('consultancy.fields', ['index' => '__index__', 'row' => []])</template>
-                        <button type="button" hidden data-add class="mt-3 rounded-xl border border-brand-200 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50">+ Add {{ ['education' => 'qualification', 'occupations' => 'occupation', 'experience' => 'experience'][$group] }}</button>
+                        <button type="button" hidden data-add class="mt-3 rounded-xl border border-brand-200 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50">+ Add {{ $group === 'education' ? 'qualification' : 'experience' }}</button>
                     </div>
                 @else
                     <x-expert-tags name="skills_text" label="Skills" :tags="[]" required />

@@ -62,6 +62,11 @@ class ConsultancyReview
             if ($stage === Application::WING) {
                 $application->update(['status' => Application::DIRECTOR]);
                 $this->notifyStaff($application, Application::DIRECTOR, 'Consultancy application ready for Director review', 'The Consultancy Wing approved this application. Please review it and record your decision.');
+                $this->notifyApplicant(
+                    $application,
+                    'Congratulations! The Consultancy Wing approved your application',
+                    'Congratulations! Your consultancy expert application has passed the Consultancy Wing review. We have forwarded it to the Director for a final decision and will email you when the review is complete.',
+                );
 
                 return;
             }
@@ -79,40 +84,64 @@ class ConsultancyReview
                 'user_id' => $user->id,
             ]);
 
-            $newAccount = $user->wasRecentlyCreated;
-            $url = $newAccount
-                ? route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email])
-                : route('expert.dashboard');
-
-            $notification = new ConsultancyUpdate(
+            $approval = new ConsultancyUpdate(
                 'Consultancy application approved',
-                'Your application was approved. We will email you when your engagement is ready. '.($newAccount
-                    ? 'Use your application email to sign in after setting a password. If this link expires, request a new one from the sign-in page.'
-                    : 'Sign in with your existing account and open the expert dashboard.'),
-                $url,
-                $newAccount ? 'Set your password' : 'Sign in',
+                <<<'MAIL'
+                Thank you for applying as an expert to the Consultancy Wing of the UGV Research Innovation Consultancy Hub (UGV-RICH).
+
+                We are pleased to inform you that you have successfully completed the preliminary stage of your application.
+
+                The Consultancy Wing authority will verify the work experience you have submitted through the portal. Upon approval, and as and when required, the Memorandum of Understanding (MoU) letter will be sent to your portal, and you will be notified via an official email.
+
+                Kindly await further communication from us.
+                MAIL,
+                salutation: "Sincerely,  \nMd. Mutassim Fuad  \nDeputy Director, Consultancy Wing  \nUGV Research Innovation Consultancy Hub (UGV-RICH)  \nUniversity of Global Village (UGV), Barishal",
+                greeting: "Dear {$application->name},",
             );
 
-            DB::afterCommit(fn () => $this->sendApplicantMail($application, $notification));
+            $passwordSetup = $user->wasRecentlyCreated ? new ConsultancyUpdate(
+                'Set your UGV RICH account password',
+                'Use the link below to set a password for your UGV RICH account. If the link expires, request a new one from the sign-in page.',
+                route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email]),
+                'Set your password',
+            ) : null;
+
+            DB::afterCommit(function () use ($application, $approval, $passwordSetup): void {
+                $this->sendApplicantMail($application, $approval);
+
+                if ($passwordSetup) {
+                    $this->sendApplicantMail($application, $passwordSetup);
+                }
+            });
         });
     }
 
     private function notifyStaff(Application $application, string $stage, string $title, string $message): void
     {
-        Notification::send(self::reviewers($stage), new ConsultancyUpdate(
+        $notification = new ConsultancyUpdate(
             $title,
             'Application #'.$application->id.'. '.$message,
             ConsultancyApplicationResource::getUrl('view', ['record' => $application], panel: 'admin'),
             'Open application',
             staff: true,
-        ));
+        );
+
+        DB::afterCommit(function () use ($stage, $notification): void {
+            foreach (self::reviewers($stage) as $reviewer) {
+                try {
+                    $reviewer->notifyNow($notification);
+                } catch (TransportExceptionInterface $exception) {
+                    report($exception);
+                }
+            }
+        });
     }
 
-    private function notifyApplicant(Application $application, string $title, string $message, ?string $url = null, string $action = 'Visit UGV RICH'): void
+    private function notifyApplicant(Application $application, string $title, string $message): void
     {
-        Notification::route('mail', $application->email)->notify(new ConsultancyUpdate(
-            $title, $message, $url ?? route('login'), $action,
-        ));
+        $notification = new ConsultancyUpdate($title, $message, route('login'), 'Visit UGV RICH');
+
+        DB::afterCommit(fn () => $this->sendApplicantMail($application, $notification));
     }
 
     private function sendApplicantMail(Application $application, ConsultancyUpdate $notification): bool

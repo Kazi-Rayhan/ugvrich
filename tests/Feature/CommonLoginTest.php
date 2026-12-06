@@ -184,6 +184,16 @@ class CommonLoginTest extends TestCase
             ->assertSee(__('researcher.nav.logout'));
     }
 
+    public function test_researcher_logout_redirects_to_the_root_in_both_languages(): void
+    {
+        $researcher = User::factory()->create(['role' => User::RESEARCHER]);
+
+        foreach (['/researcher/logout', '/en/researcher/logout'] as $url) {
+            $this->actingAs($researcher)->post($url)->assertRedirect('/');
+            $this->assertGuest();
+        }
+    }
+
     public function test_desktop_account_dropdown_is_not_clipped_by_the_utility_strip(): void
     {
         $this->get('/')

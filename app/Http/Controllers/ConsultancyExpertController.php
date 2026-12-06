@@ -31,8 +31,6 @@ use Throwable;
 
 class ConsultancyExpertController extends Controller
 {
-    public const GROUPS = RegistrationHistory::GROUPS + ['skills' => ['name' => 'Skill']];
-
     public function create(Request $request)
     {
         $account = $request->user();
@@ -45,7 +43,7 @@ class ConsultancyExpertController extends Controller
             'categories' => ServiceCategory::active()
                 ->with(['services' => fn ($query) => $query->active()->orderBy('name')])
                 ->orderBy('sort_order')->orderBy('name')->get(),
-            'groups' => self::GROUPS,
+            'groups' => array_diff_key(RegistrationHistory::GROUPS, ['occupations' => true]) + ['skills' => ['name' => 'Skill']],
         ]);
     }
 
@@ -55,7 +53,7 @@ class ConsultancyExpertController extends Controller
         if ($account) {
             $request->merge(['name' => $account->name, 'email' => $account->email]);
             $request->mergeIfMissing(array_intersect_key($account->registrationProfile(), array_flip([
-                'phone', 'location', 'bio', 'education', 'occupations', 'experience',
+                'phone', 'location', 'bio', 'education', 'experience',
             ])));
         }
 
@@ -77,6 +75,7 @@ class ConsultancyExpertController extends Controller
             'email' => ['required', 'email:rfc', 'max:180', 'unique:consultancy_applications,email'],
             'phone' => ['required', 'string', 'max:40'],
             'location' => ['required', 'string', 'max:150'],
+            'occupation' => ['required_without:occupations', 'nullable', 'string', 'max:150'],
             'affiliation_type' => ['required', Rule::in(Application::AFFILIATIONS)],
             'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072', 'dimensions:max_width=4000,max_height=4000'],
             'service_category_id' => ['required', 'integer', Rule::exists('service_categories', 'id')->where('is_active', true)],
@@ -97,7 +96,7 @@ class ConsultancyExpertController extends Controller
             'website' => ['nullable', 'size:0'],
         ];
 
-        $rules += RegistrationHistory::rules(['education', 'occupations']) + [
+        $rules += RegistrationHistory::rules(['education']) + [
             'skills' => ['required', 'array', 'min:1', 'max:15'],
             'skills.*' => ['required', 'array:name'],
             'skills.*.name' => ['required', 'string', 'max:150'],
@@ -110,8 +109,8 @@ class ConsultancyExpertController extends Controller
         $expertiseIds = $data['expertise_service_ids'] ?? [];
         $photo = $data['profile_photo'];
         unset($data['website'], $data['profile_photo'], $data['expertise_service_ids'], $data['skills_text']);
-        $data['occupations'] = array_values($data['occupations']);
-        $data['occupation'] = $data['occupations'][0]['title'];
+        $data['occupations'] = array_values($data['occupations'] ?? []);
+        $data['occupation'] ??= $data['occupations'][0]['title'];
 
         $photoPath = $photo->store('consultancy-profile-photos', 'local');
         if (! $photoPath) {

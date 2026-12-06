@@ -62,11 +62,13 @@ class MultiplePortalAccessTest extends TestCase
             'phone' => '01700000000', 'location' => 'Barishal', 'affiliation_type' => 'external',
             'service_category_id' => $category->id, 'profile_photo' => UploadedFile::fake()->image('profile.png'),
             'education' => $account->profile()->education, 'skills_text' => 'Planning',
-            'occupations' => [['title' => 'Lecturer', 'institution' => 'UGV', 'start_date' => '2025-01-01']],
+            'occupation' => 'Lecturer',
         ])->assertRedirect('/en/consultancy/expert-registration/thank-you');
         $application = ConsultancyApplication::sole();
         $this->assertSame($account->id, $application->user_id);
         $this->assertSame($account->email, $application->email);
+        $this->assertSame('Lecturer', $application->occupation);
+        $this->assertSame([], $application->occupations);
         $this->get('/en/expert/dashboard')->assertNotFound();
         $this->get('/en/innovator/dashboard')->assertOk()
             ->assertSee('class="portal-access-notice"', false)->assertSeeText(__('portals.application_pending'));
