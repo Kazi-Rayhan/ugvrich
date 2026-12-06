@@ -45,7 +45,7 @@ class IdeaBoardTest extends TestCase
         ]);
 
         Livewire::test(IdeaBoard::class)
-            ->assertSeeInOrder(['1 · Received', 'New idea', '2 · First check', 'Previously in expert review', '3 · Agreement pending', 'Previously approved'], escape: false)
+            ->assertSeeInOrder(['1 · Received', 'New idea', '2 · First check', 'Previously in expert review', '3 · Project phases', '4 · Agreement pending', 'Previously approved'], escape: false)
             ->assertDontSee('Expert review')
             ->assertDontSeeHtml('wire:click="approve(')
             ->assertSee(route('admin.ideas.agreement.print', $approved));
@@ -82,7 +82,7 @@ class IdeaBoardTest extends TestCase
         ]);
 
         Livewire::test(IdeaBoard::class)
-            ->assertSeeInOrder(['1 · Received', '2 · First check', '3 · Agreement pending', '4 · Project phases'], escape: false)
+            ->assertSeeInOrder(['1 · Received', '2 · First check', '3 · Project phases', '4 · Agreement pending'], escape: false)
             ->assertSee('Old solar idea')
             ->assertSee('New health idea')
             ->set('area', 'area:solar')

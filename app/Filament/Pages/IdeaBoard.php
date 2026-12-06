@@ -45,7 +45,9 @@ class IdeaBoard extends Page
     protected function getViewData(): array
     {
         abort_unless(static::canAccess(), 403);
-        $stages = config('rich.idea_stages');
+        $stages = collect(['idea', 'evaluation', 'delivery', 'deal_agreement'])
+            ->mapWithKeys(fn (string $stage) => [$stage => config("rich.idea_stages.{$stage}")])
+            ->all();
         $ideas = IdeaSubmission::query()->orderByRaw('COALESCE(stage_changed_at, created_at) ASC')->orderBy('id')->get();
         $areas = $ideas->mapWithKeys(fn (IdeaSubmission $idea) => [
             $this->areaKey($idea) => $idea->details['area_name'] ?? $idea->category_name ?? 'Uncategorized',
