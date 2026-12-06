@@ -93,6 +93,8 @@ class ConsultancyReview
 
                 The Consultancy Wing authority will verify the work experience you have submitted through the portal. Upon approval, and as and when required, the Memorandum of Understanding (MoU) letter will be sent to your portal, and you will be notified via an official email.
 
+                You can now access your Consultancy Expert account, set your password, and update your profile information, including your professional experience.
+
                 Kindly await further communication from us.
                 MAIL,
                 salutation: "Sincerely,  \nMd. Mutassim Fuad  \nDeputy Director, Consultancy Wing  \nUGV Research Innovation Consultancy Hub (UGV-RICH)  \nUniversity of Global Village (UGV), Barishal",
