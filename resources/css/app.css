@@ -1090,19 +1090,73 @@
     transform: scaleX(1);
 }
 
-/* Wings bento. Once revealed, a tile can lean (--rx/--ry, set from the
-   pointer) and lifts on hover. Declared after .reveal so it wins. */
+.join-rich-link {
+    box-shadow: 0 0 0 3px rgb(242 205 107 / 0.2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .join-rich-link:not(:hover, :focus-visible) {
+        animation: join-rich-pulse 2.6s ease-in-out infinite;
+    }
+}
+
+@keyframes join-rich-pulse {
+    0%, 100% { scale: 1; }
+    50% {
+        scale: 1.05;
+        box-shadow: 0 0 0 7px rgb(242 205 107 / 0.22);
+    }
+}
+
 .wing-tile {
+    --wing-side: color-mix(in srgb, var(--wing-edge) 54%, #ded8c7);
+    --wing-base: color-mix(in srgb, var(--wing-edge) 69%, #4b4637);
+    background: linear-gradient(145deg, #fff 50%, color-mix(in srgb, var(--wing-edge) 7%, #fff));
+    box-shadow: inset 1px 1px 0 #fff,
+        1px 2px 0 var(--wing-side), 2px 4px 0 var(--wing-side),
+        3px 6px 0 var(--wing-side), 4px 8px 0 var(--wing-base),
+        5px 10px 0 var(--wing-base), 9px 19px 19px -9px rgb(35 42 56 / 0.34);
     transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.5s ease;
 }
 
 .wing-tile.is-visible {
-    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+    transform: perspective(850px) translateY(var(--lift, 0px))
+        rotateX(calc(var(--rx, 0deg) * 1.5)) rotateY(calc(var(--ry, 0deg) * 1.5));
 }
 
-.wing-tile:hover {
-    --lift: -4px;
-    box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.55);
+.wing-tile:is(:hover, :focus-within) {
+    --lift: -8px;
+    box-shadow: inset 1px 1px 0 #fff,
+        1px 2px 0 var(--wing-side), 2px 4px 0 var(--wing-side),
+        3px 6px 0 var(--wing-side), 4px 8px 0 var(--wing-base),
+        5px 10px 0 var(--wing-base), 11px 28px 25px -10px rgb(35 42 56 / 0.37);
+}
+
+.wing-tile-media::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 2px 6px rgb(7 20 38 / 0.34), inset 0 0 0 1px rgb(7 20 38 / 0.14);
+    pointer-events: none;
+    content: '';
+}
+
+.wing-tile-icon {
+    box-shadow: 0 0 0 3px #fff, 0 5px 0 2px #dce1e2, 0 8px 12px rgb(35 42 56 / 0.2);
+}
+
+.wing-tile-button {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.11), transparent 45%, rgb(0 0 0 / 0.15));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.26), 0 4px 0 #162437, 0 7px 10px -2px rgb(35 42 56 / 0.35);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.wing-tile-button:active {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 0 #162437, 0 3px 5px rgb(35 42 56 / 0.25);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .wing-tile-button:active { transform: translateY(3px); }
 }
 
 /* The spotlight, lit for dark surfaces. */

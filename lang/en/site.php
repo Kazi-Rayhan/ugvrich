@@ -156,13 +156,13 @@ return [
         'glass_funded' => 'Funded research a year',
 
         'wings_eyebrow' => 'The RICH ecosystem',
-        'wings_title' => 'One hub, <span class="text-highlight">three ways in</span>',
+        'join_rich' => 'Join RICH',
+        'wings_title' => 'One hub, <span class="text-highlight-ink">three ways in</span>',
         'wings_lead' => 'Research, innovation and consultancy — connected, so an idea travels from a question all the way to real-world impact.',
-        'wings_explore' => 'Explore',
         'wings' => [
-            'research' => ['title' => 'Research Wing', 'body' => 'Faculty-led research across four faculties, with yearly funding for the strongest proposals.'],
-            'innovation' => ['title' => 'Innovation Wing', 'body' => 'Ideas turned into prototypes, tested and protected as intellectual property.'],
-            'consultancy' => ['title' => 'Consultancy', 'body' => 'University expertise, scoped and delivered for industry, government and NGOs.'],
+            'research' => ['title' => 'Research Wing', 'body' => 'Faculty-led research across four faculties, with yearly funding for the strongest proposals.', 'cta' => 'Explore research'],
+            'innovation' => ['title' => 'Innovation Wing', 'body' => 'Ideas turned into prototypes, tested and protected as intellectual property.', 'cta' => 'Explore innovation'],
+            'consultancy' => ['title' => 'Consultancy', 'body' => 'University expertise, scoped and delivered for industry, government and NGOs.', 'cta' => 'View consultancy services'],
         ],
 
         'cta_eyebrow' => 'Start a conversation',

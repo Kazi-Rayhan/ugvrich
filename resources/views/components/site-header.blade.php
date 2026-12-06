@@ -85,11 +85,13 @@
                 </nav>
 
                 <div class="flex items-center gap-5">
-                    @ideasopen
-                    <x-idea-action class="group hidden items-center gap-1.5 font-medium transition hover:opacity-100 lg:flex" label="site.actions.have_an_idea" icon="arrow-right" icon-class="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" compact />
-                    @endideasopen
-
                     <x-language-switch class="!py-1" />
+
+                    <a href="{{ url('/login') }}"
+                       class="join-rich-link flex shrink-0 items-center gap-1.5 rounded-full bg-gold-300 px-3.5 py-1 font-bold !text-ink-950 transition-colors hover:bg-gold-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-700">
+                        {{ __('site.home.join_rich') }}
+                        <x-ui-icon name="arrow-up-right" class="h-3.5 w-3.5" aria-hidden="true" />
+                    </a>
 
                     <a href="{{ route('consultancy.create') }}"
                        class="group flex items-center gap-1.5 rounded-full bg-brand-600 px-3.5 py-1 font-semibold text-white transition hover:bg-brand-500">
@@ -339,6 +341,10 @@
 
             {{-- Foot: pinned below, however short the menu is --}}
             <div class="mt-auto border-t border-white/10 px-5 pb-8 pt-6">
+                <a href="{{ url('/login') }}" class="btn join-rich-link mb-3 w-full bg-gold-300 !text-ink-950 hover:bg-gold-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300">
+                    {{ __('site.home.join_rich') }}
+                    <x-ui-icon name="arrow-up-right" class="h-4 w-4" aria-hidden="true" />
+                </a>
                 <a href="{{ route('consultancy.create') }}" class="btn-primary w-full">
                     {{ __('site.actions.collaborate_with_us') }}
                     <x-ui-icon name="arrow-up-right" class="h-4 w-4" />
