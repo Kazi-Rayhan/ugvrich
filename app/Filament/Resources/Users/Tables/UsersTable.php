@@ -31,6 +31,7 @@ class UsersTable
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles']))
             ->defaultSort('name')
+            ->selectable()
             ->columns([
                 TextColumn::make('name')->searchable()->weight('semibold'),
                 TextColumn::make('email')->searchable()->copyable(),
