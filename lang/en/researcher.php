@@ -45,6 +45,7 @@ return [
         'registration_faculty' => 'Faculty member',
         'registration_student' => 'Student',
         'registration_student_id' => 'Student ID',
+        'registration_other_profile' => 'Other research profile URL',
         'registration_choose' => 'Select an option',
         'registration_change_path' => 'Browse registration paths',
         'registration_personal' => 'Personal information',

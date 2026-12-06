@@ -6,6 +6,13 @@
         default => $savedProfile['affiliation'] ?? '',
     });
     $memberType = old('member_type', in_array($category, ['faculty', 'student'], true) ? $category : ($savedProfile['member_type'] ?? ''));
+    $department = old('department', $savedProfile['department'] ?? null);
+    $profileLinks = [
+        'google_scholar' => 'Google Scholar',
+        'orcid' => 'ORCID',
+        'researchgate' => 'ResearchGate',
+        'profile_website' => __('researcher.auth.registration_other_profile'),
+    ];
     $historyGroups = \App\Support\RegistrationHistory::GROUPS;
     $personalHeading = __('researcher.auth.registration_personal');
     $historyHeadings = [
@@ -55,7 +62,7 @@
         </div>
 
         <section class="space-y-5" data-step="{{ $personalHeading }}"
-            data-invalid="{{ $errors->hasAny(['name', 'email', 'password', 'affiliation', 'member_type', 'designation', 'student_id', 'organization']) ? 'yes' : 'no' }}">
+            data-invalid="{{ $errors->hasAny(['name', 'email', 'password', 'affiliation', 'member_type', 'designation', 'student_id', 'department', 'organization', ...array_keys($profileLinks)]) ? 'yes' : 'no' }}">
             <h2 class="font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">{{ $personalHeading }}</h2>
             @auth
                 <p>{{ __('portals.using_account', ['email' => auth()->user()->email]) }}</p>
@@ -106,10 +113,41 @@
                     :disabled="affiliation !== 'ugv' || memberType !== 'student'">
             </div>
 
+            <div x-show="affiliation === 'ugv' && memberType === 'student'" x-cloak>
+                <label for="department" class="field-label">{{ __('research_hub.forms.department') }}</label>
+                <select id="department" name="department" class="field-input mt-2"
+                    :required="affiliation === 'ugv' && memberType === 'student'"
+                    :disabled="affiliation !== 'ugv' || memberType !== 'student'"
+                    @error('department') aria-invalid="true" aria-describedby="department-error" @enderror>
+                    <option value="">{{ __('researcher.auth.registration_choose') }}</option>
+                    @if (filled($department) && ! in_array($department, $departments, true))
+                        <option value="{{ $department }}" selected>{{ $department }}</option>
+                    @endif
+                    @foreach ($departments as $option)
+                        <option value="{{ $option }}" @selected($department === $option)>{{ $option }}</option>
+                    @endforeach
+                </select>
+                @error('department')<p id="department-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+            </div>
+
             <div x-show="affiliation === 'partner'" x-cloak>
                 <label for="organization" class="field-label">{{ __('researcher.auth.registration_organization') }}</label>
                 <input id="organization" name="organization" value="{{ old('organization', $savedProfile['organization'] ?? null) }}" class="field-input mt-2"
                     maxlength="255" autocomplete="organization" :required="affiliation === 'partner'" :disabled="affiliation !== 'partner'">
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+                @foreach ($profileLinks as $field => $label)
+                    <div>
+                        <label for="{{ $field }}" class="field-label">
+                            {{ $label }} <span class="font-normal text-ink-600">({{ __('research_hub.forms.optional') }})</span>
+                        </label>
+                        <input id="{{ $field }}" name="{{ $field }}" type="{{ $field === 'orcid' ? 'text' : 'url' }}" maxlength="{{ $field === 'orcid' ? 80 : 255 }}"
+                            value="{{ old($field, $savedProfile[$field] ?? null) }}" class="field-input mt-2"
+                            @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
+                        @error($field)<p id="{{ $field }}-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
             </div>
 
             @guest

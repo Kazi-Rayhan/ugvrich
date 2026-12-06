@@ -1,6 +1,6 @@
 @php
     $activeRoute = str_replace('en.', '', request()->route()->getName());
-    $joinRoute = auth()->check() ? 'researcher.dashboard' : 'researcher.register';
+    $joinRoute = auth()->check() ? 'researcher.dashboard' : 'login';
 @endphp
 
 <header class="rw-header" lang="en">

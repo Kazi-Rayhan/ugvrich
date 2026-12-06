@@ -49,6 +49,9 @@ class CommonLoginTest extends TestCase
             ->assertSee('value="partner" selected', escape: false);
         $this->get('/en/researcher/register/account?category=student')->assertOk()
             ->assertSee('UGV member type')
+            ->assertSee('Google Scholar')
+            ->assertSee('Other research profile URL')
+            ->assertSee('name="department"', escape: false)
             ->assertSee('value="student" selected', escape: false);
 
         $account = [
@@ -64,11 +67,20 @@ class CommonLoginTest extends TestCase
         $this->post(route('researcher.register.store'), $account + ['affiliation' => 'ugv'])->assertSessionHasErrors('member_type');
         $this->post(route('researcher.register.store'), $account + ['affiliation' => 'ugv', 'member_type' => 'faculty'])->assertSessionHasErrors('designation');
         $this->post(route('researcher.register.store'), $account + ['affiliation' => 'ugv', 'member_type' => 'student'])->assertSessionHasErrors('student_id');
+        $this->post(route('researcher.register.store'), $account + [
+            'affiliation' => 'ugv', 'member_type' => 'student', 'student_id' => 'UGV-123',
+        ])->assertSessionHasErrors('department');
         $this->post(route('researcher.register.store'), $account + ['affiliation' => 'partner'])->assertSessionHasErrors('organization');
+        $this->post(route('researcher.register.store'), $account + [
+            'affiliation' => 'external', 'google_scholar' => 'invalid',
+        ])->assertSessionHasErrors('google_scholar');
 
+        $department = \App\Support\ResearchTaxonomy::departments()[0];
+        $scholar = 'https://scholar.google.com/citations?user=example';
+        $profileUrl = 'https://example.org/research';
         foreach ([
             ['affiliation' => 'ugv', 'member_type' => 'faculty', 'designation' => 'Lecturer', 'student_id' => 'Ignored'],
-            ['affiliation' => 'ugv', 'member_type' => 'student', 'designation' => 'Ignored', 'student_id' => 'UGV-123'],
+            ['affiliation' => 'ugv', 'member_type' => 'student', 'designation' => 'Ignored', 'student_id' => 'UGV-123', 'department' => $department, 'google_scholar' => $scholar, 'profile_website' => $profileUrl],
             ['affiliation' => 'external', 'member_type' => 'faculty', 'designation' => 'Ignored', 'student_id' => 'Ignored'],
             ['affiliation' => 'partner', 'organization' => 'Research Partner'],
         ] as $index => $membership) {
@@ -82,6 +94,9 @@ class CommonLoginTest extends TestCase
                 'member_type' => $membership['affiliation'] === 'ugv' ? $membership['member_type'] : null,
                 'designation' => $index === 0 ? 'Lecturer' : null,
                 'student_id' => $index === 1 ? 'UGV-123' : null,
+                'department' => $index === 1 ? $department : null,
+                'google_scholar' => $index === 1 ? $scholar : null,
+                'website' => $index === 1 ? $profileUrl : null,
                 'organization' => $membership['organization'] ?? null,
             ]);
             if ($index === 0) {

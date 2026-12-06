@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Researcher;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\RegistrationHistory;
+use App\Support\ResearchTaxonomy;
 use App\Support\RoleRedirector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +39,7 @@ class AuthController extends Controller
         return view('researcher.auth.register', [
             'category' => $request->query('category'),
             'savedProfile' => $request->user()?->registrationProfile() ?? [],
+            'departments' => ResearchTaxonomy::departments(),
         ]);
     }
 
@@ -68,7 +70,12 @@ class AuthController extends Controller
             'member_type' => ['exclude_unless:affiliation,ugv', 'required', Rule::in(['faculty', 'student'])],
             'designation' => [Rule::excludeIf(! $isUgv || $memberType !== 'faculty'), 'required', 'string', 'max:150'],
             'student_id' => [Rule::excludeIf(! $isUgv || $memberType !== 'student'), 'required', 'string', 'max:60'],
+            'department' => [Rule::excludeIf(! $isUgv || $memberType !== 'student'), 'required', 'string', 'max:120'],
             'organization' => ['exclude_unless:affiliation,partner', 'required', 'string', 'max:255'],
+            'google_scholar' => ['nullable', 'url:http,https', 'max:255'],
+            'orcid' => ['nullable', 'string', 'max:80'],
+            'researchgate' => ['nullable', 'url:http,https', 'max:255'],
+            'profile_website' => ['nullable', 'url:http,https', 'max:255'],
             'website' => ['nullable', 'size:0'],   // honeypot
         ] + RegistrationHistory::rules());
 
@@ -90,7 +97,12 @@ class AuthController extends Controller
                 'member_type' => $data['member_type'] ?? null,
                 'designation' => $data['designation'] ?? null,
                 'student_id' => $data['student_id'] ?? null,
+                'department' => $data['department'] ?? null,
                 'organization' => $data['organization'] ?? null,
+                'google_scholar' => $data['google_scholar'] ?? null,
+                'orcid' => $data['orcid'] ?? null,
+                'researchgate' => $data['researchgate'] ?? null,
+                'website' => $data['profile_website'] ?? null,
                 'education' => array_values($data['education'] ?? $saved['education'] ?? []),
                 'occupations' => array_values($data['occupations'] ?? $saved['occupations'] ?? []),
                 'experience' => array_values($data['experience'] ?? $saved['experience'] ?? []),

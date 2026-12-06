@@ -45,6 +45,7 @@ return [
         'registration_faculty' => 'শিক্ষক',
         'registration_student' => 'শিক্ষার্থী',
         'registration_student_id' => 'শিক্ষার্থী আইডি',
+        'registration_other_profile' => 'অন্য গবেষণা প্রোফাইলের লিংক',
         'registration_choose' => 'একটি বিকল্প বেছে নিন',
         'registration_change_path' => 'নিবন্ধনের পথগুলো দেখুন',
         'registration_personal' => 'ব্যক্তিগত তথ্য',

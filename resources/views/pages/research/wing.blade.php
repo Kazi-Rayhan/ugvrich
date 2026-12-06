@@ -6,26 +6,6 @@
         ['Review', 'Two reviewers assess originality, feasibility, impact and SDG alignment.'],
         ['Decision', 'The committee records a decision and contracting begins for funded work.'],
     ];
-    $featured = [
-        'salinity-intrusion-and-household-water-security' => ['Faculty research', 'Environmental science'],
-        'community-health-workers-and-maternal-care' => ['Faculty research', 'Public health'],
-        'post-harvest-loss-in-floating-vegetable-beds' => ['Student research', 'Agriculture'],
-    ];
-    $exchange = [
-        'What RICH offers' => [
-            'Research funding through internal and co-funded calls',
-            'Researchers, students and a named academic lead',
-            'Laboratory access, subject to availability',
-            'Research and data-analysis software, subject to licence terms',
-            'Publication and mentoring support from the Research Office',
-        ],
-        'What RICH asks' => [
-            'Shared IP and commercialization as agreed in the project agreement',
-            'Acknowledgement of RICH in outputs',
-            'Ethical and integrity standards, including ethics approval before fieldwork',
-            'Publication after an agreed review period',
-        ],
-    ];
     $policies = [
         'research-ethics' => 'Research Ethics',
         'intellectual-property' => 'Intellectual Property',
@@ -75,87 +55,6 @@
                         </li>
                     @endforeach
                 </ol>
-            </div>
-        </section>
-
-        <section class="rw-section" id="funding-call">
-            <div class="rw-wrap">
-                <div class="rw-heading-action">
-                    <div>
-                        <p class="rw-kicker">Open calls</p>
-                        <h2>Two ways in this month</h2>
-                        <p class="rw-intro">Amounts and dates marked “To be announced” are not final.</p>
-                    </div>
-                    <span class="rw-sample">Sample calls</span>
-                </div>
-                <div class="rw-call-grid">
-                    <article class="rw-card rw-call">
-                        <div class="rw-meta">
-                            <h3>Annual Faculty Research Funding</h3>
-                            <span class="rw-badge">To be announced</span>
-                        </div>
-                        <p>Yearly funding for faculty-led projects across the four research areas of the Wing.</p>
-                        <a class="rw-text-link" href="{{ route('research.overview') }}#funding-call">View details <span aria-hidden="true">→</span></a>
-                    </article>
-                    <article class="rw-card rw-call">
-                        <div class="rw-meta">
-                            <h3>Open Call for Collaboration</h3>
-                            <span class="rw-badge rw-green">Always open</span>
-                        </div>
-                        <p>For researchers, experts and organisations that want to work with a UGV team.</p>
-                        <a class="rw-text-link" href="{{ route('research.partners') }}">Apply <span aria-hidden="true">→</span></a>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <section class="rw-section" id="library">
-            <div class="rw-wrap">
-                <div class="rw-heading-action">
-                    <div>
-                        <p class="rw-kicker">Research Library</p>
-                        <h2>Featured research</h2>
-                        <p class="rw-intro">Published and in-review work from our researchers and students.</p>
-                    </div>
-                    <a class="rw-button" href="{{ route('research.library') }}">Browse the library</a>
-                </div>
-                <div class="rw-discipline-grid">
-                    @foreach ($featured as $slug => [$type, $field])
-                        @php [, $year, , $title, $authors] = config("research-wing.publications.$slug"); @endphp
-                        <article class="rw-card rw-featured">
-                            <div class="rw-meta"><span class="rw-badge">{{ $type }}</span> <span>{{ $year }}</span></div>
-                            <h3><a href="{{ route('research.library.record', $slug) }}">{{ $title }}</a></h3>
-                            <p>{{ $authors }}</p>
-                            <p class="rw-uppercase">{{ $field }}</p>
-                        </article>
-                    @endforeach
-                </div>
-            </div>
-        </section>
-
-        <section class="rw-section" aria-labelledby="rw-exchange-title">
-            <div class="rw-wrap">
-                <div class="rw-section-heading">
-                    <p class="rw-kicker">Why work with RICH</p>
-                    <h2 id="rw-exchange-title">A fair exchange, written down</h2>
-                    <p class="rw-intro">Terms differ by agreement, so each engagement records what each side gives and gets.</p>
-                </div>
-                <div class="rw-call-grid rw-exchange-grid">
-                    @foreach ($exchange as $title => $items)
-                        <article class="rw-card">
-                            <h3>{{ $title }}</h3>
-                            <ul class="rw-checklist">
-                                @foreach ($items as $item)
-                                    <li><x-ui-icon name="check" class="rw-check-icon" /> {{ $item }}</li>
-                                @endforeach
-                            </ul>
-                        </article>
-                    @endforeach
-                </div>
-                <div class="rw-terms">
-                    <p>Terms differ by agreement.</p>
-                    <a class="rw-button" href="{{ route('research.policies') }}">Read the policies</a>
-                </div>
             </div>
         </section>
 
