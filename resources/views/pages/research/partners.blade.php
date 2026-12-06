@@ -29,10 +29,11 @@
             </div>
         </nav>
 
-        <section class="rw-library-hero">
+        <section class="rw-hero rw-inner-banner" aria-labelledby="rw-partners-title">
+            <img class="rw-hero-image" src="{{ asset('media/services/business-management-consultancy.jpg') }}" alt="" width="900" height="600" fetchpriority="high">
             <div class="rw-wrap">
-                <p class="rw-kicker">Partner With Us</p>
-                <h1>Bring a real problem.<br class="rw-library-title-break"> Leave with a tested answer.</h1>
+                <p class="rw-hero-kicker">Partner With Us</p>
+                <h1 id="rw-partners-title">Bring a real problem. Leave with a tested answer.</h1>
                 <p class="rw-lead">The Research Wing works with government offices, civil society and companies on questions that need evidence. Partnerships are agreed in writing before work begins, with ownership and publication rights set out up front.</p>
                 <span class="rw-library-sample rw-uppercase">Sample partners</span>
                 <div class="rw-actions">
@@ -41,14 +42,16 @@
             </div>
         </section>
 
-        <section class="rw-section">
+        <section class="rw-section" aria-labelledby="rw-partner-reasons">
             <div class="rw-wrap">
                 <div class="rw-section-heading">
                     <p class="rw-kicker">Why partner</p>
-                    <h2>What a collaboration looks like</h2>
+                    <h2 id="rw-partner-reasons">What a collaboration looks like</h2>
                 </div>
                 <div class="rw-partner-collaboration">
-                    <img src="{{ asset('images/heroes/research-partners.jpg') }}" width="722" height="460" alt="Tree-lined courtyard beside a university building">
+                    <div class="rw-partner-photo">
+                        <img src="{{ asset('images/heroes/research-partners.jpg') }}" width="1586" height="992" alt="Tree-lined courtyard beside a university building" loading="lazy">
+                    </div>
                     <div class="rw-partner-points">
                         @foreach ($collaboration as $title => $description)
                             <article>

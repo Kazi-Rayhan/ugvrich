@@ -8,10 +8,11 @@
             </div>
         </nav>
 
-        <section class="rw-library-hero">
+        <section class="rw-hero rw-inner-banner" aria-labelledby="rw-library-title">
+            <img class="rw-hero-image" src="{{ asset('images/heroes/research-library.jpg') }}" alt="" width="1920" height="920" fetchpriority="high">
             <div class="rw-wrap">
-                <p class="rw-kicker">Research Library</p>
-                <h1>A public record of<br class="rw-library-title-break"> research from Barishal</h1>
+                <p class="rw-hero-kicker">Research Library</p>
+                <h1 id="rw-library-title">A public record of research from Barishal</h1>
                 <p class="rw-lead">Student, faculty, product and innovation records, each with an abstract and a full page.</p>
                 <span class="rw-library-sample rw-uppercase">Sample records</span>
                 <div class="rw-actions">

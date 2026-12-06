@@ -19,10 +19,11 @@
             </div>
         </nav>
 
-        <section class="rw-library-hero">
+        <section class="rw-hero rw-inner-banner" aria-labelledby="rw-programs-title">
+            <img class="rw-hero-image" src="{{ asset('media/services/education-research-consultancy.jpg') }}" alt="" width="900" height="600" fetchpriority="high">
             <div class="rw-wrap">
-                <p class="rw-kicker">Programs</p>
-                <h1>Structured support<br class="rw-library-title-break"> across a research career</h1>
+                <p class="rw-hero-kicker">Programs</p>
+                <h1 id="rw-programs-title">Structured support across a research career</h1>
                 <p class="rw-lead">From a first doctoral fieldwork season to an industry residency, our programmes provide time, funding and mentorship. Intakes marked “To be announced” will open once dates are confirmed.</p>
                 <span class="rw-library-sample rw-uppercase">Sample programmes</span>
                 <div class="rw-actions">
