@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
@@ -31,7 +32,7 @@ class UsersTable
         return $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles']))
             ->defaultSort('name')
-            ->selectable()
+            ->checkIfRecordIsSelectableUsing(fn (User $record): bool => auth()->user()?->can('delete', $record) ?? false)
             ->columns([
                 TextColumn::make('name')->searchable()->weight('semibold'),
                 TextColumn::make('email')->searchable()->copyable(),
@@ -110,6 +111,13 @@ class UsersTable
                     }),
                 // Nobody can delete their own account from here and lock themselves out.
                 DeleteAction::make()->hidden(fn ($record) => $record->is(auth()->user())),
+            ])
+            ->toolbarActions([
+                DeleteBulkAction::make()
+                    ->label('Bulk delete')
+                    ->authorize('deleteAny')
+                    ->authorizeIndividualRecords('delete')
+                    ->modalDescription('Permanently delete the selected user accounts?'),
             ]);
     }
 }
