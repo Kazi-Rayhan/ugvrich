@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Innovator;
 
 use App\Http\Controllers\Controller;
-use App\Models\InnovatorRegistrationPolicy;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
@@ -46,7 +45,8 @@ class InnovatorRegistrationController extends Controller
             'phone' => ['required', 'string', 'max:40'],
             'member_type' => ['required', Rule::in(['student', 'lecturer'])],
             'affiliation' => ['required', Rule::in(['ugv', 'external'])],
-            'team_role' => ['required', Rule::in(['leader', 'member', 'supervisor'])],
+            'team_role' => ['nullable', Rule::in(['leader', 'member', 'supervisor'])],
+            'can_supervise' => ['exclude_unless:member_type,lecturer', 'sometimes', 'boolean'],
             'student_id' => ['exclude_unless:member_type,student', 'required', 'string', 'max:60'],
             'designation' => ['exclude_unless:member_type,lecturer', 'required', 'string', 'max:150'],
         ]);
@@ -69,15 +69,15 @@ class InnovatorRegistrationController extends Controller
                     $profile->update(['phone' => $data['phone']]);
                 }
 
+                $role = $data['team_role'] ?? 'member';
                 $user->innovatorMembership()->create([
                     'member_code' => 'INV-'.Str::upper((string) Str::ulid()),
                     'member_type' => $data['member_type'],
                     'affiliation' => $data['affiliation'],
-                    'team_role' => $data['team_role'],
-                    'can_supervise' => $data['team_role'] === 'supervisor',
+                    'team_role' => $role,
+                    'can_supervise' => $role === 'supervisor' || ($data['can_supervise'] ?? false),
                     'student_id' => $data['student_id'] ?? null,
                     'designation' => $data['designation'] ?? null,
-                    'policy_review_required' => InnovatorRegistrationPolicy::query()->exists(),
                 ]);
                 $user->unsetRelation('innovatorMembership');
 

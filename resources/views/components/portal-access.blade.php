@@ -17,11 +17,9 @@
             'join_supervisor' => $membership ? null : 'innovator.register',
             'join_expert' => $application ? null : 'consultancy.registration.register',
         ]);
-        $extraRole = match (true) {
-            $membership?->team_role === 'supervisor' => ['leader', 'lead_ideas'],
-            $membership && ! $account->canSuperviseInnovatorIdea() => ['supervisor', 'join_supervisor'],
-            default => null,
-        };
+        $extraRole = $membership && ! $account->canSuperviseInnovatorIdea()
+            ? ['supervisor', 'join_supervisor']
+            : null;
         $hasOffers = $offers || $extraRole;
         $applicationStatus = match ($application?->status) {
             null, \App\Models\ConsultancyApplication::APPROVED => null,

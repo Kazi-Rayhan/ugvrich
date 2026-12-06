@@ -62,7 +62,7 @@
                         @if (filled($phase['amount_description'] ?? null))
                             <p><strong>{{ __('innovator.timeline.amount_description') }}</strong> {{ $phase['amount_description'] }}</p>
                         @endif
-                        @if ($current && $ownsIdea)
+                        @if ($current && $leadsIdea)
                             <form class="flex justify-end" method="POST" action="{{ route('innovator.ideas.timeline.complete', [$idea, $loop->index]) }}">
                                 @csrf
                                 <input type="hidden" name="version" value="{{ $idea->currentPhaseVersion() }}">

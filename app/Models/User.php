@@ -126,7 +126,7 @@ class User extends Authenticatable implements FilamentUser
 
     public function isInnovator(): bool
     {
-        return $this->role === self::INNOVATOR || $this->innovatorMembership !== null;
+        return $this->role === self::INNOVATOR || $this->innovatorMembership !== null || $this->ideaSubmissions()->exists();
     }
 
     public function canSuperviseInnovatorIdea(): bool
@@ -157,9 +157,12 @@ class User extends Authenticatable implements FilamentUser
         return $this->isInnovator() && ($this->innovatorMembership?->team_role ?? 'leader') === 'leader';
     }
 
-    public function canSubmitInnovatorIdea(): bool
+    public function requiresInnovatorPolicySignature(): bool
     {
-        return $this->canLeadInnovatorIdea() || $this->canSuperviseInnovatorIdea();
+        return IdeaSubmission::visibleToInnovator($this)
+            ->inJourneyStage('delivery')
+            ->where('details->timeline_review->status', 'verified')
+            ->exists();
     }
 
     /** The permission that opens the admin panel at all. */

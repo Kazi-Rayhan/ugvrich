@@ -27,7 +27,7 @@
         position: relative;
         border: 1px solid var(--color-brand-100);
         border-radius: 18px;
-        background: linear-gradient(155deg, var(--color-brand-50), var(--color-brand-100));
+        background: var(--color-brand-50);
     }
     .idea-wizard-art svg {
         position: absolute;
@@ -45,8 +45,63 @@
 .idea-account { margin-bottom: 20px; padding: 12px 15px; border: 1px solid var(--color-brand-200); border-radius: 9px; background: var(--color-brand-50); color: var(--color-ink-700); }
 .idea-account p + p { margin-top: 4px; }
 .idea-account a, .idea-group > .idea-note a { color: var(--color-brand-700); text-decoration: underline; }
-.idea-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-bottom: 22px; }
-.idea-steps button, .idea-button, .idea-pill {
+.idea-steps {
+    --step-marker-size: 32px;
+    --step-padding: 16px;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0 0 clamp(22px, 3vw, 32px);
+    padding-block: var(--step-padding);
+    border: 1px solid var(--color-ink-200);
+    border-radius: 16px;
+    background: white;
+}
+.idea-steps::before {
+    position: absolute;
+    inset-inline: 12.5%;
+    inset-block-end: calc(var(--step-padding) + var(--step-marker-size) / 2 - 1px);
+    border-block-start: 2px dotted var(--color-ink-400);
+    content: '';
+}
+.idea-steps button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-direction: column;
+    gap: 11px;
+    width: 100%;
+    height: 100%;
+    min-height: 72px;
+    padding-inline: 4px;
+    color: var(--color-ink-600);
+    font-size: clamp(11px, 2.5vw, 12px);
+    font-weight: 500;
+    text-align: center;
+}
+.idea-step-title {
+    padding: 5px 10px;
+    border-radius: 999px;
+    line-height: 1.4;
+}
+.idea-step-marker {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--step-marker-size);
+    height: var(--step-marker-size);
+    border: 1px solid var(--color-ink-300);
+    border-radius: 100%;
+    background: white;
+    font-size: 11px;
+    font-weight: 600;
+}
+.idea-steps button[data-complete="true"] { color: var(--color-brand-700); cursor: pointer; }
+.idea-steps button[data-complete="true"] .idea-step-marker { color: var(--color-brand-700); background: var(--color-brand-50); border-color: var(--color-brand-300); }
+.idea-steps button[aria-current="step"] .idea-step-title { background: var(--color-brand-50); color: var(--color-brand-800); font-weight: 600; }
+.idea-steps button[aria-current="step"] .idea-step-marker { background: var(--color-brand-700); color: white; border-color: var(--color-brand-700); }
+.idea-button, .idea-pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -58,9 +113,7 @@
     font-weight: 500;
     text-align: center;
 }
-.idea-steps button { width: 100%; min-height: 42px; padding: 5px; }
-.idea-steps button[data-complete="true"] { background: var(--color-brand-50); border-color: var(--color-brand-200); color: var(--color-brand-700); cursor: pointer; }
-.idea-steps button[aria-current="step"], .idea-button.idea-primary, .idea-pill:has(input:checked) > span {
+.idea-button.idea-primary, .idea-pill:has(input:checked) > span {
     background: var(--color-brand-600);
     border-color: var(--color-brand-600);
     color: white;
@@ -95,10 +148,75 @@
 }
 .idea-panel select { appearance: auto; }
 .idea-panel textarea { min-height: 114px; resize: vertical; }
-.idea-wizard-portal .idea-wizard-wrap { max-width: none; }
-.idea-wizard-portal .idea-steps { margin-bottom: 12px; }
-.idea-wizard-portal .idea-panel { gap: 12px; padding: clamp(12px, 1.3vw, 16px); }
-.idea-wizard-portal .idea-grid { row-gap: 10px; }
+.idea-wizard-portal {
+    --idea-font: Inter, 'Noto Sans Bengali', system-ui, sans-serif;
+    font-family: var(--idea-font);
+    font-size: 13px;
+    line-height: 1.6;
+}
+html:lang(bn) .idea-wizard-portal { --idea-font: 'Noto Sans Bengali', Inter, system-ui, sans-serif; }
+.idea-wizard-portal .idea-wizard-wrap { max-width: 960px; }
+.idea-form-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px 24px;
+    margin-bottom: clamp(22px, 3vw, 34px);
+}
+.idea-form-header > div { flex: 1 1 280px; }
+.idea-form-header h1 { font-family: var(--idea-font); font-size: clamp(21px, 3vw, 27px); font-weight: 600; line-height: 1.3; letter-spacing: -.015em; }
+.idea-form-header p { max-width: 58ch; margin-top: 8px; font-size: 13px; line-height: 1.65; }
+.idea-form-header .idea-button { min-height: 44px; gap: 8px; padding-inline: 15px; color: var(--color-brand-800); }
+.idea-wizard-portal .idea-panel { gap: clamp(20px, 2.7vw, 30px); padding: clamp(18px, 3.7vw, 38px); border-radius: 16px; }
+.idea-wizard-portal .idea-panel h2 {
+    margin: 0;
+    color: var(--color-navy-900);
+    font-family: var(--idea-font);
+    font-size: clamp(17px, 2.3vw, 21px);
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: -.01em;
+}
+html:lang(bn) .idea-form-header h1, html:lang(bn) .idea-wizard-portal .idea-panel h2 { letter-spacing: normal; line-height: 1.4; }
+.idea-wizard-portal .idea-note { font-size: 12px; line-height: 1.6; }
+.idea-wizard-portal .idea-panel > h2 + .idea-note { margin-top: clamp(-20px, -1.6vw, -12px); }
+.idea-wizard-portal .idea-grid { gap: 20px 22px; }
+.idea-wizard-portal .idea-label { margin-bottom: 7px; }
+.idea-wizard-portal .idea-panel label:not(.idea-pill, .idea-consent),
+.idea-wizard-portal .idea-label { font-weight: 500; line-height: 1.5; }
+.idea-wizard-portal .idea-panel :is(input:not([type="radio"], [type="checkbox"], [type="file"]), select, textarea) {
+    min-height: 50px;
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-color: var(--color-ink-300);
+    border-radius: 10px;
+    background-color: var(--color-ink-50);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.idea-wizard-portal .idea-panel textarea { min-height: 128px; }
+.idea-wizard-portal .idea-drop label { padding: 24px 16px; font-size: 13px; }
+.idea-wizard-portal .idea-consent { line-height: 1.6; }
+.idea-wizard-portal .idea-button { font-size: 13px; font-weight: 500; }
+.idea-wizard-portal .idea-actions { gap: 10px; margin-top: clamp(18px, 2.5vw, 28px); }
+.idea-wizard-portal .idea-actions > div { flex-wrap: wrap; justify-content: flex-end; }
+.idea-wizard-portal .idea-panel :is(input:not([type="radio"], [type="checkbox"], [type="file"]), select, textarea):focus {
+    border-color: var(--color-brand-600);
+    background-color: white;
+    outline: 2px solid var(--color-brand-200);
+    outline-offset: 1px;
+}
+.idea-steps button:focus-visible, .idea-button:focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+.idea-validation {
+    margin-bottom: 16px;
+    padding: 12px 16px 12px 32px;
+    list-style: disc;
+    border: 1px solid var(--color-red-200);
+    border-radius: 10px;
+    background: var(--color-red-50);
+    color: var(--color-red-800);
+}
 .idea-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .idea-panel .idea-pill { display: inline-flex; border-radius: 999px; font-weight: 500; }
 .idea-pill:has(input) { position: relative; border: 0; }
@@ -166,6 +284,8 @@
 }
 
 @media (max-width: 560px) {
-    .idea-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 15px; }
+    .idea-steps { --step-padding: 12px; --step-marker-size: 28px; }
+    .idea-steps { margin-bottom: 16px; }
+    .idea-step-title { padding-inline: 3px; }
     .idea-grid { grid-template-columns: minmax(0, 1fr); }
 }

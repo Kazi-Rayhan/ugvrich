@@ -177,14 +177,14 @@ class IdeaSubmissionTest extends TestCase
 
     public function test_idea_form_renders(): void
     {
-        $user = User::factory()->create(['role' => User::INNOVATOR]);
-        $user->innovatorMembership()->create([
-            'member_code' => 'INV-SUPERVISOR', 'member_type' => 'lecturer',
-            'affiliation' => 'ugv', 'team_role' => 'supervisor',
-        ]);
-        $this->actingAs($user)
-            ->get(route('ideas.create'))->assertOk()
-            ->assertSeeTextInOrder(['About you', 'Your idea', 'Money needed', 'Check & send']);
+        $this->signInForSubmission()
+            ->withSession(['pending_idea_supervisors.'.auth()->id() => 'INV-SUPERVISOR'])
+            ->get('/en/innovator/ideas/create')->assertOk()
+            ->assertSeeTextInOrder(['About you', 'Your idea', 'Money needed', 'Check & send'])
+            ->assertSee('name="phone"', false)
+            ->assertDontSee('name="email"', false)
+            ->assertDontSee('name="name"', false);
+        $this->get('/innovator/ideas/create')->assertOk()->assertSeeText('প্রয়োজনীয় বাজেট');
     }
 
     public function test_an_idea_is_stored_with_its_attachment(): void
@@ -192,7 +192,8 @@ class IdeaSubmissionTest extends TestCase
         Storage::fake('public');
 
         // Step one registers (name or team, email, phone, title); step two is the file.
-        $this->post(route('ideas.store'), [
+        $this->signInForSubmission()->post(route('ideas.store'), [
+            'supervisor_ids' => 'INV-SUPERVISOR',
             'name' => 'Team Green Campus',
             'email' => 'rafiq@example.com',
             'phone' => '01700000000',
@@ -214,6 +215,10 @@ class IdeaSubmissionTest extends TestCase
     {
         Storage::fake('local');
         $user = User::factory()->create(['role' => User::INNOVATOR]);
+        $user->researcherProfile()->create([
+            'phone' => '01800000000', 'member_type' => 'faculty', 'department' => 'CSE',
+            'designation' => 'Senior Lecturer',
+        ]);
         $this->actingAs($user);
         $supervisor = User::factory()->create(['role' => User::INNOVATOR]);
         $supervisor->innovatorMembership()->create([
@@ -223,16 +228,19 @@ class IdeaSubmissionTest extends TestCase
         $this->post(route('innovator.ideas.supervisors.store'), ['supervisor_ids' => 'INV-SUPERVISOR'])
             ->assertRedirect(route('innovator.ideas.create'));
         $area = InnovationArea::create(['name' => 'Clean Mobility', 'slug' => 'clean-mobility', 'is_active' => true]);
-        $this->get(route('ideas.create'))->assertOk()->assertSeeText($area->name);
+        $form = $this->get(route('ideas.create'))->assertOk()->assertSeeText($area->name);
+        foreach (['name', 'email', 'phone', 'role', 'department', 'designation'] as $field) {
+            $form->assertDontSee('name="'.$field.'"', false);
+        }
 
         $submission = [
             'wizard' => '1',
             'name' => 'Test team',
             'email' => 'team@example.com',
             'phone' => '01700000000',
-            'role' => 'staff',
+            'role' => 'student',
             'student_id' => 'OLD-STUDENT-ID',
-            'designation' => 'Senior Lecturer',
+            'designation' => 'Different designation',
             'title' => 'Solar prototype',
             'area' => $area->slug,
             'problem' => 'Charging is expensive.',
@@ -251,6 +259,9 @@ class IdeaSubmissionTest extends TestCase
 
         $idea = IdeaSubmission::sole();
         $this->assertSame($user->id, $idea->user_id);
+        $this->assertSame($user->name, $idea->name);
+        $this->assertSame('01800000000', $idea->phone);
+        $this->assertSame('CSE', $idea->department);
         $this->assertTrue($idea->user->isInnovator());
         $this->get(route('ideas.thanks'))->assertRedirect(route('innovator.ideas.team.show', $idea));
         $this->get(route('innovator.ideas.index'))->assertOk()->assertSeeText($idea->title);
@@ -293,18 +304,20 @@ class IdeaSubmissionTest extends TestCase
 
     public function test_an_idea_needs_the_registration_details_and_a_file(): void
     {
-        $this->post(route('ideas.store'), [
+        $this->signInForSubmission()->post(route('ideas.store'), [
+            'supervisor_ids' => 'INV-SUPERVISOR',
             'name' => '',
             'email' => 'not-an-email',
             'title' => '',
-        ])->assertSessionHasErrors(['name', 'email', 'phone', 'title', 'document']);
+        ])->assertSessionHasErrors(['name', 'phone', 'title', 'document']);
 
         $this->assertSame(0, IdeaSubmission::count());
     }
 
     public function test_honeypot_submissions_are_rejected(): void
     {
-        $this->post(route('ideas.store'), [
+        $this->signInForSubmission()->post(route('ideas.store'), [
+            'supervisor_ids' => 'INV-SUPERVISOR',
             'name' => 'Spam Bot',
             'email' => 'spam@example.com',
             'phone' => '01700000000',
@@ -320,4 +333,15 @@ class IdeaSubmissionTest extends TestCase
     {
         $this->get(route('ideas.thanks'))->assertRedirect(route('startup'));
     }
+    private function signInForSubmission(): static
+    {
+        $supervisor = User::factory()->create(['role' => User::INNOVATOR]);
+        $supervisor->innovatorMembership()->create([
+            'member_code' => 'INV-SUPERVISOR', 'member_type' => 'lecturer',
+            'affiliation' => 'ugv', 'team_role' => 'supervisor',
+        ]);
+
+        return $this->actingAs(User::factory()->create(['role' => User::RESEARCHER]));
+    }
+
 }

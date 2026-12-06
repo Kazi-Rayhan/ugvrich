@@ -1,7 +1,7 @@
 <x-innovator-workspace :user="$user" section="dashboard" :notification-count="$unreadTeamNotifications" :submit-idea="false">
     @php
         $number = fn ($value) => \App\Support\Numerals::localize((string) $value);
-        $canSubmit = $user->canSubmitInnovatorIdea() && $site->ideasOpen();
+        $canSubmit = $site->ideasOpen();
     @endphp
     <header @class(['innovator-overview-hero', 'innovator-overview-hero-submit' => $canSubmit])>
         <div>

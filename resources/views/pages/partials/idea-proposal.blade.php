@@ -16,7 +16,7 @@
                     <p><strong>Our solution:</strong> <span x-text="draft.solution"></span></p>
                     <p x-show="draft.beneficiaries || draft.progress"><span x-show="draft.beneficiaries"><strong>Who will use it:</strong> <span x-text="draft.beneficiaries"></span>. </span><span x-show="draft.progress"><strong>Current stage:</strong> <span x-text="draft.progress"></span>.</span></p>
                     <p x-show="draft.novelty"><strong>What is new:</strong> <span x-text="draft.novelty"></span></p>
-                    <p x-show="prototypeEstimate" x-text="prototypeEstimate"></p>
+                    <p x-show="budgetEstimate" x-text="budgetEstimate"></p>
                 </div>
             </template>
             <p class="idea-letter-custom" x-show="draft.letter_text !== null" x-text="draft.letter_text"></p>

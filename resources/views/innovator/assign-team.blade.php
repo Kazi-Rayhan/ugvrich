@@ -19,11 +19,12 @@
         @include('innovator.idea-team', ['showAssignmentForm' => true])
     @else
         <section class="innovator-panel">
+            @php($selfSupervises = $user->canSuperviseInnovatorIdea())
             @include('innovator.team-assignment-form', [
                 'action' => route('innovator.ideas.supervisors.store'),
-                'fields' => ['supervisor_ids' => 'scan_supervisor', 'team_member_ids' => 'scan_member'],
+                'fields' => ($selfSupervises ? [] : ['supervisor_ids' => 'scan_supervisor']) + ['team_member_ids' => 'scan_member'],
                 'fieldLabels' => ['supervisor_ids' => 'required_supervisor_ids', 'team_member_ids' => 'optional_team_member_ids'],
-                'hint' => __('innovator.membership.submission_team_hint'),
+                'hint' => __($selfSupervises ? 'innovator.membership.self_supervised_team_hint' : 'innovator.membership.submission_team_hint'),
                 'button' => __('innovator.membership.continue_to_idea'),
             ])
         </section>

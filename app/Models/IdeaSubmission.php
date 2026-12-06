@@ -39,6 +39,18 @@ class IdeaSubmission extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function isLedBy(User $user): bool
+    {
+        return (int) ($this->team_leader_id ?? $this->user_id) === (int) $user->id;
+    }
+
+    public function scopeLedBy(Builder $query, User $user): Builder
+    {
+        return $query->where(fn (Builder $ideas) => $ideas
+            ->where('team_leader_id', $user->id)
+            ->orWhere(fn (Builder $original) => $original->whereNull('team_leader_id')->where('user_id', $user->id)));
+    }
+
     public function messages(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(IdeaSubmissionMessage::class);

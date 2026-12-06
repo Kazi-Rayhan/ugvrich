@@ -2,7 +2,7 @@
 
 @php
     $title ??= __('innovator.portal');
-    $submitIdea ??= $user->canSubmitInnovatorIdea();
+    $submitIdea ??= true;
     $home ??= route('innovator.dashboard');
     $profileUrl ??= route('innovator.profile');
     $navigation ??= [

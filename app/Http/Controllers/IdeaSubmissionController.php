@@ -6,17 +6,12 @@ use App\Http\Middleware\RequireIdeaSupervisor;
 use App\Models\IdeaSubmission;
 use App\Models\InnovationArea;
 use App\Models\User;
-use App\Notifications\SetInnovatorPassword;
 use App\Services\InnovatorIdeaTeam;
 use App\Support\Money;
 use App\Support\Site;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -36,9 +31,7 @@ class IdeaSubmissionController extends Controller
 
         return view('pages.submit-idea', [
             'innovator' => $innovator,
-            'innovatorPhone' => $innovator->researcherProfile
-                ? $innovator->researcherProfile->phone
-                : $innovator->ideaSubmissions()->value('phone'),
+            'profileFields' => $this->submissionProfile($innovator),
             'areas' => $this->submissionAreas(),
         ]);
     }
@@ -47,20 +40,15 @@ class IdeaSubmissionController extends Controller
     {
         $wizard = $request->boolean('wizard');
         $user = $request->user();
-        if ($wizard && ! $user) {
+        if (! $user) {
             return redirect()->setIntendedUrl(route('ideas.create'))->route('login');
         }
 
-        // Closed: nothing is saved and no welcome email is sent.
+        // Respect the submission window before validating or storing files.
         if (! $site->ideasOpen()) {
             return redirect()->route('ideas.create');
         }
-        if ($wizard && ! $user->isInnovator()) {
-            return redirect()->route('innovator.register');
-        }
-        if ($user?->isInnovator() && ! $user->canSubmitInnovatorIdea()) {
-            return redirect()->route('innovator.dashboard')->with('saved', __('innovator.membership.submit_role_required'));
-        }
+        $request->merge($wizard ? $this->submissionProfile($user) : ['email' => $user->email]);
 
         $areas = $wizard ? $this->submissionAreas() : [];
         $roster = $request->attributes->get(RequireIdeaSupervisor::class) ?? collect();
@@ -113,9 +101,6 @@ class IdeaSubmissionController extends Controller
         ]);
 
         unset($data['website']);
-        if ($user?->isInnovator()) {
-            $data['email'] = $user->email;
-        }
 
         $stored = [];
         $disk = $wizard ? 'local' : 'public';
@@ -162,58 +147,31 @@ class IdeaSubmissionController extends Controller
                 $data['document'] = $path;
             }
 
-            [$user, $isNew, $idea, $added] = DB::transaction(function () use ($request, $data, $teams, $roster) {
-                [$user, $isNew] = $this->innovatorFor($request, $data);
-                $idea = IdeaSubmission::create($data + ['user_id' => $user?->id]);
+            [$idea, $added] = DB::transaction(function () use ($user, $data, $teams, $roster) {
+                $idea = IdeaSubmission::create($data + ['user_id' => $user->id, 'team_leader_id' => $user->id]);
 
-                return [$user, $isNew, $idea, $teams->attach($idea, $roster)];
+                return [$idea, $teams->attach($idea, $roster)];
             });
         } catch (Throwable $e) {
             Storage::disk($disk)->delete($stored);
             throw $e;
         }
 
-        $teams->notify($idea, $added);
-        if ($wizard && $added->isNotEmpty()) {
-            $request->session()->forget([
-                InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id,
-                InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id,
-            ]);
-        }
-
-        // A new account gets the link to choose its password. Mail trouble is
-        // reported, never allowed to lose the idea that was just submitted.
-        $linkSent = false;
-        if ($isNew) {
-            try {
-                $user->notify(new SetInnovatorPassword(Password::broker('innovators')->createToken($user), $idea->title));
-                $linkSent = true;
-            } catch (Throwable $e) {
-                report($e);
-            }
-
-            // The account was made by this very submission, so its owner is the
-            // person here: sign them in, and the thank-you page can open their
-            // dashboard straight away. (An existing account is never signed in
-            // this way — knowing an email must not open somebody's dashboard.)
-            Auth::login($user);
-            $request->session()->regenerate();
-        }
+        $teams->notify($idea, $added->where('user_id', '!=', $user->id));
+        $request->session()->forget([
+            InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id,
+            InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id,
+        ]);
 
         return redirect()
             ->route('ideas.thanks')
             ->with('idea_submission', [
-                'id' => $wizard && Auth::check() && (int) Auth::id() === (int) $idea->user_id ? $idea->id : null,
+                'id' => $idea->id,
                 'reference' => $idea->reference,
                 'name' => $idea->name,
                 'title' => $idea->title,
                 'email' => $idea->email,
-                'account' => match (true) {
-                    $linkSent => 'new',
-                    $isNew => 'new_without_email',
-                    $user !== null => 'existing',
-                    default => null,
-                },
+                'account' => 'existing',
             ]);
     }
 
@@ -236,50 +194,6 @@ class IdeaSubmissionController extends Controller
         return Storage::disk('local')->download($attachment['path'], $attachment['name']);
     }
 
-    /**
-     * The innovator account an idea belongs to, and whether it was just made.
-     *
-     * A signed-in innovator submits as themselves. Otherwise the email decides:
-     * an innovator already registered under it gets the idea; a new address
-     * becomes a new innovator account with a random password, replaced from
-     * the emailed link. An address that belongs to staff or a researcher is
-     * left alone, and the idea is kept without an account.
-     *
-     * @return array{0: ?User, 1: bool}
-     */
-    protected function innovatorFor(Request $request, array $data): array
-    {
-        if ($request->user()?->isInnovator()) {
-            return [$request->user(), false];
-        }
-
-        // One account per address, whatever the capitals: compared and stored lowercase.
-        $email = Str::lower($data['email']);
-
-        $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
-
-        if ($existing) {
-            return [$existing->isInnovator() ? $existing : null, false];
-        }
-
-        try {
-            $user = User::create([
-                'name' => $data['name'],
-                'email' => $email,
-                'password' => Str::random(40),
-                'role' => User::INNOVATOR,
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            // A second submit raced this one (a double click) and made the
-            // account first: use that account, never a second one.
-            $existing = User::whereRaw('LOWER(email) = ?', [$email])->first();
-
-            return [$existing?->isInnovator() ? $existing : null, false];
-        }
-
-        return [$user, true];
-    }
-
     public function thanks()
     {
         $submission = session('idea_submission');
@@ -287,23 +201,38 @@ class IdeaSubmissionController extends Controller
             return redirect()->route('startup');
         }
 
-        if (isset($submission['id']) && auth()->user()?->canLeadInnovatorIdea()) {
-            $redirect = redirect()->route('innovator.ideas.team.show', $submission['id'])
-                ->with('saved', __('site.thanks.idea_title'));
-            if (in_array($submission['account'], ['new', 'new_without_email'], true)) {
-                $redirect->with('idea_account_notice', __('innovator.thanks.'.$submission['account'], ['email' => $submission['email']]));
-            }
-
-            return $redirect;
-        }
-
-        if (isset($submission['id']) && auth()->user()?->canSuperviseInnovatorIdea()) {
-            return redirect()->route('innovator.ideas.show', $submission['id'])
+        $user = auth()->user();
+        if ($user && isset($submission['id']) && IdeaSubmission::ledBy($user)->whereKey($submission['id'])->exists()) {
+            return redirect()->route('innovator.ideas.team.show', $submission['id'])
                 ->with('saved', __('site.thanks.idea_title'));
         }
 
         return view('pages.idea-thanks', [
             'submission' => $submission,
         ]);
+    }
+
+    private function submissionProfile(User $user): array
+    {
+        $profile = $user->registrationProfile();
+        $departments = config('rich.departments');
+        $savedDepartment = $profile['department'] ?? '';
+        $department = array_key_exists($savedDepartment, $departments)
+            ? $savedDepartment
+            : array_search($savedDepartment, $departments, true);
+
+        return array_filter([
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $profile['phone'],
+            'role' => match ($profile['member_type']) {
+                'faculty', 'lecturer' => 'staff',
+                'student' => 'student',
+                default => null,
+            },
+            'department' => $department ?: null,
+            'student_id' => $profile['student_id'],
+            'designation' => $profile['designation'],
+        ], static fn ($value): bool => filled($value));
     }
 }

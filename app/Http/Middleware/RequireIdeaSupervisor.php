@@ -19,9 +19,7 @@ class RequireIdeaSupervisor
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (! $user?->canLeadInnovatorIdea()
-            || (! $request->boolean('wizard') && $user->innovatorMembership?->team_role !== 'leader')
-            || ! $this->site->ideasOpen()) {
+        if (! $user || ! $this->site->ideasOpen()) {
             return $next($request);
         }
 
@@ -32,9 +30,7 @@ class RequireIdeaSupervisor
                     'supervisor_ids' => $request->session()->get($key),
                     'team_member_ids' => $request->session()->get(InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id),
                 ]
-                : $request->validate(['supervisor_ids' => ['required', 'string', 'max:800']], [
-                    'supervisor_ids.required' => __('innovator.membership.supervisor_required'),
-                ]);
+                : $request->validate(InnovatorIdeaTeam::RULES);
 
             $roster = $this->teams->resolveSubmissionTeam($input, $user);
         } catch (ValidationException $exception) {

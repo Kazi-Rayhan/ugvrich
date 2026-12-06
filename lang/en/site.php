@@ -55,7 +55,7 @@ return [
         'submit_idea' => 'Submit Your Idea',
         'idea_sign_in' => 'Sign up / Log in',
         'idea_sign_in_and_submit' => 'Sign up / Log in and Submit Your Idea',
-        'idea_sign_in_roles' => 'Supervisor · Team Leader · Team Member',
+        'idea_sign_in_roles' => 'Any signed-in user can submit an idea with one supervisor.',
         'request_consultancy' => 'Book a Consultation',
         'have_an_idea' => 'Have an idea? Submit it to RICH',
         'view_all' => 'View all',

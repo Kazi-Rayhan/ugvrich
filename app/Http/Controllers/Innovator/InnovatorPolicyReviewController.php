@@ -17,10 +17,11 @@ class InnovatorPolicyReviewController
 {
     public function show(Request $request)
     {
+        $user = $request->user();
         $policies = InnovatorRegistrationPolicy::current();
         $version = InnovatorRegistrationPolicy::version($policies);
-        $requiresSignature = $request->user()->canSubmitInnovatorIdea();
-        if ($requiresSignature && $request->user()->innovatorPolicySignatures()->where('version', $version)->exists()) {
+        if ($policies->isEmpty() || ! $user->requiresInnovatorPolicySignature()
+            || $user->innovatorPolicySignatures()->where('version', $version)->exists()) {
             return redirect()->route('innovator.dashboard');
         }
 
@@ -29,21 +30,25 @@ class InnovatorPolicyReviewController
             'description' => app()->isLocale('bn') ? ($policy->description_bn ?: $policy->description) : $policy->description,
         ]])->all();
 
-        return view('innovator.policies', compact('policies', 'version', 'requiresSignature', 'reviewItems'));
+        return view('innovator.policies', compact('version', 'reviewItems'));
     }
 
     public function acknowledge(Request $request)
     {
-        $data = $request->validate(['acknowledged' => ['accepted'], 'version' => ['required', 'string', 'size:64']]);
-        $policies = InnovatorRegistrationPolicy::current();
-        $version = InnovatorRegistrationPolicy::version($policies);
         $user = $request->user();
+        $policies = InnovatorRegistrationPolicy::current();
+        if ($policies->isEmpty() || ! $user->requiresInnovatorPolicySignature()) {
+            return redirect()->route('innovator.dashboard');
+        }
+
+        $data = $request->validate(['acknowledged' => ['accepted'], 'version' => ['required', 'string', 'size:64']]);
+        $version = InnovatorRegistrationPolicy::version($policies);
 
         if (! hash_equals($version, $data['version'])) {
             throw ValidationException::withMessages(['acknowledged' => __('innovator.policy_review.changed')]);
         }
 
-        if ($policies->isNotEmpty() && $user->canSubmitInnovatorIdea()) {
+        if (! $user->innovatorPolicySignatures()->where('version', $version)->exists()) {
             $input = $request->validate([
                 ...array_fill_keys($policies->pluck('id')->map(fn ($id) => 'reviewed.'.$id)->all(), ['accepted']),
                 'signature' => ['required', 'string', 'max:180000'],
@@ -76,8 +81,6 @@ class InnovatorPolicyReviewController
                 throw $exception;
             }
         }
-
-        $user->innovatorMembership?->update(['policy_review_required' => false]);
 
         return redirect()->route('innovator.dashboard');
     }

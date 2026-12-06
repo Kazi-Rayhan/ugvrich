@@ -45,7 +45,7 @@
 .member-registration-header h1 { color: var(--color-navy-900); font: 800 clamp(23px, 3vw, 38px)/1.14 var(--font-display); letter-spacing: -.035em; text-wrap: balance; }
 .member-registration-header p { max-width: 53ch; margin-top: 8px; color: var(--color-ink-600); font-size: 14px; line-height: 1.55; }
 .member-registration-fields, .member-registration-grid { display: grid; gap: 13px; min-width: 0; }
-.member-registration-fields input, .member-registration-fields select {
+.member-registration-fields input:not([type="checkbox"]), .member-registration-fields select {
     width: 100%;
     min-height: 43px;
     padding: 9px 12px;
@@ -60,6 +60,40 @@
 .member-registration-fields select { appearance: auto; }
 .member-registration-section { min-width: 0; padding: 10px 0 0; border-top: 1px solid var(--color-ink-200); }
 .member-registration-section legend { padding-inline-end: 9px; color: var(--color-brand-800); font: 750 13px/1.3 var(--font-display); }
+.member-supervision {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 12px;
+    border: 1px solid var(--color-ink-200);
+    border-radius: 12px;
+    background: var(--color-ink-50);
+    cursor: pointer;
+}
+.member-supervision:is(:hover, :has(input:checked)) {
+    border-color: var(--color-brand-400);
+    background: var(--color-brand-50);
+}
+.member-supervision-icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--color-brand-100);
+    color: var(--color-brand-700);
+}
+.member-supervision-copy { color: var(--color-navy-900); font-size: 14px; font-weight: 700; }
+.member-supervision-copy small { display: block; margin-top: 2px; color: var(--color-ink-600); font-size: 12px; font-weight: 400; }
+.member-supervision input {
+    appearance: auto;
+    inline-size: 20px;
+    block-size: 20px;
+    accent-color: var(--color-brand-700);
+    cursor: pointer;
+}
 .member-registration-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 5px; }
 .member-registration-actions .btn-primary { gap: 14px; border-radius: 9px; }
 .member-registration-actions a { color: var(--color-brand-700); font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }

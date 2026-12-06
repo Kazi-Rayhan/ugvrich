@@ -26,8 +26,7 @@
                 </div>
                 @php
                     $memberType = old('member_type', ($savedProfile['member_type'] ?? null) === 'faculty' ? 'lecturer' : 'student');
-                    $teamRole = request('team_role') === 'supervisor' ? 'supervisor' : 'leader';
-                    $defaults = ['member_type' => $memberType, 'affiliation' => $savedProfile['affiliation'] ?? 'ugv', 'team_role' => $teamRole];
+                    $defaults = ['member_type' => $memberType, 'affiliation' => $savedProfile['affiliation'] ?? 'ugv'];
                 @endphp
                 <form method="POST" action="{{ route('innovator.register.store') }}" class="member-registration-fields" x-data="{ type: @js($memberType) }">
                     @csrf
@@ -49,7 +48,6 @@
                         @foreach ([
                             'member_type' => ['student' => __('innovator.membership.student'), 'lecturer' => __('innovator.membership.lecturer')],
                             'affiliation' => ['ugv' => 'UGV', 'external' => __('innovator.membership.external')],
-                            'team_role' => trans('innovator.membership.roles'),
                         ] as $name => $options)
                             <label class="grid gap-2 text-sm font-semibold text-ink-700">
                                 {{ __('innovator.membership.'.$name) }}
@@ -68,6 +66,19 @@
                             <x-form.field name="designation" :label="__('innovator.membership.designation')" :value="$savedProfile['designation'] ?? null" ::disabled="type !== 'lecturer'" ::required="type === 'lecturer'" maxlength="150" />
                         </div>
                         </div>
+                        <label class="member-supervision" x-show="type === 'lecturer'" x-cloak>
+                            <span class="member-supervision-icon" aria-hidden="true">
+                                <x-ui-icon name="academic" class="size-5" />
+                            </span>
+                            <span class="member-supervision-copy">
+                                <span id="supervision-label">{{ __('innovator.membership.available_to_supervise') }}</span>
+                                <small id="supervision-help">{{ __('innovator.membership.supervision_help') }}</small>
+                            </span>
+                            <input type="checkbox" name="can_supervise" value="1" :disabled="type !== 'lecturer'"
+                                   aria-labelledby="supervision-label" aria-describedby="supervision-help"
+                                   @checked(old('can_supervise', request('team_role') === 'supervisor'))>
+                            @error('can_supervise')<span class="col-span-full text-sm text-red-700">{{ $message }}</span>@enderror
+                        </label>
                     </fieldset>
                     @guest
                     <fieldset class="member-registration-section">
@@ -83,6 +94,9 @@
                         @guest
                             <a href="{{ route('login') }}">{{ __('site.nav.login') }}</a>
                         @endguest
+                        @ideasopen
+                            <a href="{{ route('ideas.create') }}">{{ __('site.actions.submit_idea') }}</a>
+                        @endideasopen
                     </div>
                 </form>
             </div>

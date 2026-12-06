@@ -28,8 +28,7 @@ use Illuminate\Validation\ValidationException;
  * The innovator side of the site: choosing a password from the emailed link,
  * the dashboard of one's own ideas, and signing out.
  *
- * Members register directly. First-time idea submitters can also receive a
- * password setup link from IdeaSubmissionController.
+ * Password setup links issued to earlier submitters remain valid.
  */
 class InnovatorController extends Controller
 {
@@ -77,6 +76,7 @@ class InnovatorController extends Controller
             'user' => $user,
             'idea' => $selected,
             'ownsIdea' => $ownsIdea,
+            'leadsIdea' => $selected->isLedBy($user),
             'messages' => $ownsIdea ? $selected->messages()->where('kind', 'message')->oldest()->get() : collect(),
             'team' => $selected->team()->orderBy('users.name')->get(),
             'stages' => Vocabulary::all('idea_stages'),
@@ -205,7 +205,7 @@ class InnovatorController extends Controller
     {
         $version = $request->input('version');
         $completed = DB::transaction(function () use ($request, $idea, $phase, $version): bool {
-            $record = $request->user()->ideaSubmissions()->lockForUpdate()->findOrFail($idea);
+            $record = IdeaSubmission::ledBy($request->user())->lockForUpdate()->findOrFail($idea);
             abort_unless($record->hasTimelineAccess(), 403);
             if ($phase !== $record->completedPhaseCount() || $record->currentPhase() === null
                 || ! is_string($version) || ! hash_equals($record->currentPhaseVersion(), $version)) {
@@ -224,8 +224,8 @@ class InnovatorController extends Controller
     public function showTeam(Request $request, int $idea)
     {
         $user = $request->user();
-        abort_unless($user->canLeadInnovatorIdea(), 403);
-        $record = $user->ideaSubmissions()->findOrFail($idea);
+        $record = IdeaSubmission::visibleToInnovator($user)->findOrFail($idea);
+        abort_unless($record->isLedBy($user), 403);
 
         return view('innovator.assign-team', [
             'user' => $user,
@@ -237,8 +237,6 @@ class InnovatorController extends Controller
     public function showSubmissionSupervisors(Request $request)
     {
         $user = $request->user();
-        abort_unless($user->canLeadInnovatorIdea(), 403);
-
         return view('innovator.assign-team', [
             'user' => $user,
             'idea' => null,
@@ -252,19 +250,16 @@ class InnovatorController extends Controller
     public function selectSubmissionSupervisors(Request $request, InnovatorIdeaTeam $teams)
     {
         $user = $request->user();
-        abort_unless($user->canLeadInnovatorIdea(), 403);
-
         try {
-            $input = $request->validate([
-                'supervisor_ids' => ['required', 'string', 'max:800'],
-            ] + InnovatorIdeaTeam::RULES, ['supervisor_ids.required' => __('innovator.membership.supervisor_required')]);
+            $input = $request->validate(InnovatorIdeaTeam::RULES);
             $roster = $teams->resolveSubmissionTeam($input, $user);
         } catch (ValidationException $exception) {
             throw $exception->redirectTo(route('innovator.ideas.supervisors'));
         }
 
         $request->session()->put([
-            InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id => $roster->where('assignment_role', 'supervisor')->pluck('member_code')->implode(', '),
+            InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id => $roster->where('assignment_role', 'supervisor')
+                ->where('user_id', '!=', $user->id)->first()?->member_code,
             InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id => $roster->where('assignment_role', 'member')->pluck('member_code')->implode(', '),
         ]);
 
@@ -274,11 +269,18 @@ class InnovatorController extends Controller
     public function addTeam(Request $request, int $idea, InnovatorIdeaTeam $teams)
     {
         $user = $request->user();
-        abort_unless($user->canLeadInnovatorIdea(), 403);
-        $record = $user->ideaSubmissions()->findOrFail($idea);
+        $record = IdeaSubmission::visibleToInnovator($user)->findOrFail($idea);
+        abort_unless($record->isLedBy($user), 403);
         $roster = $teams->resolve($request->validate(InnovatorIdeaTeam::RULES), $user);
-        $added = DB::transaction(function () use ($record, $roster, $teams) {
+        $added = DB::transaction(function () use ($record, $roster, $teams, $user) {
             $locked = IdeaSubmission::lockForUpdate()->findOrFail($record->id);
+            abort_unless($locked->isLedBy($user), 403);
+            if ($supervisor = $roster->firstWhere('assignment_role', 'supervisor')) {
+                $existing = $locked->team()->wherePivot('team_role', 'supervisor')->pluck('users.id');
+                if ($existing->isNotEmpty() && ! $existing->contains($supervisor->user_id)) {
+                    throw ValidationException::withMessages(['supervisor_ids' => __('innovator.membership.supervisor_already_assigned')]);
+                }
+            }
             $added = $teams->attach($locked, $roster);
             if ($locked->isApproved() && $added->isNotEmpty()) {
                 Notification::sendNow($added->pluck('user'), new IdeaApproved($locked, agreementSigned: $locked->hasTimelineAccess()));
@@ -290,6 +292,34 @@ class InnovatorController extends Controller
 
         return redirect()->route('innovator.ideas.team.show', $record)
             ->with('saved', __($added->isEmpty() ? 'innovator.membership.no_team_changes' : 'innovator.membership.team_saved'));
+    }
+
+    public function transferLeadership(Request $request, int $idea)
+    {
+        $user = $request->user();
+        $record = IdeaSubmission::visibleToInnovator($user)->findOrFail($idea);
+        abort_unless($record->isLedBy($user), 403);
+        $data = $request->validate(['leader_id' => ['required', 'integer']]);
+
+        DB::transaction(function () use ($record, $user, $data) {
+            $locked = IdeaSubmission::lockForUpdate()->findOrFail($record->id);
+            abort_unless($locked->isLedBy($user), 403);
+
+            $successor = $locked->team()->wherePivot('team_role', 'member')->find($data['leader_id']);
+            if (! $successor || $successor->is($user)) {
+                throw ValidationException::withMessages(['leader_id' => __('innovator.membership.transfer_invalid')]);
+            }
+
+            $wasSupervisor = $locked->team()->wherePivot('team_role', 'supervisor')->whereKey($user->id)->exists();
+            $locked->team()->syncWithoutDetaching([
+                $user->id => ['team_role' => $wasSupervisor ? 'supervisor' : 'member'],
+                $successor->id => ['team_role' => 'leader'],
+            ]);
+            $locked->update(['team_leader_id' => $successor->id]);
+        });
+
+        return redirect()->route('innovator.ideas.show', $record)
+            ->with('saved', __('innovator.membership.leadership_transferred'));
     }
 
     public function message(Request $request, int $idea)

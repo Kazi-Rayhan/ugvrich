@@ -23,9 +23,17 @@ class InnovatorIdeaTeam
 
     public function resolveSubmissionTeam(array $data, User $leader): Collection
     {
+        if ($leader->canSuperviseInnovatorIdea()) {
+            unset($data['supervisor_ids']);
+            $supervisor = $leader->innovatorMembership;
+            $supervisor->assignment_role = 'supervisor';
+
+            return $this->resolve($data, $leader)->push($supervisor);
+        }
+
         $roster = $this->resolve($data, $leader);
 
-        if (! $roster->contains('assignment_role', 'supervisor')) {
+        if ($roster->where('assignment_role', 'supervisor')->count() !== 1) {
             throw ValidationException::withMessages(['supervisor_ids' => __('innovator.membership.supervisor_required')]);
         }
 
@@ -35,7 +43,7 @@ class InnovatorIdeaTeam
     /**
      * @return Collection<int, InnovatorMembership>
      */
-    public function resolve(array $data, ?User $leader): Collection
+    public function resolve(array $data, User $leader): Collection
     {
         $roster = collect();
         foreach (['team_member_ids' => 'member', 'supervisor_ids' => 'supervisor'] as $field => $role) {
@@ -43,16 +51,17 @@ class InnovatorIdeaTeam
             if ($codes === []) {
                 continue;
             }
-            if (! $leader?->canLeadInnovatorIdea()) {
-                throw ValidationException::withMessages([$field => __('innovator.membership.leader_required')]);
+            if ($role === 'supervisor' && count($codes) !== 1) {
+                throw ValidationException::withMessages([$field => __('innovator.membership.supervisor_required')]);
             }
             if (count($codes) > 20) {
                 throw ValidationException::withMessages([$field => __('innovator.membership.too_many_ids')]);
             }
             $matches = InnovatorMembership::query()->with('user')->whereIn('member_code', $codes)
                 ->where('user_id', '!=', $leader->id)
-                ->where(fn ($query) => $query->where('team_role', $role)
-                    ->when($role === 'supervisor', fn ($query) => $query->orWhere('can_supervise', true)))
+                ->when($role === 'supervisor', fn ($query) => $query->where(
+                    fn ($membership) => $membership->where('team_role', 'supervisor')->orWhere('can_supervise', true),
+                ))
                 ->get();
             if ($matches->count() !== count($codes) || $roster->whereIn('id', $matches->modelKeys())->isNotEmpty()) {
                 throw ValidationException::withMessages([$field => __('innovator.membership.invalid_ids')]);
