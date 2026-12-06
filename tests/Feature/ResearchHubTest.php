@@ -54,6 +54,29 @@ class ResearchHubTest extends TestCase
         }
     }
 
+    public function test_research_support_contact_form_uses_the_contact_inbox(): void
+    {
+        $support = route('en.research.support');
+        $action = route('en.contact.store');
+
+        $this->get($support)->assertOk()
+            ->assertSee('id="message-form"', escape: false)
+            ->assertSee($action, escape: false)
+            ->assertSee(route('en.research.support.request'), escape: false);
+
+        $message = [
+            'name' => 'Research Visitor',
+            'email' => 'visitor@example.org',
+            'message' => 'I have a question for the Research Office.',
+        ];
+
+        $this->from($support)->post($action, $message)
+            ->assertRedirect($support.'#message-form')
+            ->assertSessionHas('contact_sent', true);
+
+        $this->assertDatabaseHas('contact_messages', $message);
+    }
+
     public function test_unwanted_planned_and_counting_sections_are_not_rendered(): void
     {
         $page = $this->get(route('en.research.overview'))->assertOk();

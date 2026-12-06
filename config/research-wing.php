@@ -8,7 +8,7 @@ return [
         'research.partners' => 'Partner With Us',
         'research.programs' => 'Programs',
         'research.collaborate' => 'Collaborate with us',
-        'research.support' => 'Support',
+        'research.support' => 'Support & Contact',
     ],
     'policies' => [
         'research-ethics' => [

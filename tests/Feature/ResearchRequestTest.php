@@ -301,8 +301,8 @@ class ResearchRequestTest extends TestCase
         $page->assertSee(route('en.research.support'), escape: false);
         $page->assertSee('href="#areas"', escape: false)
             ->assertSee('id="areas" aria-labelledby="rw-registration-path-heading"', escape: false)
-            ->assertSeeTextInOrder(['Become a Member', 'Find your path'])
-            ->assertDontSee('>Join RICH</a>', escape: false);
+            ->assertSeeTextInOrder(['Learn more', 'Find your path'])
+            ->assertSee('class="rw-button rw-primary rw-join-link" href="'.route('en.login').'"', escape: false);
 
         $user = User::factory()->create(['role' => User::RESEARCHER]);
         $this->get('/en/research/proposal')->assertRedirect('/en/login?from=research-proposal');
