@@ -10,6 +10,10 @@ return [
         'research.collaborate' => 'Collaborate with us',
         'research.support' => 'Support & Contact',
     ],
+    'expert_policies' => [
+        'internal-research-experts' => 'Internal Research Experts',
+        'external-research-experts' => 'External Research Experts',
+    ],
     'policies' => [
         'research-ethics' => [
             'Research Ethics Policy',

@@ -58,7 +58,7 @@ Route::view('/research/programs', 'pages.research.programs')->name('research.pro
 Route::get('/research/overview', [PageController::class, 'researchOverview'])->name('research.overview');
 // The planning document the hub page is drawn from.
 Route::get('/research/framework', [PageController::class, 'researchFramework'])->name('research.framework');
-Route::view('/research/policies', 'pages.research.policies')->name('research.policies');
+Route::get('/research/policies', [PageController::class, 'researchPolicies'])->name('research.policies');
 Route::get('/research/policies/{policy}', [PageController::class, 'researchPolicy'])->name('research.policy');
 
 // What a researcher can send the wing: a support request, or a proposal.

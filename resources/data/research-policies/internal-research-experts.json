@@ -1,0 +1,347 @@
+{
+    "title": "Internal Research Experts",
+    "cover": "Research Policy for UGV Faculty",
+    "control": {
+        "Document title": "Research Policy for UGV Faculty (Internal Research Experts)",
+        "Document No.": "UGV-RICH/RW/POL-01",
+        "Version": "UGV-RICH/IRE-1.0",
+        "Applicable to": "All UGV faculty and research staff",
+        "Prepared by": "Research Wing, UGV RICH",
+        "Approving authority": "Academic Council",
+        "Date of approval": "01-12-2026",
+        "Effective date": "07-12-2026",
+        "Review cycle": "Every two (2) years or as required"
+    },
+    "sections": [
+        {
+            "heading": "1. Introduction and Purpose",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "The University of Global Village (UGV), Barishal, through the Research, Innovation and Consultation Hub (UGV RICH), promotes research, innovation, industry collaboration, consultancy and entrepreneurship. This policy sets out the rights, responsibilities and support mechanisms for UGV faculty members who act as Internal Research Experts."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "The policy aims to build a vibrant, ethical and productive research culture; to ensure transparent allocation of research support; and to align faculty research with the University’s academic mission and national development priorities."
+                }
+            ]
+        },
+        {
+            "heading": "2. Scope and Definitions",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "This policy applies to all full-time and part-time faculty members, lecturers, lab instructors engaged in research, and research assistants working under faculty supervision at UGV."
+                },
+                {
+                    "type": "table",
+                    "value": [
+                        [
+                            "Term",
+                            "Meaning"
+                        ],
+                        [
+                            "Internal Research Expert (IRE)",
+                            "A UGV faculty member registered with UGV RICH as a researcher, supervisor, reviewer or consultant."
+                        ],
+                        [
+                            "Principal Investigator (PI)",
+                            "The IRE with overall responsibility for a research project."
+                        ],
+                        [
+                            "Co-Investigator (Co-I)",
+                            "An IRE or approved external collaborator who contributes substantially to a project."
+                        ],
+                        [
+                            "Research Wing",
+                            "The research unit of UGV RICH that administers this policy."
+                        ],
+                        [
+                            "Research Output",
+                            "Publications, datasets, software, prototypes, designs, reports and any other result of research."
+                        ],
+                        [
+                            "RICH Committee",
+                            "The body of UGV RICH responsible for approving proposals, funding and compliance matters."
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "3. Guiding Principles",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Academic freedom exercised with integrity, accountability and respect for the law.",
+                        "Merit-based, transparent and equitable access to funding, facilities and recognition.",
+                        "Quality over quantity: publication in credible, indexed and peer-reviewed outlets.",
+                        "Interdisciplinary and inter-departmental collaboration.",
+                        "Protection of research participants, data, institutional reputation and intellectual property."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "4. Registration as an Internal Research Expert",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "4.1 Every faculty member who wishes to lead or join research projects supported by UGV RICH shall register on the Expert Registration Form maintained by the Research Wing."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "4.2 The registration shall record academic qualifications, research areas, publication record, ORCID/Google Scholar profile and consultancy interests."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "4.3 Registered experts may be listed in the RICH Expert Directory, subject to the individual’s consent."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "4.4 Profiles shall be updated at least once every academic year."
+                }
+            ]
+        },
+        {
+            "heading": "5. Research Project Cycle",
+            "blocks": [
+                {
+                    "type": "heading",
+                    "value": "5.1 Proposal submission"
+                },
+                {
+                    "type": "paragraph",
+                    "value": "Proposals shall be submitted through the Head of Department to the Research Wing using the prescribed template, including objectives, methodology, timeline, budget, ethics statement and expected outputs."
+                },
+                {
+                    "type": "heading",
+                    "value": "5.2 Evaluation"
+                },
+                {
+                    "type": "paragraph",
+                    "value": "Proposals are screened by the Research Wing and evaluated by at least two reviewers, internal or external, using the criteria below."
+                },
+                {
+                    "type": "table",
+                    "value": [
+                        [
+                            "Criterion",
+                            "Weight (%)",
+                            "Remarks"
+                        ],
+                        [
+                            "Originality and significance",
+                            "25",
+                            "Novelty, relevance to national needs"
+                        ],
+                        [
+                            "Methodological soundness",
+                            "25",
+                            "Design, feasibility"
+                        ],
+                        [
+                            "Investigator capacity and track record",
+                            "20",
+                            "Prior outputs"
+                        ],
+                        [
+                            "Budget realism and value for money",
+                            "15",
+                            "Justified costs"
+                        ],
+                        [
+                            "Expected impact and outputs",
+                            "15",
+                            "Publication, IP, policy, community"
+                        ]
+                    ]
+                },
+                {
+                    "type": "heading",
+                    "value": "5.3 Approval and funding"
+                },
+                {
+                    "type": "paragraph",
+                    "value": "The RICH Committee approves proposals and funding in line with the annual research budget approved by the University. Funding is released in instalments linked to milestones. Unspent funds revert to the University."
+                },
+                {
+                    "type": "heading",
+                    "value": "Annual Internal Research Funding and Publication Support"
+                },
+                {
+                    "type": "paragraph",
+                    "value": "To promote research excellence and scholarly publications, UGV shall provide annual research and publication support to five (5) selected internal researchers under the following categories:"
+                },
+                {
+                    "type": "paragraph",
+                    "value": "1. External Journal Publication Grant (1 Researcher): One selected researcher shall receive financial assistance for publishing a research paper in a reputable peer-reviewed journal, subject to predefined academic and publication criteria. The grant shall be governed by a formal Memorandum of Understanding (MoU) between the researcher and the University."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "2. UGV Journal Publication Support (4 Researchers): Four selected researchers shall receive a full waiver of applicable publication fees for publishing in UGV's official journal(s). They may also be awarded a special institutional designation in recognition of their research contributions."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "3. Selection and Conditions: Selection shall be based on research quality, originality, academic merit, and institutional priorities. All manuscripts must comply with the University's research ethics and the respective journal's editorial and peer-review policies. Selection for funding or fee waiver shall not guarantee publication."
+                },
+                {
+                    "type": "heading",
+                    "value": "5.4 Monitoring and closure"
+                },
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Progress reports are submitted at the mid-point and on completion.",
+                        "A final report and evidence of outputs shall be submitted within 30 days of project closure.",
+                        "Failure to submit reports may result in suspension of further research support."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "6. Rights and Entitlements of Internal Research Experts",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Access to competitive annual research funding and UGV laboratories, library and digital resources.",
+                        "Support for conference participation, workshops, article processing charges and publication, subject to budget availability.",
+                        "Recognition in promotion, appraisal and awards in accordance with University rules.",
+                        "Fair share in authorship and in benefits from commercialisation as per the UGV Intellectual Property Policy.",
+                        "Reasonable allocation of workload or research time, as determined by the Head of Department and approved by the University."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "7. Responsibilities of Internal Research Experts",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Conduct research honestly, accurately and in compliance with ethical, legal and funder requirements.",
+                        "Use funds only for approved purposes and maintain proper financial records.",
+                        "Acknowledge UGV and UGV RICH in all outputs using the approved affiliation format.",
+                        "Deposit a copy of each output (or metadata) with the Research Wing for the institutional record.",
+                        "Disclose any conflict of interest and any external consultancy or engagement related to the project.",
+                        "Mentor students and junior colleagues and involve them in research where appropriate."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "8. Research Ethics and Integrity",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "8.1 Research involving human participants, animals, sensitive data or biosafety risks requires prior ethical clearance from the competent UGV committee."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "8.2 Fabrication, falsification, plagiarism, duplicate publication, gift authorship and predatory-journal publication are research misconduct."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "8.3 Authorship shall follow internationally accepted criteria (substantial contribution, drafting or revision, final approval, accountability). Similarity checking is mandatory before submission."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "8.4 Data shall be stored securely, with participant privacy protected, and retained for a minimum of five (5) years after project completion unless a longer period is required."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "8.5 Allegations of misconduct shall be handled under Section 13."
+                }
+            ]
+        },
+        {
+            "heading": "9. Publications, Open Access and Dissemination",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "IREs are encouraged to publish in reputable peer-reviewed journals and conferences indexed in recognised databases (such as Scopus or Web of Science) or those approved by the University Grants Commission (UGC) of Bangladesh. Where possible, accepted manuscripts and datasets should be shared in open repositories without infringing publisher or IP rights."
+                }
+            ]
+        },
+        {
+            "heading": "10. Collaboration and External Engagement",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "10.1 IREs may collaborate with external research experts, industry, government and NGOs through UGV RICH. All formal collaborations require a written agreement or MOU as per the UGV RICH MOU framework."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "10.2 Consultancy undertaken by IREs through UGV RICH shall be recorded and revenue shared in accordance with the approved revenue-sharing schedule."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "10.3 Private consultancy that uses UGV name, facilities or resources requires prior written approval."
+                }
+            ]
+        },
+        {
+            "heading": "11. Intellectual Property",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "Ownership, disclosure and commercialisation of research outputs are governed by the UGV Intellectual Property Policy (UGV-RICH/RW/POL-01), which forms part of this policy."
+                }
+            ]
+        },
+        {
+            "heading": "12. Capacity Building and Recognition",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Regular training in research methods, scientific writing, grant writing, research ethics and data analysis.",
+                        "Annual UGV RICH Research Awards for outstanding researchers, innovators and mentors.",
+                        "Seed funding and mentoring for early-career researchers."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "13. Misconduct, Grievance and Disciplinary Action",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "13.1 Allegations shall be submitted in writing to the Director, UGV RICH, who refers them to a Research Integrity Committee of at least three members."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "13.2 The accused shall be informed in writing and given a fair opportunity to respond."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "13.3 Sanctions may include warning, retraction or correction of outputs, recovery of funds, suspension of research privileges and referral to the University’s disciplinary authority."
+                }
+            ]
+        },
+        {
+            "heading": "14. Review, Amendment and Interpretation",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "The Research Wing shall review this policy every two years. Amendments take effect upon approval by the competent authority. In case of doubt, the interpretation of the Director, UGV RICH, shall prevail."
+                },
+                {
+                    "type": "table",
+                    "value": [
+                        [
+                            "Prepared by",
+                            "Approved by"
+                        ],
+                        [
+                            "Deputy Director, UGV RICH (Research Wing)",
+                            "Director, UGV RICH"
+                        ]
+                    ]
+                }
+            ]
+        }
+    ]
+}

@@ -29,7 +29,7 @@
                         <li><a href="{{ route('research.policy', 'publication-and-authorship') }}">Publication & Authorship Policy</a></li>
                         <li><a href="{{ route('research.policies') }}">All policies</a></li>
                     @else
-                        @foreach (config('research-wing.policies') as $slug => [$title])
+                        @foreach (config('research-wing.expert_policies') as $slug => $title)
                             <li><a href="{{ route('research.policy', $slug) }}">{{ $title }}</a></li>
                         @endforeach
                     @endif

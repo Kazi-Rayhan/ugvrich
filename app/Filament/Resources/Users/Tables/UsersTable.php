@@ -2,13 +2,16 @@
 
 namespace App\Filament\Resources\Users\Tables;
 
+use App\Models\Role;
 use App\Models\User;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Password;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -22,6 +25,30 @@ class UsersTable
                 TextColumn::make('name')->searchable()->weight('semibold'),
                 TextColumn::make('email')->searchable()->copyable(),
                 TextColumn::make('created_at')->label('Added')->since()->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('assigned_role')
+                    ->label('Role')
+                    ->options(fn () => Role::query()->orderBy('display_name')->pluck('display_name', 'id'))
+                    ->searchable()
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        filled($data['value'] ?? null),
+                        fn (Builder $query): Builder => $query->where(
+                            fn (Builder $query): Builder => $query
+                                ->where('role_id', $data['value'])
+                                ->orWhereHas('roles', fn (Builder $roles): Builder => $roles->whereKey($data['value'])),
+                        ),
+                    )),
+                SelectFilter::make('role')
+                    ->label('Account type')
+                    ->options([
+                        User::ADMIN => 'Staff',
+                        User::RESEARCHER => 'Researcher',
+                        User::INNOVATOR => 'Innovator',
+                        User::EXPERT => 'Consultancy expert',
+                        User::INNOVATION_EXPERT => 'Innovation expert',
+                        User::CLIENT => 'Client',
+                    ]),
             ])
             ->recordActions([
                 Action::make('login_as')

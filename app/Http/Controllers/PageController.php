@@ -104,12 +104,31 @@ class PageController extends Controller
         return view('pages.research.funding');
     }
 
+    public function researchPolicies()
+    {
+        $policies = [];
+        foreach (config('research-wing.expert_policies') as $slug => $title) {
+            $policies[$slug] = $this->expertPolicy($slug);
+        }
+
+        return view('pages.research.policies', compact('policies'));
+    }
+
     public function researchPolicy(string $policy)
     {
+        if (array_key_exists($policy, config('research-wing.expert_policies'))) {
+            return view('pages.research.expert-policy', ['policy' => $this->expertPolicy($policy)]);
+        }
+
         $record = config('research-wing.policies')[$policy] ?? null;
         abort_if($record === null, 404);
 
         return view('pages.research.policy', ['record' => $record, 'slug' => $policy]);
+    }
+
+    private function expertPolicy(string $slug): array
+    {
+        return json_decode(file_get_contents(resource_path("data/research-policies/{$slug}.json")), true, flags: JSON_THROW_ON_ERROR);
     }
 
     public function researchCall(string $call)

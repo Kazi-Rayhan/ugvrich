@@ -1,0 +1,252 @@
+{
+    "title": "External Research Experts",
+    "cover": "Research Policy",
+    "control": {
+        "Document title": "Research Policy for Engagement, Collaboration and Affiliation (External Research Experts)",
+        "Document No.": "UGV-RICH/RW/ERE/POL-01",
+        "Version": "UGV-RICH/ERE-1.0",
+        "Prepared by": "Research Wing, UGV RICH",
+        "Approving authority": "Academic Council",
+        "Date of approval": "01-12-2026",
+        "Effective date": "07-12-2026",
+        "Review cycle": "Every two (2) years or as required"
+    },
+    "sections": [
+        {
+            "heading": "1. Introduction and Purpose",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "UGV RICH welcomes the contribution of researchers, industry professionals, practitioners and academics from outside UGV. This policy defines how External Research Experts are identified, engaged, supported and held accountable, so that collaboration is productive, ethical and mutually beneficial."
+                }
+            ]
+        },
+        {
+            "heading": "2. Scope and Categories",
+            "blocks": [
+                {
+                    "type": "table",
+                    "value": [
+                        [
+                            "Category",
+                            "Description"
+                        ],
+                        [
+                            "Visiting / Adjunct Researcher",
+                            "Academic or professional from another institution engaged for a defined period on UGV research."
+                        ],
+                        [
+                            "Industry / Practitioner Expert",
+                            "Professional from industry, government or NGO contributing applied expertise or consultancy."
+                        ],
+                        [
+                            "Research Collaborator",
+                            "Partner researcher working jointly on a funded or unfunded project under an agreement."
+                        ],
+                        [
+                            "External Reviewer / Advisor",
+                            "Expert who evaluates proposals, outputs or advises RICH committees."
+                        ],
+                        [
+                            "Overseas / International Expert",
+                            "Foreign national or overseas-based researcher, subject to applicable visa and legal requirements."
+                        ],
+                        [
+                            "Postdoctoral / Research Associate (External)",
+                            "Researcher temporarily affiliated with UGV RICH for a specified project."
+                        ]
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "3. Eligibility and Selection",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Relevant qualifications and a verifiable research or professional record.",
+                        "No unresolved record of research misconduct, plagiarism or legal conflict.",
+                        "Alignment of the expert’s area with UGV RICH priorities (research, innovation, consultancy).",
+                        "Recommendation by a UGV faculty member or Head of Department, and approval by the Director, UGV RICH."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "4. Engagement Process",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "4.1 The expert submits the External Expert Application Form with CV, publication list, references and a statement of proposed contribution."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "4.2 The Research Wing screens applications; the RICH Committee approves engagement."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "4.3 An Engagement Letter or MOU defines scope, duration, deliverables, remuneration (if any), confidentiality and IP terms."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "4.4 Approved experts are listed in the RICH Expert Directory with their consent, labelled as External."
+                }
+            ]
+        },
+        {
+            "heading": "5. Terms of Engagement",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Duration: normally 6 to 24 months, renewable subject to performance review.",
+                        "Affiliation: experts may use the title “Visiting/Adjunct Researcher, UGV RICH” only during the engagement and only for engagement-related work.",
+                        "Remuneration: honorarium, consultancy fee or project-based payment as approved in the budget; no payment without a written agreement.",
+                        "Expenses: reasonable travel and subsistence for approved activities, with receipts.",
+                        "Facilities: access to UGV labs, library and data only for approved purposes and under UGV rules."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "6. Rights of External Research Experts",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Respectful, non-discriminatory treatment and clear written terms.",
+                        "Appropriate authorship and acknowledgement for contributions.",
+                        "Fair share of benefits as provided in the Engagement Letter or MOU and the UGV IP Policy.",
+                        "Timely payment of agreed fees and approved expenses."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "7. Obligations of External Research Experts",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Comply with this policy, UGV rules, the code of conduct and the laws of Bangladesh.",
+                        "Maintain confidentiality of unpublished data, proprietary information and personal data.",
+                        "Declare conflicts of interest, including competing affiliations or funding.",
+                        "Acknowledge UGV and UGV RICH in all outputs arising from the engagement.",
+                        "Submit progress reports and hand over data, materials and outputs at the end of the engagement.",
+                        "Not to represent UGV in any binding commitment without written authority."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "8. Research Ethics, Integrity and Data Protection",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "External experts are bound by the same ethical standards as UGV faculty, including ethical clearance, informed consent, responsible authorship and data security. Personal and sensitive data shall be processed only for the approved purpose. Misconduct allegations are handled under Section 13 of the UGV Research Policy for Internal Research Experts (POL-01)."
+                }
+            ]
+        },
+        {
+            "heading": "9. Intellectual Property and Authorship",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "9.1 IP created jointly shall be governed by the UGV Intellectual Property Policy (POL-03) and the specific agreement or MOU."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "9.2 Pre-existing (background) IP remains with its owner. No licence is implied unless expressly granted."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "9.3 Authorship shall be based on actual contribution and agreed in writing at the start of the project."
+                }
+            ]
+        },
+        {
+            "heading": "10. Confidentiality",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "External experts shall not disclose or use UGV confidential information except for the approved purpose, during the engagement and for five (5) years afterwards, unless the law requires otherwise."
+                },
+                {
+                    "type": "paragraph",
+                    "value": "Exceptions: information already public, independently developed or lawfully received from a third party."
+                }
+            ]
+        },
+        {
+            "heading": "11. Performance Review and Termination",
+            "blocks": [
+                {
+                    "type": "bullets",
+                    "value": [
+                        "Performance is reviewed against agreed deliverables at least once per year or at project end.",
+                        "Either party may end the engagement with 30 days’ written notice.",
+                        "UGV may terminate immediately for misconduct, breach of confidentiality, conflict of interest or loss of eligibility.",
+                        "On termination: return of materials, transfer of data, settlement of accounts, and withdrawal of affiliation title."
+                    ]
+                }
+            ]
+        },
+        {
+            "heading": "12. Grievances and Dispute Resolution",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "Disputes shall first be resolved amicably through discussion with the Deputy Director, Research Wing. Unresolved matters are referred to the Director, UGV RICH, and thereafter to arbitration or the competent courts of Bangladesh as specified in the Engagement Letter or MOU."
+                }
+            ]
+        },
+        {
+            "heading": "13. Review and Interpretation",
+            "blocks": [
+                {
+                    "type": "paragraph",
+                    "value": "This policy is reviewed every two years. The Director, UGV RICH, with the approval of the Vice-Chancellor, may issue guidelines to implement it."
+                }
+            ]
+        },
+        {
+            "heading": "Annex A: Application Checklist for External Experts",
+            "blocks": [
+                {
+                    "type": "table",
+                    "value": [
+                        [
+                            "No.",
+                            "Document / Information"
+                        ],
+                        [
+                            "1",
+                            "Completed External Expert Application Form"
+                        ],
+                        [
+                            "2",
+                            "Curriculum vitae and publication list (ORCID/Google Scholar link)"
+                        ],
+                        [
+                            "3",
+                            "Copy of National ID / Passport and highest degree certificate"
+                        ],
+                        [
+                            "4",
+                            "Two professional references"
+                        ],
+                        [
+                            "5",
+                            "Declaration of conflict of interest and confidentiality undertaking"
+                        ],
+                        [
+                            "6",
+                            "Proposed scope of contribution and timeline"
+                        ]
+                    ]
+                }
+            ]
+        }
+    ]
+}
