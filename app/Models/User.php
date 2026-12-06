@@ -64,6 +64,15 @@ class User extends Authenticatable implements FilamentUser
 
     public const CLIENT = 'client';
 
+    public const ACCOUNT_TYPES = [
+        self::ADMIN => 'Staff',
+        self::RESEARCHER => 'Researcher',
+        self::INNOVATOR => 'Innovator',
+        self::EXPERT => 'Consultancy expert',
+        self::INNOVATION_EXPERT => 'Innovation expert',
+        self::CLIENT => 'Client',
+    ];
+
     public function client(): HasOne
     {
         return $this->hasOne(Client::class);

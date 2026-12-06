@@ -8,6 +8,7 @@ use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -18,15 +19,6 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class UsersTable
 {
-    private const ACCOUNT_TYPES = [
-        User::ADMIN => 'Staff',
-        User::RESEARCHER => 'Researcher',
-        User::INNOVATOR => 'Innovator',
-        User::EXPERT => 'Consultancy expert',
-        User::INNOVATION_EXPERT => 'Innovation expert',
-        User::CLIENT => 'Client',
-    ];
-
     public static function configure(Table $table): Table
     {
         return $table
@@ -41,7 +33,7 @@ class UsersTable
                     ->state(fn (User $record): array => $record->roles
                         ->pluck('display_name')
                         ->prepend($record->primaryRole?->display_name)
-                        ->prepend(self::ACCOUNT_TYPES[$record->role] ?? $record->role)
+                        ->prepend(User::ACCOUNT_TYPES[$record->role] ?? $record->role)
                         ->filter()
                         ->unique()
                         ->values()
@@ -54,11 +46,11 @@ class UsersTable
                 SelectFilter::make('assigned_role')
                     ->label('Role')
                     ->options(fn (): array => [
-                        'Account types' => self::ACCOUNT_TYPES,
+                        'Account types' => User::ACCOUNT_TYPES,
                         'Assigned roles' => Role::query()->orderBy('display_name')->pluck('display_name', 'id')->all(),
                     ])
                     ->searchable()
-                    ->optionsLimit(fn (): int => count(self::ACCOUNT_TYPES) + Role::query()->count())
+                    ->optionsLimit(fn (): int => count(User::ACCOUNT_TYPES) + Role::query()->count())
                     ->query(function (Builder $query, array $data): Builder {
                         $role = $data['value'] ?? null;
 
@@ -66,7 +58,7 @@ class UsersTable
                             return $query;
                         }
 
-                        if (isset(self::ACCOUNT_TYPES[$role])) {
+                        if (isset(User::ACCOUNT_TYPES[$role])) {
                             return $query->where('role', $role);
                         }
 
@@ -78,6 +70,7 @@ class UsersTable
                     }),
             ])
             ->recordActions([
+                ViewAction::make(),
                 Action::make('login_as')
                     ->label('Login as')
                     ->icon('heroicon-m-arrow-right-on-rectangle')
