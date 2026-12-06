@@ -26,6 +26,10 @@ body:has(.collaborate) .rw-utility .rw-primary {
     color: #212121;
 }
 
+body:has(.collaborate) .rw-utility .rw-primary:hover {
+    background: #ffe18b;
+}
+
 .collaborate-breadcrumb {
     padding-block: 8px;
     color: var(--collab-teal);

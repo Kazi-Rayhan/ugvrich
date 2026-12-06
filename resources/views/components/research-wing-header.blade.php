@@ -9,10 +9,10 @@
             <a href="{{ route('home') }}"><span aria-hidden="true">←</span> UGV RICH main site</a>
             <div class="rw-utility-links">
                 <a href="{{ route('research.policies') }}" @if ($activeRoute === 'research.policies') aria-current="page" @endif>Policies & Governance</a>
-                <a href="{{ route(auth()->check() ? 'researcher.dashboard' : 'login') }}">{{ auth()->check() ? 'Researcher portal' : 'Sign in' }}</a>
-                @if ($activeRoute !== 'research')
-                    <a class="rw-button rw-primary" href="{{ route($joinRoute) }}">Join RICH</a>
-                @endif
+                <a class="rw-button rw-primary rw-join-link" href="{{ route($joinRoute) }}">
+                    {{ auth()->check() ? 'Researcher portal' : 'Join RICH' }}
+                    <x-ui-icon name="arrow-right" />
+                </a>
             </div>
         </div>
     </div>
@@ -22,9 +22,12 @@
             <span><strong>UGV RICH · Research Wing</strong><small>Barishal, Bangladesh</small></span>
         </a>
         <nav class="rw-nav" aria-label="Research Wing">
-            @foreach (config('research-wing.navigation') as $name => $label)
+            @foreach (collect(config('research-wing.navigation'))->except(['research.funding', 'research.membership']) as $name => $label)
                 <a href="{{ route($name) }}"
-                    @class(['rw-nav-active' => $activeRoute === $name || str_starts_with($activeRoute, $name.'.') || ($name === 'research.funding' && $activeRoute === 'research.call')])
+                    @class([
+                        'rw-nav-active' => $activeRoute === $name || str_starts_with($activeRoute, $name.'.'),
+                        'rw-nav-collaborate' => $name === 'research.collaborate',
+                    ])
                     @if ($activeRoute === $name) aria-current="page" @endif>{{ $label }}</a>
             @endforeach
         </nav>
