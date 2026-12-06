@@ -46,6 +46,7 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $account = $request->user();
+        $email = null;
         if ($account?->isResearcher()) {
             return redirect()->route('researcher.profile');
         }
@@ -54,11 +55,18 @@ class AuthController extends Controller
             $request->merge(['email' => Str::lower($request->input('email'))]);
         }
 
+        if (! $account) {
+            $email = $request->validate(['email' => ['required', 'email:rfc', 'max:180']])['email'];
+
+            if (User::whereRaw('LOWER(email) = ?', [$email])->exists()) {
+                return $this->signInToRegister($email);
+            }
+        }
+
         $isUgv = $request->input('affiliation') === 'ugv';
         $memberType = $request->input('member_type');
         $accountRules = $account ? [] : [
             'name' => ['required', 'string', 'max:150'],
-            'email' => ['required', 'email:rfc', 'max:180'],
             'password' => ['required', 'confirmed', Password::min(8)],
         ];
         $data = $request->validate($accountRules + [
@@ -75,21 +83,14 @@ class AuthController extends Controller
             'website' => ['nullable', 'size:0'],   // honeypot
         ] + RegistrationHistory::rules());
 
-        if (! $account && User::whereRaw('LOWER(email) = ?', [$data['email']])->exists()) {
-            $request->session()->put('url.intended', route('researcher.register.account'));
-
-            return redirect()->route('login')
-                ->with('status', __('portals.sign_in_to_join'))
-                ->withInput(['email' => $data['email']]);
-        }
-
-        $user = DB::transaction(function () use ($account, $data) {
-            $user = $account ? User::lockForUpdate()->findOrFail($account->id) : User::create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'role' => User::RESEARCHER,
-            ]);
+        $user = DB::transaction(function () use ($account, $data, $email) {
+            $user = $account ? User::lockForUpdate()->findOrFail($account->id) : User::query()->createOrFirst(
+                ['email' => $email],
+                ['name' => $data['name'], 'password' => $data['password'], 'role' => User::RESEARCHER],
+            );
+            if (! $account && ! $user->wasRecentlyCreated) {
+                return null;
+            }
             if ($account && $user->isResearcher()) {
                 return $user;
             }
@@ -125,6 +126,10 @@ class AuthController extends Controller
             return $user;
         });
 
+        if ($user === null) {
+            return $this->signInToRegister($email);
+        }
+
         if ($account) {
             $account->refresh();
 
@@ -139,9 +144,17 @@ class AuthController extends Controller
         return redirect()->route('researcher.dashboard')->with('welcome', true);
     }
 
+    private function signInToRegister(string $email)
+    {
+        return redirect()->route('login', ['from' => 'researcher-registration'])
+            ->with('status', __('portals.sign_in_to_join'))
+            ->withInput(['email' => $email]);
+    }
+
     public function showLogin(Request $request)
     {
         $destination = match ($request->query('from')) {
+            'researcher-registration' => 'researcher.register.account',
             'submit-idea' => 'ideas.create',
             'research-proposal' => 'researcher.proposals.create',
             default => null,

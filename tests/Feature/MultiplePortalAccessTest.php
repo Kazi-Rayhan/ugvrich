@@ -23,18 +23,16 @@ class MultiplePortalAccessTest extends TestCase
         $account = User::factory()->create(['role' => User::INNOVATOR, 'email' => 'existing@example.org']);
 
         $this->post('/en/researcher/register', [
-            'name' => 'Existing Member',
             'email' => 'EXISTING@example.org',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
-            'affiliation' => 'external',
-        ])->assertRedirect('/en/login')
+            'password' => 'never-store-this',
+        ])->assertRedirect('/en/login?from=researcher-registration')
             ->assertSessionHasInput('email', $account->email)
             ->assertSessionMissing('_old_input.password');
 
         $this->assertGuest();
         $this->assertFalse($account->fresh()->isResearcher());
 
+        $this->get('/en/login?from=researcher-registration')->assertOk()->assertSee($account->email);
         $this->post('/en/login', ['email' => $account->email, 'password' => 'password'])
             ->assertRedirect('/en/researcher/register/account');
         $this->get('/en/researcher/register/account')->assertOk()->assertSee($account->email);

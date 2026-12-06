@@ -186,7 +186,7 @@
         <div class="flex flex-wrap items-center gap-3 border-t border-ink-100 pt-5">
             <button type="button" hidden data-back class="rounded-xl border border-ink-200 px-4 py-2 text-sm font-semibold">{{ __('researcher.step.back') }}</button>
             @guest
-                <a href="{{ route('login') }}" class="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">{{ __('researcher.auth.login') }}</a>
+                <a href="{{ route('login', ['from' => 'researcher-registration']) }}" class="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50">{{ __('researcher.auth.login') }}</a>
             @endguest
             <button type="button" hidden data-next class="btn-lead ml-auto max-sm:w-full">{{ __('researcher.auth.registration_continue') }}</button>
             <button type="submit" class="btn-lead ml-auto max-sm:w-full">{{ auth()->check() ? __('portals.join_researcher') : __('researcher.auth.register') }}</button>
