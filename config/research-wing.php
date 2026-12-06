@@ -7,6 +7,7 @@ return [
         'research.membership' => 'Membership',
         'research.partners' => 'Partner With Us',
         'research.programs' => 'Programs',
+        'research.collaborate' => 'Collaborate',
         'research.support' => 'Support',
     ],
     'policies' => [

@@ -35,7 +35,10 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if ($researchWing)
-        <link rel="stylesheet" href="{{ asset('css/research-wing.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/research-wing.css').'?v='.filemtime(public_path('css/research-wing.css')) }}">
+    @endif
+    @if (request()->routeIs('research.collaborate', 'en.research.collaborate'))
+        <link rel="stylesheet" href="{{ asset('css/research-collaborate.css').'?v='.filemtime(public_path('css/research-collaborate.css')) }}">
     @endif
 </head>
 

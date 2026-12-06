@@ -13,10 +13,15 @@ class ContactMessageController extends Controller
 {
     public function __invoke(Request $request)
     {
+        $collaboration = $request->routeIs('research.collaborate.store', 'en.research.collaborate.store');
+
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
+            ...($collaboration ? [
+                'first_name' => ['required', 'string', 'max:74'],
+                'last_name' => ['required', 'string', 'max:75'],
+            ] : ['name' => ['required', 'string', 'max:150']]),
             'email' => ['required', 'email:rfc', 'max:180'],
-            'phone' => ['nullable', 'string', 'max:40'],
+            'phone' => [$collaboration ? 'required' : 'nullable', 'string', 'max:40'],
             'organization' => ['nullable', 'string', 'max:150'],
             'subject' => ['nullable', 'string', 'max:180'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
@@ -27,8 +32,16 @@ class ContactMessageController extends Controller
         ]);
 
         unset($data['website']);
+        if ($collaboration) {
+            $data['name'] = $data['first_name'].' '.$data['last_name'];
+            unset($data['first_name'], $data['last_name']);
+        }
 
         ContactMessage::create($data);
+
+        if ($collaboration) {
+            return redirect()->route('research.collaborate')->with('contact_sent', true)->withFragment('message-form');
+        }
 
         return back()->with('contact_sent', true)->withFragment('message-form');
     }

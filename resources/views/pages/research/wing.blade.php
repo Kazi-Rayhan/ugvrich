@@ -36,31 +36,18 @@
 
 <x-layouts.app title="Research Wing" description="The Research Wing of UGV RICH supports researchers, experts and partners from first idea to published, applied results.">
     <div class="rw-page rw-landing" lang="en">
-        <section class="rw-wrap rw-hero">
-            <div class="rw-hero-copy">
-                <div>
-                    <p class="rw-kicker">Research Wing · University of Global Village</p>
-                    <h1>Where research<br> becomes impact</h1>
-                    <p class="rw-lead">The Research Wing of UGV RICH supports researchers, experts and partners from first idea to published, applied results.</p>
+        <section class="rw-hero" aria-labelledby="rw-hero-title">
+            <img class="rw-hero-image" src="{{ asset('images/heroes/research-wing.jpg') }}" alt="" width="1254" height="1254" fetchpriority="high">
+            <div class="rw-wrap">
+                <p class="rw-hero-kicker">Research Wing <span aria-hidden="true">&middot;</span> University of Global Village</p>
+                <h1 id="rw-hero-title">Where research<br> becomes impact</h1>
+                <p class="rw-lead">The Research Wing of UGV RICH supports researchers, experts and partners from first idea to published, applied results.</p>
+                <div class="rw-actions">
+                    <a class="rw-button rw-primary" href="#areas">Learn more <span aria-hidden="true">&rarr;</span></a>
+                    {{-- <a class="rw-button" href="{{ route('research.partners') }}">Partner with us</a> --}}
                 </div>
-                <div>
-                    <div class="rw-actions">
-                        <div class="rw-proposal-action">
-                            <a class="rw-button rw-primary"
-                               href="{{ route('researcher.proposals.create') }}"
-                               @guest aria-describedby="rw-proposal-sign-in" @endguest>
-                                Submit Your Proposal <span aria-hidden="true">→</span>
-                            </a>
-                            @guest
-                                <small id="rw-proposal-sign-in">Please log in or sign up</small>
-                            @endguest
-                        </div>
-                        <a class="rw-button" href="{{ route('research.partners') }}">Partner with us</a>
-                    </div>
-                    <p class="rw-demo">Design review demo · every listing on this site is sample data</p>
-                </div>
+                {{-- <p class="rw-demo">Design review demo <span aria-hidden="true">&middot;</span> every listing on this site is sample data</p> --}}
             </div>
-            <img class="rw-hero-image" src="{{ asset('images/heroes/research-wing.jpg') }}" alt="University reading room with an inset view of a research laboratory" width="1254" height="1254" fetchpriority="high">
         </section>
 
         <section class="rw-section" id="areas" aria-labelledby="rw-registration-path-heading">

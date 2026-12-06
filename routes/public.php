@@ -50,6 +50,10 @@ Route::get('/research/funding/{call}', [PageController::class, 'researchCall'])-
 Route::view('/research/membership', 'pages.research.membership')->name('research.membership');
 Route::view('/research/membership/directory', 'pages.research.member-directory')->name('research.membership.directory');
 Route::view('/research/partners', 'pages.research.partners')->name('research.partners');
+Route::view('/research/collaborate', 'pages.research.collaborate')->name('research.collaborate');
+Route::post('/research/collaborate', ContactMessageController::class)
+    ->middleware('throttle:8,1')
+    ->name('research.collaborate.store');
 Route::view('/research/programs', 'pages.research.programs')->name('research.programs');
 Route::get('/research/overview', [PageController::class, 'researchOverview'])->name('research.overview');
 // The planning document the hub page is drawn from.

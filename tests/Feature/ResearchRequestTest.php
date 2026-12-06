@@ -299,8 +299,9 @@ class ResearchRequestTest extends TestCase
         $page = $this->get(route('en.research'))->assertOk();
 
         $page->assertSee(route('en.research.support'), escape: false);
-        $page->assertSee(route('en.researcher.proposals.create'), escape: false)
-            ->assertSeeTextInOrder(['Submit Your Proposal', 'Please log in or sign up'])
+        $page->assertSee('href="#areas"', escape: false)
+            ->assertSee('id="areas" aria-labelledby="rw-registration-path-heading"', escape: false)
+            ->assertSeeTextInOrder(['Become a Member', 'Find your path'])
             ->assertDontSee('>Join RICH</a>', escape: false);
 
         $user = User::factory()->create(['role' => User::RESEARCHER]);
@@ -313,7 +314,7 @@ class ResearchRequestTest extends TestCase
         $this->get('/en/researcher/proposals/new')->assertOk()
             ->assertSee('action="'.route('en.researcher.proposals.store').'"', escape: false);
         $this->get('/en/research')->assertOk()
-            ->assertSee(route('en.researcher.proposals.create'), escape: false)
+            ->assertSee('href="#areas"', escape: false)
             ->assertDontSee('id="rw-proposal-sign-in"', escape: false);
     }
 }
