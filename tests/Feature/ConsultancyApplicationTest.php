@@ -136,8 +136,13 @@ class ConsultancyApplicationTest extends TestCase
             ->assertSee('Decision history')->assertSee('Research Assistant')->assertSee('Current stage')->assertSee('Energy planning, Grid advisory');
         $this->get(route('expert.application-photo', $application))->assertOk();
         $this->assertFalse($application->canReview($director));
+        app(ConsultancyReview::class)->decide($application, $wing, false, 'Reconsider qualifications.');
+        $application->refresh();
+        $this->assertSame(Application::DECLINED, $application->status);
+        $this->assertFalse($director->can('approve', $application));
         Livewire::test(ViewConsultancyApplication::class, ['record' => $application->id])
             ->assertActionVisible('approve')
+            ->assertActionHidden('decline')
             ->callAction('approve', ['note' => 'Qualified'])
             ->assertHasNoErrors();
         $this->assertSame(Application::DIRECTOR, $application->refresh()->status);
@@ -156,7 +161,7 @@ class ConsultancyApplicationTest extends TestCase
         $application->refresh();
         $this->assertSame(Application::APPROVED, $application->status);
         $this->assertNull($application->contract_type);
-        $this->assertCount(2, $application->decisions);
+        $this->assertCount(3, $application->decisions);
         $this->assertSame(0, Expert::count());
         $user = User::findOrFail($application->user_id);
         $this->assertSame(User::EXPERT, $user->role);
@@ -417,7 +422,12 @@ class ConsultancyApplicationTest extends TestCase
 
         $this->actingAs($director);
         Livewire::test(ViewConsultancyApplication::class, ['record' => $application->id])
-            ->assertActionHidden('delete');
+            ->assertActionHidden('delete')
+            ->assertActionVisible('approve')
+            ->assertActionHidden('decline');
+        $this->assertFalse($wing->can('approve', $application));
+        Livewire::test(ListConsultancyApplications::class)
+            ->assertTableActionVisible('approve', $application);
 
         $admin = User::factory()->create(['role' => User::ADMIN]);
         $this->actingAs($admin);

@@ -217,13 +217,32 @@ class ConsultancyApplication extends Model
         return $this->belongsTo(User::class, 'engagement_assigned_by');
     }
 
-    public function canReview(User $user): bool
+    public function approvalStage(): string
     {
-        return match ($this->status) {
+        if ($this->status !== self::DECLINED) {
+            return $this->status;
+        }
+
+        $decision = collect($this->decisions)->last(fn (array $decision): bool => ($decision['decision'] ?? null) === 'Declined');
+
+        return ($decision['stage'] ?? null) === self::DIRECTOR ? self::DIRECTOR : self::WING;
+    }
+
+    public function canReview(User $user, bool $approve = false): bool
+    {
+        return match ($approve ? $this->approvalStage() : $this->status) {
             self::WING => $user->consultancyReviewStages()->where('key', self::WING)->exists(),
-            self::DIRECTOR => (int) data_get($this->decisions, '0.user_id') !== $user->id
+            self::DIRECTOR => $this->wingApproverId() !== $user->id
                 && $user->consultancyReviewStages()->where('key', self::DIRECTOR)->exists(),
             default => false,
         };
+    }
+
+    private function wingApproverId(): int
+    {
+        $approval = collect($this->decisions)->last(fn (array $decision): bool => ($decision['stage'] ?? null) === self::WING
+            && ($decision['decision'] ?? null) === 'Approved');
+
+        return (int) ($approval['user_id'] ?? data_get($this->decisions, '0.user_id'));
     }
 }

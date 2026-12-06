@@ -33,6 +33,11 @@ class ConsultancyApplicationPolicy
         return $application->canReview($user);
     }
 
+    public function approve(User $user, Application $application): bool
+    {
+        return $application->canReview($user, approve: true);
+    }
+
     public function manageReviewers(User $user): bool
     {
         return $user->allowedTo('manageReviewers', Application::class);

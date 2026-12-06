@@ -51,7 +51,7 @@ class ConsultancyApplicationResource extends Resource
                 })->formatStateUsing(fn (string $state) => Application::STATUSES[$state]),
             ])
             ->filters([SelectFilter::make('status')->options(Application::STATUSES)])
-            ->checkIfRecordIsSelectableUsing(fn (Application $record) => auth()->user()->can('review', $record)
+            ->checkIfRecordIsSelectableUsing(fn (Application $record) => auth()->user()->can('approve', $record)
                 || auth()->user()->can('delete', $record))
             ->recordActions([
                 Action::make('details')
@@ -75,7 +75,7 @@ class ConsultancyApplicationResource extends Resource
             ->icon('heroicon-o-check')
             ->color('success')
             ->visible(fn () => auth()->user()->consultancyReviewStages()->whereIn('key', array_keys(Application::REVIEW_STAGES))->exists())
-            ->authorizeIndividualRecords('review')
+            ->authorizeIndividualRecords('approve')
             ->requiresConfirmation()
             ->modalDescription('Approve the selected applications at your current review stage.')
             ->action(function (BulkAction $action, Collection $records): void {
@@ -110,7 +110,7 @@ class ConsultancyApplicationResource extends Resource
     {
         return Action::make($approve ? 'approve' : 'decline')
             ->color($approve ? 'success' : 'danger')
-            ->authorize(fn (Application $record) => auth()->user()->can('review', $record))
+            ->authorize(fn (Application $record) => auth()->user()->can($approve ? 'approve' : 'review', $record))
             ->schema(fn (Application $record) => [
                 Textarea::make('note')->label($approve ? 'Internal note' : 'Reason shared with the applicant')
                     ->required(! $approve)->maxLength(1500),

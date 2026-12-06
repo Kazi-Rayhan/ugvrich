@@ -38,11 +38,11 @@ class ConsultancyReview
         DB::transaction(function () use ($record, $reviewer, $approve, $note) {
             $application = Application::query()->lockForUpdate()->findOrFail($record->id);
 
-            if ($application->status !== $record->status || ! $reviewer->can('review', $application)) {
+            if ($application->status !== $record->status || ! $reviewer->can($approve ? 'approve' : 'review', $application)) {
                 throw ValidationException::withMessages(['note' => 'This application has already moved on or is assigned to another approval stage.']);
             }
 
-            $stage = $application->status;
+            $stage = $approve ? $application->approvalStage() : $application->status;
             $application->decisions = [...($application->decisions ?? []), [
                 'stage' => $stage,
                 'user_id' => $reviewer->id,
