@@ -7,6 +7,7 @@ use App\Filament\Resources\ConsultancyEngagements\Pages\ListConsultancyEngagemen
 use App\Models\ConsultancyApplication as Application;
 use App\Services\ConsultancyEngagement;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -73,6 +74,12 @@ class ConsultancyEngagementResource extends Resource
                     })
                     ->successNotificationTitle(__('consultancy_engagement.assigned')),
                 ConsultancyApplicationResource::deleteAction(),
+            ])
+            ->toolbarActions([
+                DeleteBulkAction::make()
+                    ->authorizeIndividualRecords()
+                    ->databaseTransaction()
+                    ->modalDescription('Remove the selected applications and their engagements from active use. Existing order and wallet history will be retained.'),
             ]);
     }
 

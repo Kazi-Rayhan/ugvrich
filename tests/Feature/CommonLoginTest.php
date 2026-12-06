@@ -70,6 +70,9 @@ class CommonLoginTest extends TestCase
         $this->post(route('researcher.register.store'), $account + [
             'affiliation' => 'ugv', 'member_type' => 'student', 'student_id' => 'UGV-123',
         ])->assertSessionHasErrors('department');
+        $this->post(route('researcher.register.store'), $account + [
+            'affiliation' => 'ugv', 'member_type' => 'faculty', 'designation' => 'Lecturer',
+        ])->assertSessionHasErrors('department');
         $this->post(route('researcher.register.store'), $account + ['affiliation' => 'partner'])->assertSessionHasErrors('organization');
         $this->post(route('researcher.register.store'), $account + [
             'affiliation' => 'external', 'google_scholar' => 'invalid',
@@ -79,9 +82,9 @@ class CommonLoginTest extends TestCase
         $scholar = 'https://scholar.google.com/citations?user=example';
         $profileUrl = 'https://example.org/research';
         foreach ([
-            ['affiliation' => 'ugv', 'member_type' => 'faculty', 'designation' => 'Lecturer', 'student_id' => 'Ignored'],
+            ['affiliation' => 'ugv', 'member_type' => 'faculty', 'designation' => 'Lecturer', 'student_id' => 'Ignored', 'department' => $department],
             ['affiliation' => 'ugv', 'member_type' => 'student', 'designation' => 'Ignored', 'student_id' => 'UGV-123', 'department' => $department, 'google_scholar' => $scholar, 'profile_website' => $profileUrl],
-            ['affiliation' => 'external', 'member_type' => 'faculty', 'designation' => 'Ignored', 'student_id' => 'Ignored'],
+            ['affiliation' => 'external', 'member_type' => 'faculty', 'designation' => 'Ignored', 'student_id' => 'Ignored', 'department' => $department],
             ['affiliation' => 'partner', 'organization' => 'Research Partner'],
         ] as $index => $membership) {
             $email = "applicant-$index@example.test";
@@ -94,7 +97,7 @@ class CommonLoginTest extends TestCase
                 'member_type' => $membership['affiliation'] === 'ugv' ? $membership['member_type'] : null,
                 'designation' => $index === 0 ? 'Lecturer' : null,
                 'student_id' => $index === 1 ? 'UGV-123' : null,
-                'department' => $index === 1 ? $department : null,
+                'department' => $membership['affiliation'] === 'ugv' ? $department : null,
                 'google_scholar' => $index === 1 ? $scholar : null,
                 'website' => $index === 1 ? $profileUrl : null,
                 'organization' => $membership['organization'] ?? null,

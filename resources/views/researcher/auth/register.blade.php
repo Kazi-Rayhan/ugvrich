@@ -113,11 +113,11 @@
                     :disabled="affiliation !== 'ugv' || memberType !== 'student'">
             </div>
 
-            <div x-show="affiliation === 'ugv' && memberType === 'student'" x-cloak>
+            <div x-show="affiliation === 'ugv'" x-cloak>
                 <label for="department" class="field-label">{{ __('research_hub.forms.department') }}</label>
                 <select id="department" name="department" class="field-input mt-2"
-                    :required="affiliation === 'ugv' && memberType === 'student'"
-                    :disabled="affiliation !== 'ugv' || memberType !== 'student'"
+                    :required="affiliation === 'ugv'"
+                    :disabled="affiliation !== 'ugv'"
                     @error('department') aria-invalid="true" aria-describedby="department-error" @enderror>
                     <option value="">{{ __('researcher.auth.registration_choose') }}</option>
                     @if (filled($department) && ! in_array($department, $departments, true))

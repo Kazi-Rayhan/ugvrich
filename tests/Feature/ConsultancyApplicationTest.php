@@ -419,8 +419,23 @@ class ConsultancyApplicationTest extends TestCase
         Livewire::test(ListConsultancyApplications::class)
             ->callTableBulkAction('delete', [$pending]);
         $this->assertSoftDeleted($pending);
-        Livewire::test(ListConsultancyEngagements::class)->callTableAction('delete', $approved);
+        $anotherApproved = $approved->replicate()->fill(['email' => 'another-approved@example.org']);
+        $anotherApproved->save();
+        $untouched = $approved->replicate()->fill(['email' => 'untouched@example.org']);
+        $untouched->save();
+
+        $this->actingAs($director);
+        Livewire::test(ListConsultancyEngagements::class)
+            ->assertTableBulkActionHidden('delete');
+
+        $this->actingAs($admin);
+        Livewire::test(ListConsultancyEngagements::class)
+            ->assertTableActionVisible('delete', $approved)
+            ->assertTableBulkActionVisible('delete')
+            ->callTableBulkAction('delete', [$approved, $anotherApproved]);
         $this->assertSoftDeleted($approved);
+        $this->assertSoftDeleted($anotherApproved);
+        $this->assertNotSoftDeleted($untouched);
     }
 
     private function reviewer(string $stage): User

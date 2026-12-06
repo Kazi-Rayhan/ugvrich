@@ -70,7 +70,7 @@ class AuthController extends Controller
             'member_type' => ['exclude_unless:affiliation,ugv', 'required', Rule::in(['faculty', 'student'])],
             'designation' => [Rule::excludeIf(! $isUgv || $memberType !== 'faculty'), 'required', 'string', 'max:150'],
             'student_id' => [Rule::excludeIf(! $isUgv || $memberType !== 'student'), 'required', 'string', 'max:60'],
-            'department' => [Rule::excludeIf(! $isUgv || $memberType !== 'student'), 'required', 'string', 'max:120'],
+            'department' => ['exclude_unless:affiliation,ugv', 'required', 'string', 'max:120'],
             'organization' => ['exclude_unless:affiliation,partner', 'required', 'string', 'max:255'],
             'google_scholar' => ['nullable', 'url:http,https', 'max:255'],
             'orcid' => ['nullable', 'string', 'max:80'],
