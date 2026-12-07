@@ -142,6 +142,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasMany(IdeaSubmission::class)->latest();
     }
 
+    public function ledIdeaSubmissions(): HasMany
+    {
+        return $this->hasMany(IdeaSubmission::class, 'team_leader_id');
+    }
+
     public function innovatorMembership(): HasOne
     {
         return $this->hasOne(InnovatorMembership::class);

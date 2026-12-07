@@ -25,7 +25,11 @@ class UsersTable
         $showMembership = fn (HasTable $livewire): bool => filled($livewire->getTableFilterState('innovator_membership')['value'] ?? null);
 
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles', 'innovatorMembership']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles', 'innovatorMembership'])
+                ->withExists([
+                    'ledIdeaSubmissions',
+                    'ideaSubmissions as leads_original_idea' => fn (Builder $ideas) => $ideas->whereNull('team_leader_id'),
+                ]))
             ->defaultSort('name')
             ->checkIfRecordIsSelectableUsing(fn (User $record): bool => auth()->user()?->can('delete', $record) ?? false)
             ->columns([
@@ -38,8 +42,16 @@ class UsersTable
                 TextColumn::make('innovatorMembership.designation')->label('Designation')->visible($showMembership),
                 TextColumn::make('innovatorMembership.affiliation')->label('Affiliation')->visible($showMembership),
                 TextColumn::make('researcherProfile.phone')->label('Phone')->visible($showMembership),
+                TextColumn::make('innovator_team_role')->label('Team role')
+                    ->state(fn (User $record): string => match (true) {
+                        $record->led_idea_submissions_exists || $record->leads_original_idea => 'Team leader',
+                        $record->canSuperviseInnovatorIdea() => 'Supervisor',
+                        default => 'Team member',
+                    })
+                    ->badge()->visible($showMembership),
                 TextColumn::make('role_labels')
                     ->label('Roles')
+                    ->hidden($showMembership)
                     ->state(fn (User $record): array => $record->roles
                         ->pluck('display_name')
                         ->prepend($record->primaryRole?->display_name)
@@ -55,13 +67,11 @@ class UsersTable
             ->filters([
                 SelectFilter::make('innovator_membership')
                     ->label('Innovator membership')
-                    ->options(['registered' => 'Registered innovators', 'experts' => 'Innovator experts'])
-                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
-                        'registered' => $query->whereHas('innovatorMembership'),
-                        'experts' => $query->whereHas('innovatorMembership', fn (Builder $members): Builder => $members
-                            ->where(fn (Builder $eligible): Builder => $eligible->where('team_role', 'supervisor')->orWhere('can_supervise', true))),
-                        default => $query,
-                    }),
+                    ->options(['registered' => 'Registered innovators'])
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        ($data['value'] ?? null) === 'registered',
+                        fn (Builder $query): Builder => $query->whereHas('innovatorMembership'),
+                    )),
                 SelectFilter::make('assigned_role')
                     ->label('Role')
                     ->options(fn (): array => [
