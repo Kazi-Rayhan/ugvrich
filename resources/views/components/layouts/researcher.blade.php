@@ -42,7 +42,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="min-h-full bg-ink-50 font-sans text-ink-900 antialiased">
+<body class="frontend-actions min-h-full bg-ink-50 font-sans text-ink-900 antialiased">
 
 <div class="flex min-h-screen" x-data="{ sidebar: false }">
 

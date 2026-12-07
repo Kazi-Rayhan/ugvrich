@@ -85,7 +85,7 @@
         @media (min-width:64rem) { #expert-mobile-menu { display:none; } }
     </style>
 </head>
-<body class="min-h-screen bg-[#f4f7fa] font-sans text-ink-900 antialiased">
+<body class="frontend-actions min-h-screen bg-[#f4f7fa] font-sans text-ink-900 antialiased">
     <div class="expert-shell grid min-h-screen lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
         <aside class="expert-sidebar flex min-w-0 flex-col border-b border-ink-200 bg-white px-4 py-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-5 lg:py-6">
             <a href="{{ route('expert.dashboard') }}" class="flex items-center gap-3 rounded-xl px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-teal-600">

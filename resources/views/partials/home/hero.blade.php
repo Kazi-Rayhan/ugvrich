@@ -59,17 +59,18 @@
                 {{ $site->get('hero_subheading') }}
             </p>
 
-            <div class="reveal mt-9 flex flex-wrap {{ auth()->guest() ? 'items-start' : 'items-center' }} gap-3" style="transition-delay: 220ms">
-                <a href="{{ route('innovation.index') }}" class="btn-primary group !px-6" data-magnetic>
+            <div class="hero-actions reveal mt-9 flex flex-wrap items-start gap-4">
+                <a href="{{ route('innovation.index') }}" class="btn hero-action hero-action-primary">
                     {{ __('site.home.explore_innovation') }}
-                    <x-ui-icon name="arrow-up-right" class="h-4 w-4 transition-transform duration-300 group-hover:rotate-45" />
+                    <x-ui-icon name="arrow-up-right" class="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
                 @ideasopen
-                <x-idea-action class="btn !px-6 bg-white text-ink-950 hover:-translate-y-0.5 hover:bg-brand-50" inverse />
+                <x-idea-action class="btn hero-action hero-action-idea" icon="lightbulb" icon-first inverse />
                 @endideasopen
                 <a href="{{ route('consultancy.create') }}"
-                   class="btn !px-6 text-white underline-offset-4 hover:underline">
+                   class="btn hero-action hero-action-consultancy">
                     {{ __('site.actions.collaborate_with_us') }}
+                    <x-ui-icon name="arrow-up-right" class="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
             </div>
         </div>

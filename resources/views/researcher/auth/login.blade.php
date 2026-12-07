@@ -2,7 +2,7 @@
     <x-slot:header>
         <header>
             <div class="mb-5 flex justify-end">
-                <x-language-switch class="min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600" />
+                <x-language-switch class="login-pressable min-h-10 bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600" />
             </div>
             <h1 class="font-display text-[clamp(2.25rem,4vw,3.25rem)] leading-tight font-extrabold tracking-tight text-ink-950">{{ __('researcher.auth.login_title') }}</h1>
             <p class="mt-2 text-sm leading-relaxed text-ink-600">{{ __('researcher.auth.login_lead') }}</p>
@@ -37,9 +37,11 @@
             {{ __('researcher.auth.remember') }}
         </label>
 
-        <button type="submit" class="group flex min-h-13 w-full cursor-pointer items-center justify-between gap-4 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
+        <button type="submit" class="login-pressable login-submit group flex min-h-13 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border border-brand-500 bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">
             <span>{{ __('researcher.auth.login') }}</span>
-            <x-ui-icon name="arrow-right" class="size-[18px] motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+            <span aria-hidden="true" class="login-arrow grid size-8 shrink-0 place-items-center rounded-full border border-white/40 bg-brand-800">
+                <x-ui-icon name="arrow-right" class="size-4" />
+            </span>
         </button>
     </form>
 
@@ -56,17 +58,19 @@
             ];
         @endphp
 
-        <div class="login-options-list divide-y divide-white/15">
+        <div class="login-options-list mt-4 grid gap-3.5">
             @foreach ($options as $option)
-                <a href="{{ $option['href'] }}" class="group flex min-h-16 items-center gap-3 py-3 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-accent">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-100 text-brand-800">
+                <a href="{{ $option['href'] }}" class="login-pressable login-option group flex min-h-16 items-center gap-3 rounded-xl border border-white/20 bg-white/10 p-3 hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-auth-accent">
+                    <span class="grid size-10 shrink-0 place-items-center rounded-xl border border-white/35 bg-brand-100 text-brand-800 shadow-[0_2px_0_rgba(0,0,0,0.24)]">
                         <x-ui-icon :name="$option['icon']" class="h-5 w-5" />
                     </span>
                     <span class="min-w-0 flex-1">
                         <span class="block text-[14.5px] font-semibold text-white">{{ $option['title'] }}</span>
                         <span class="mt-0.5 block text-[13px] leading-relaxed text-auth-muted">{{ $option['body'] }}</span>
                     </span>
-                    <x-ui-icon name="arrow-up-right" class="size-4 shrink-0 text-auth-accent motion-safe:transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:translate-x-0.5" />
+                    <span aria-hidden="true" class="login-arrow grid size-8 shrink-0 place-items-center rounded-full border border-white/20 bg-auth-accent text-ink-950">
+                        <x-ui-icon name="arrow-up-right" class="size-4" />
+                    </span>
                 </a>
             @endforeach
         </div>

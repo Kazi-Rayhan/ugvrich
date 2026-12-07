@@ -20,7 +20,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body @class(['min-h-full font-sans text-ink-900 antialiased', 'login-background' => $compact, 'bg-ink-50' => $wide && ! isset($sidebar), 'bg-auth-canvas' => isset($sidebar), 'bg-white' => ! $contained])>
+<body @class(['frontend-actions min-h-full font-sans text-ink-900 antialiased', 'login-background' => $compact, 'bg-ink-50' => $wide && ! isset($sidebar), 'bg-auth-canvas' => isset($sidebar), 'bg-white' => ! $contained])>
 @if ($contained)
     <main @class(['mx-auto sm:px-8 sm:py-10 lg:py-14', 'px-4 py-6' => ! $fullWidthOnMobile, 'max-sm:pt-4' => $fullWidthOnMobile, 'flex min-h-svh w-full max-w-6xl flex-col justify-center' => $compact, 'max-w-7xl' => $wide])>
         <a href="{{ $consultancy ? route('experts.index') : route('research') }}" @class(['mb-5 inline-flex items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600 sm:mb-7', 'max-sm:mx-4 max-sm:mb-4' => $fullWidthOnMobile])>

@@ -1090,22 +1090,199 @@
     transform: scaleX(1);
 }
 
-.join-rich-link {
-    box-shadow: 0 0 0 3px rgb(242 205 107 / 0.2);
+.hero-actions {
+    transition-delay: 220ms;
+}
+
+.hero-actions:focus-within {
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+
+.hero-action {
+    min-height: 3.125rem;
+    max-width: 100%;
+    padding-inline: 1.25rem;
+    border: 1px solid var(--hero-action-border);
+    background: var(--hero-action-bg);
+    color: var(--hero-action-text);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28),
+        0 2px 0 var(--hero-action-edge), 0 4px 0 var(--hero-action-edge),
+        0 6px 0 var(--hero-action-edge), 0 13px 20px -8px rgb(0 0 0 / 0.8);
+    transform-origin: center bottom;
+}
+
+.hero-action-primary {
+    --hero-action-bg: var(--color-gold-300);
+    --hero-action-hover: var(--color-gold-200);
+    --hero-action-text: var(--color-ink-950);
+    --hero-action-border: var(--color-gold-200);
+    --hero-action-edge: var(--color-gold-700);
+}
+
+.hero-action-idea {
+    --hero-action-bg: white;
+    --hero-action-hover: var(--color-brand-50);
+    --hero-action-text: var(--color-ink-950);
+    --hero-action-border: white;
+    --hero-action-edge: var(--color-brand-300);
+}
+
+.hero-action-consultancy {
+    --hero-action-bg: var(--color-ink-900);
+    --hero-action-hover: var(--color-ink-800);
+    --hero-action-text: white;
+    --hero-action-border: rgb(255 255 255 / 0.42);
+    --hero-action-edge: rgb(255 255 255 / 0.18);
+}
+
+.hero-action:is(:hover, :focus-visible) {
+    background: var(--hero-action-hover);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4),
+        0 2px 0 var(--hero-action-edge), 0 4px 0 var(--hero-action-edge),
+        0 7px 0 var(--hero-action-edge), 0 16px 24px -7px rgb(0 0 0 / 0.82);
+}
+
+.hero-action:focus-visible {
+    outline: 2px solid var(--color-gold-200);
+    outline-offset: 5px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .join-rich-link:not(:hover, :focus-visible) {
-        animation: join-rich-pulse 2.6s ease-in-out infinite;
+    .hero-action {
+        transform: perspective(480px) translate3d(0, var(--hero-lift, 0px), 0) rotateX(var(--hero-tilt, 0deg));
+        transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .hero-actions.is-visible:not(:hover, :focus-within) .hero-action-primary {
+        animation: hero-action-bounce 800ms ease-in-out 650ms 2;
+    }
+
+    .hero-action:is(:hover, :focus-visible) {
+        --hero-lift: -5px;
+        --hero-tilt: 9deg;
+    }
+
+    .hero-action:active {
+        --hero-lift: 4px;
+        --hero-tilt: -3deg;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22),
+            0 2px 0 var(--hero-action-edge), 0 5px 10px -5px rgb(0 0 0 / 0.8);
     }
 }
 
-@keyframes join-rich-pulse {
-    0%, 100% { scale: 1; }
-    50% {
-        scale: 1.05;
-        box-shadow: 0 0 0 7px rgb(242 205 107 / 0.22);
+@keyframes hero-action-bounce {
+    0%, 100% { transform: perspective(480px) translate3d(0, 0, 0) rotateX(0deg); }
+    30% { transform: perspective(480px) translate3d(0, -7px, 12px) rotateX(13deg); }
+    55% { transform: perspective(480px) translate3d(0, 1px, 0) rotateX(-4deg); }
+    75% { transform: perspective(480px) translate3d(0, -2px, 4px) rotateX(5deg); }
+}
+
+.frontend-actions :is(button, [role="button"], input[type="button"], input[type="submit"], .btn, .btn-primary, .btn-ghost, .btn-invert, .btn-lead, .rw-button, .idea-button, .wing-tile-button):not(.hero-action, .header-action, .login-pressable, :disabled, [aria-disabled="true"]) {
+    --action-edge: #9daea4;
+    --action-base: #596f62;
+    --action-depth: 7px;
+    transform-origin: center bottom;
+
+    &:is(.btn-primary, .btn-lead, .rw-primary, .idea-primary) {
+        --action-edge: #275334;
+        --action-base: #102f1d;
     }
+
+    &:not(.wing-tile-button) {
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65),
+            inset 0 0 0 1px rgb(26 55 37 / 0.18),
+            0 calc(var(--action-depth) - 2px) 0 var(--action-edge),
+            0 var(--action-depth) 0 var(--action-base),
+            0 calc(var(--action-depth) + 7px) 13px -6px rgb(11 32 20 / 0.55);
+    }
+
+    &:focus-visible:not([class*="focus-visible:outline"]) {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transition-property: background-color, border-color, color, box-shadow, transform, translate, rotate;
+        transition-duration: 180ms;
+
+        &:not(:hover, :focus-visible, :active) {
+            animation: frontend-action-bounce 4.8s ease-in-out var(--action-delay, 500ms) infinite;
+        }
+
+        &:nth-child(even) { --action-delay: 900ms; }
+        &:is(:hover, :focus-visible) {
+            --action-depth: 9px;
+            translate: 0 -4px;
+            rotate: x 12deg;
+        }
+
+        &:active {
+            --action-depth: 2px;
+            translate: 0 5px;
+            rotate: x -4deg;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &:is(:hover, :focus-visible, :active) { translate: none; }
+    }
+}
+
+@keyframes frontend-action-bounce {
+    0%, 19%, 100% { translate: 0 0; rotate: x 0deg; }
+    6% { translate: 0 -5px; rotate: x 12deg; }
+    12% { translate: 0 1px; rotate: x -4deg; }
+    15% { translate: 0 -2px; rotate: x 5deg; }
+}
+
+.header-action {
+    --header-action-edge: var(--color-gold-700);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65),
+        0 2px 0 var(--header-action-edge), 0 4px 0 var(--header-action-edge),
+        0 7px 12px -5px rgb(20 14 4 / 0.65);
+    transform-origin: center bottom;
+}
+
+.header-action-consultancy {
+    --header-action-edge: var(--color-brand-900);
+    --header-action-delay: 1.05s;
+}
+
+.header-action:focus-visible {
+    outline-style: solid;
+    outline-width: 2px;
+    outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .header-action {
+        transform: perspective(360px) translateY(var(--portal-lift, 0px)) rotateX(var(--portal-tilt, 0deg));
+        transition: transform 220ms ease-out, box-shadow 220ms ease-out, background-color 180ms ease;
+    }
+
+    .header-action:not(:hover, :focus-visible, :active) {
+        animation: header-action-bounce 780ms ease-in-out var(--header-action-delay, 650ms) 2;
+    }
+
+    .header-action:is(:hover, :focus-visible) {
+        --portal-lift: -2px;
+        --portal-tilt: 10deg;
+    }
+
+    .header-action:active {
+        --portal-lift: 3px;
+        --portal-tilt: -3deg;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55),
+            0 1px 0 var(--header-action-edge), 0 3px 6px -3px rgb(20 14 4 / 0.65);
+    }
+}
+
+@keyframes header-action-bounce {
+    0%, 100% { transform: perspective(360px) translateY(0) rotateX(0deg); }
+    35% { transform: perspective(360px) translateY(-3px) rotateX(12deg); }
+    65% { transform: perspective(360px) translateY(0) rotateX(-4deg); }
 }
 
 .wing-tile {
@@ -1312,24 +1489,88 @@ html:lang(bn) [class*='tracking-wide'] {
     background-color: var(--color-auth-panel);
 }
 
+.login-shell {
+    box-shadow: 0 3px 0 var(--color-ink-200), 0 7px 0 var(--color-ink-300),
+        0 24px 42px -23px rgb(20 37 30 / 0.42);
+    transform-origin: center bottom;
+}
+
+.login-pressable {
+    --login-edge: var(--color-ink-200);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 3px 0 var(--login-edge),
+        0 8px 14px -8px rgb(7 25 17 / 0.65);
+    transform-origin: center bottom;
+}
+
+.login-submit {
+    --login-edge: var(--color-brand-900);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 5px 0 var(--login-edge),
+        0 10px 16px -8px rgb(7 25 17 / 0.65);
+}
+
+.login-option {
+    --login-edge: #0d241a;
+}
+
+.login-arrow {
+    box-shadow: 0 2px 0 var(--login-edge);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    .login-arrow {
+        animation: login-arrow-bounce 1.8s ease-in-out infinite;
+    }
+
+    .login-option .login-arrow {
+        animation: none;
+    }
+
     .login-shell {
-        animation: login-arrive 440ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+        animation: login-arrive 550ms cubic-bezier(0.2, 0.75, 0.25, 1);
     }
 
-    .login-options-list > * {
-        animation: login-arrive 360ms ease-out both;
+    .login-pressable {
+        transition: transform 200ms cubic-bezier(0.2, 0.75, 0.25, 1),
+            background-color 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
     }
 
-    .login-options-list > :nth-child(1) { animation-delay: 60ms; }
-    .login-options-list > :nth-child(2) { animation-delay: 110ms; }
-    .login-options-list > :nth-child(3) { animation-delay: 160ms; }
-    .login-options-list > :nth-child(4) { animation-delay: 210ms; }
+    .login-option {
+        animation: login-card-bounce 2.4s ease-in-out infinite;
+    }
+
+    .login-option:active {
+        animation-play-state: paused;
+    }
+
+    .login-option:nth-child(2) { animation-delay: 160ms; }
+    .login-option:nth-child(3) { animation-delay: 320ms; }
+
+    .login-pressable:is(:hover, :focus-visible) {
+        transform: perspective(650px) translateY(-3px) rotateX(6deg);
+    }
+
+    .login-pressable:active {
+        transform: perspective(650px) translateY(2px) rotateX(-2deg);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 1px 0 var(--login-edge);
+    }
+}
+
+@keyframes login-arrow-bounce {
+    0%, 45%, 100% { transform: translateY(0); }
+    18% { transform: translateY(-4px); }
+    33% { transform: translateY(-1px); }
+}
+
+@keyframes login-card-bounce {
+    0%, 45%, 100% { translate: 0 0; }
+    18% { translate: 0 -5px; }
+    33% { translate: 0 -1px; }
 }
 
 @keyframes login-arrive {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+    0% { transform: perspective(950px) translateY(8px) rotateX(-6deg); }
+    65% { transform: perspective(950px) translateY(-2px) rotateX(2deg); }
+    100% { transform: perspective(950px) translateY(0) rotateX(0); }
 }
 
 .expert-profile-cover {

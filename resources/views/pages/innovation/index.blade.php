@@ -131,19 +131,18 @@
         $others = $rest->reject(fn ($item) => in_array($item, [$path, $shift, $impact], true));
     @endphp
 
-    <section id="focus" class="relative isolate scroll-mt-28 overflow-hidden bg-ink-50 py-20 sm:py-24">
+    <section id="focus" aria-labelledby="focus-heading" class="relative isolate scroll-mt-28 overflow-hidden bg-ink-50 py-20 sm:py-24">
         <div class="pointer-events-none absolute inset-0 -z-10 text-brand-700 grid-overlay opacity-25 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden="true"></div>
 
         <div class="container-rich">
-            <p class="reveal eyebrow"><span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ $title('focus') }}</p>
+            <h2 id="focus-heading" class="font-display text-[28px] font-bold leading-tight tracking-tight text-ink-950 sm:text-[38px]">{{ $title('focus') }}</h2>
 
             <div class="mt-10 grid gap-5 lg:grid-cols-12">
                 {{-- Vision and mission, drawn the same way: the statement over a target
                      of slow-turning rings, with the word itself as an outlined watermark. --}}
                 @foreach ([[$vision, 'target', 'lg:col-span-7', 'text-[22px] sm:text-[28px]'], [$mission, 'compass', 'lg:col-span-5', 'text-[19px] sm:text-[22px]']] as $k => [$statement, $icon, $span, $size])
                     @continue (! $statement)
-                    <article data-tilt class="wing-tile reveal spotlight spotlight-invert group relative isolate flex min-h-[22rem] flex-col justify-between overflow-hidden rounded-[2rem] bg-navy-900 p-8 text-white shadow-[0_40px_80px_-50px_rgba(2,22,52,0.85)] sm:p-10 {{ $span }}"
-                             style="{{ $delay($k, 90) }}">
+                    <article class="spotlight spotlight-invert relative isolate flex min-h-[22rem] flex-col justify-between overflow-hidden rounded-[2rem] bg-navy-900 p-8 text-white shadow-[0_40px_80px_-50px_rgba(2,22,52,0.85)] sm:p-10 {{ $span }}">
                         {{-- Light and texture --}}
                         <div class="pointer-events-none absolute -left-24 -top-24 -z-10 h-80 w-80 rounded-full bg-brand-500/35 blur-[90px]" aria-hidden="true"></div>
                         <div class="pointer-events-none absolute -bottom-28 right-0 -z-10 h-72 w-72 rounded-full bg-gold-400/20 blur-[90px]" aria-hidden="true"></div>
@@ -152,7 +151,7 @@
                         {{-- The target: three rings, the dashed one turning --}}
                         <div class="pointer-events-none absolute -right-16 -top-16 -z-10 h-64 w-64" aria-hidden="true">
                             <span class="absolute inset-0 rounded-full border border-white/10"></span>
-                            <span class="absolute inset-8 animate-[spin_40s_linear_infinite] rounded-full border-2 border-dashed border-gold-300/30"></span>
+                            <span class="absolute inset-8 rounded-full border-2 border-dashed border-gold-300/30 motion-safe:animate-[spin_40s_linear_infinite]"></span>
                             <span class="absolute inset-16 rounded-full border border-white/15"></span>
                             <span class="absolute inset-[6.5rem] rounded-full bg-gold-300/80 shadow-[0_0_30px_8px_rgba(242,205,107,0.35)]"></span>
                         </div>
@@ -192,7 +191,7 @@
 
                 {{-- Anything else the document adds later, as a plain card --}}
                 @foreach ($others as $item)
-                    <article class="reveal rounded-[2rem] border border-ink-100 bg-white p-8 lg:col-span-6">
+                    <article class="rounded-[2rem] border border-ink-100 bg-white p-8 lg:col-span-6">
                         <h3 class="font-display text-[22px] font-bold text-ink-950">{{ $item[0] }}</h3>
                         <p class="mt-4 text-[15px] leading-[1.8] text-ink-700">{{ $item[1] }}</p>
                     </article>
