@@ -11,6 +11,7 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,13 +22,22 @@ class UsersTable
 {
     public static function configure(Table $table): Table
     {
+        $showMembership = fn (HasTable $livewire): bool => filled($livewire->getTableFilterState('innovator_membership')['value'] ?? null);
+
         return $table
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles', 'innovatorMembership']))
             ->defaultSort('name')
             ->checkIfRecordIsSelectableUsing(fn (User $record): bool => auth()->user()?->can('delete', $record) ?? false)
             ->columns([
                 TextColumn::make('name')->searchable()->weight('semibold'),
                 TextColumn::make('email')->searchable()->copyable(),
+                TextColumn::make('innovatorMembership.member_code')->label('Member ID')->searchable()->visible($showMembership),
+                TextColumn::make('innovatorMembership.member_type')->label('Member type')
+                    ->formatStateUsing(fn (string $state): string => $state === 'lecturer' ? 'Faculty member' : ucfirst($state))
+                    ->visible($showMembership),
+                TextColumn::make('innovatorMembership.designation')->label('Designation')->visible($showMembership),
+                TextColumn::make('innovatorMembership.affiliation')->label('Affiliation')->visible($showMembership),
+                TextColumn::make('researcherProfile.phone')->label('Phone')->visible($showMembership),
                 TextColumn::make('role_labels')
                     ->label('Roles')
                     ->state(fn (User $record): array => $record->roles
@@ -43,6 +53,15 @@ class UsersTable
                 TextColumn::make('created_at')->label('Added')->since()->sortable(),
             ])
             ->filters([
+                SelectFilter::make('innovator_membership')
+                    ->label('Innovator membership')
+                    ->options(['registered' => 'Registered innovators', 'experts' => 'Innovator experts'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'registered' => $query->whereHas('innovatorMembership'),
+                        'experts' => $query->whereHas('innovatorMembership', fn (Builder $members): Builder => $members
+                            ->where(fn (Builder $eligible): Builder => $eligible->where('team_role', 'supervisor')->orWhere('can_supervise', true))),
+                        default => $query,
+                    }),
                 SelectFilter::make('assigned_role')
                     ->label('Role')
                     ->options(fn (): array => [

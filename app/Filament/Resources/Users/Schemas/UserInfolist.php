@@ -104,8 +104,9 @@ class UserInfolist
                     ...self::profileEntries('innovatorMembership', [
                         'member_code', 'member_type', 'affiliation', 'team_role', 'student_id', 'designation',
                     ]),
-                    TextEntry::make('innovatorMembership.can_supervise')->label('Can supervise')
-                        ->formatStateUsing(fn ($state): string => $state ? 'Yes' : 'No')->placeholder('—'),
+                    TextEntry::make('innovator_supervision')->label('Can supervise')
+                        ->state(fn (User $record): string => $record->canSuperviseInnovatorIdea() ? 'Yes' : 'No'),
+                    TextEntry::make('researcherProfile.phone')->label('Phone')->placeholder('—'),
                     TextEntry::make('innovatorMembership.created_at')->label('Registered')->dateTime()->placeholder('—'),
                 ]),
             Section::make('Innovation records')->columnSpanFull()->schema([

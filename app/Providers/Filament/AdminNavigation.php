@@ -110,6 +110,8 @@ class AdminNavigation
                     $this->resource('Idea Submissions', null, IdeaSubmissionResource::class)
                         ->badge(fn () => ($n = IdeaSubmission::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
                     $this->resource('Innovator Policies', null, InnovatorRegistrationPolicyResource::class),
+                    $this->filtered('Innovators', null, UserResource::class, 'innovator_membership', 'registered'),
+                    $this->filtered('Innovator Experts', null, UserResource::class, 'innovator_membership', 'experts'),
                     NavigationItem::make('Idea Board')
                         ->url(fn () => IdeaBoard::getUrl())
                         ->visible(fn () => IdeaBoard::canAccess())
