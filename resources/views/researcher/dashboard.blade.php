@@ -13,6 +13,10 @@
 
     <div class="space-y-7">
 
+        @if (session('researcher_registered'))
+            <p role="status" class="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">{{ __('researcher.registration_welcome.confirmation') }}</p>
+        @endif
+
         {{-- Greeting --}}
         <div>
             <h2 class="font-display text-[23px] font-bold tracking-tight text-ink-950 sm:text-[27px]">

@@ -20,6 +20,7 @@ class MultiplePortalAccessTest extends TestCase
 
     public function test_researcher_registration_with_an_existing_email_resumes_after_sign_in(): void
     {
+        Notification::fake();
         $account = User::factory()->create(['role' => User::INNOVATOR, 'email' => 'existing@example.org']);
 
         $this->post('/en/researcher/register', [
@@ -38,6 +39,15 @@ class MultiplePortalAccessTest extends TestCase
         $this->get('/en/researcher/register/account')->assertOk()->assertSee($account->email);
         $this->post('/en/researcher/register', ['affiliation' => 'external'])
             ->assertRedirect('/en/researcher/profile');
+        $this->get('/en/researcher/profile')->assertOk()->assertSeeText('Thank you for registering as a researcher');
+        Notification::assertSentTo($account, \App\Notifications\ResearcherWelcome::class, function ($notification) use ($account): bool {
+            $mail = $notification->toMail($account);
+
+            return $mail->actionUrl === route('en.researcher.dashboard')
+                && str_contains($mail->subject, 'Congratulations');
+        });
+        $this->post('/en/researcher/register', ['affiliation' => 'external'])->assertRedirect('/en/researcher/profile');
+        Notification::assertSentToTimes($account, \App\Notifications\ResearcherWelcome::class, 1);
 
         $this->assertDatabaseCount('users', 1);
         $this->assertSame(User::INNOVATOR, $account->fresh()->role);

@@ -27,8 +27,79 @@ class CommonLoginTest extends TestCase
             ->assertSee('href="'.route('en.innovator.register').'"', escape: false);
     }
 
+    public function test_researcher_profile_prefills_registration_details_and_uses_three_sections(): void
+    {
+        $user = User::factory()->create(['role' => User::RESEARCHER]);
+        $profile = $user->researcherProfile()->create([
+            'member_type' => 'faculty', 'designation' => 'Senior Lecturer', 'affiliation' => 'ugv',
+            'department' => 'BBA', 'phone' => '01700000000',
+            'education' => [['qualification' => 'MBA', 'year' => 2025]],
+            'qualifications' => 'Previously saved qualification', 'gender' => 'Previously saved',
+        ]);
+        $page = $this->actingAs($user)->get('/en/researcher/profile')->assertOk()
+            ->assertSee('aria-valuenow="50"', false)
+            ->assertSeeTextInOrder(['Identity & Contact', 'Academic Profiles & Research Focus', 'Expertise & Bio'])
+            ->assertSeeText('Businesses Administration')
+            ->assertSee('name="education[0][qualification]"', false)
+            ->assertSee('data-group="experience"', false)
+            ->assertSee('x-show="affiliation === \'ugv\' && memberType === \'faculty\'"', false)
+            ->assertSee('x-show="affiliation === \'partner\'"', false)
+            ->assertSeeText('Skills, tools & methods');
+        foreach (['MBA', '01700000000', 'Senior Lecturer', $user->email] as $value) {
+            $page->assertSee($value);
+        }
+        foreach (['gender', 'date_of_birth', 'qualifications', 'expertise[]'] as $field) {
+            $page->assertDontSee('name="'.$field.'"', false);
+        }
+
+        $this->put('/en/researcher/profile', [
+            'name' => $user->name, 'affiliation' => 'ugv', 'skills_methods' => ['', 'Survey design'],
+        ])->assertRedirect('/en/researcher/profile');
+        $this->assertSame(['Survey design'], $profile->refresh()->expertise);
+        $this->assertSame('Previously saved qualification', $profile->qualifications);
+        $this->assertSame('Previously saved', $profile->gender);
+
+        $this->put('/en/researcher/profile', [
+            'name' => $user->name, 'affiliation' => 'ugv', 'member_type' => 'student',
+            'designation' => 'Ignored designation', 'organization' => 'Ignored organization',
+        ])->assertRedirect('/en/researcher/profile');
+        $this->assertSame('student', $profile->refresh()->member_type);
+        $this->assertSame('Senior Lecturer', $profile->designation);
+        $this->assertNull($profile->organization);
+
+        $this->put('/en/researcher/profile', [
+            'name' => $user->name, 'affiliation' => 'partner', 'organization' => 'Partner University',
+        ])->assertRedirect('/en/researcher/profile');
+        $this->assertSame('Partner University', $profile->refresh()->organization);
+
+        $this->put('/en/researcher/profile', [
+            'name' => $user->name, 'affiliation' => 'ugv', 'member_type' => 'faculty', 'designation' => 'Professor',
+        ])->assertRedirect('/en/researcher/profile');
+        $this->assertSame('Professor', $profile->refresh()->designation);
+
+        $education = [
+            ['qualification' => 'MBA', 'institution' => 'UGV', 'year' => 2025],
+            ['qualification' => 'PhD', 'institution' => 'Partner University'],
+        ];
+        $experience = [['position' => 'Research Assistant', 'organization' => 'UGV', 'period' => '2022 to 2024']];
+        $this->put('/en/researcher/profile', [
+            'name' => $user->name, 'affiliation' => 'ugv', 'member_type' => 'student', 'student_id' => 'UGV-100',
+            'academic_history' => '1', 'education' => $education, 'experience' => $experience,
+        ])->assertRedirect('/en/researcher/profile')->assertSessionHasNoErrors();
+        $this->assertSame($education, $profile->refresh()->education);
+        $this->assertSame($experience, $profile->experience);
+        $this->assertSame('UGV-100', $profile->student_id);
+
+        $this->put('/en/researcher/profile', [
+            'name' => $user->name, 'academic_history' => '1', 'education' => $education,
+        ])->assertRedirect('/en/researcher/profile')->assertSessionHasNoErrors();
+        $this->assertSame($education, $profile->refresh()->education);
+        $this->assertSame([], $profile->experience);
+    }
+
     public function test_researcher_registration_validates_and_records_affiliation(): void
     {
+        \Illuminate\Support\Facades\Notification::fake();
         $paths = $this->get('/en/research')->assertOk()->assertSeeText('Start where you are');
         foreach (['faculty', 'student', 'external', 'partner'] as $category) {
             $registration = route('en.researcher.register.account', ['category' => $category]);
@@ -39,7 +110,8 @@ class CommonLoginTest extends TestCase
 
         $this->get('/en/researcher/register/account')->assertOk()
             ->assertSee('name="affiliation"', escape: false)
-            ->assertSeeTextInOrder(['Personal information', 'Education', 'Occupation', 'Work experience']);
+            ->assertSeeTextInOrder(['Personal information', 'Education', 'Work experience'])
+            ->assertDontSee('data-group="occupations"', false);
         $this->get('/en/researcher/register/account?choose=1')->assertOk()
             ->assertSeeTextInOrder(['Start where you are', 'UGV Faculty', 'UGV Student', 'External Researcher', 'Expert / Consultant', 'Partner Organization'])
             ->assertSee(route('en.researcher.register.account', ['category' => 'student']), escape: false)
@@ -91,6 +163,7 @@ class CommonLoginTest extends TestCase
             $this->post(route('researcher.register.store'), array_replace($account, ['email' => $email], $membership, $index === 0 ? $history : []))
                 ->assertRedirect(route('researcher.dashboard'));
             $user = User::whereEmail($email)->sole();
+            \Illuminate\Support\Facades\Notification::assertSentToTimes($user, \App\Notifications\ResearcherWelcome::class, 1);
             $this->assertDatabaseHas('researcher_profiles', [
                 'user_id' => $user->id,
                 'affiliation' => $membership['affiliation'],

@@ -1,39 +1,19 @@
 @php
     $user = auth()->user();
 
-    /* The profile asks for a great deal, so it is asked for in five sittings
-       rather than one long scroll. Presentation only: every field stays in the
-       page and the form posts as a whole.
-
-       Each step lists its own fields, so a rejected save opens on the step the
-       complaint belongs to. */
     $steps = [
-        'personal' => ['photo', 'name', 'gender', 'nationality', 'country', 'profession', 'designation', 'organization', 'date_of_birth', 'researcher_scope'],
-        'academic' => ['department', 'faculty', 'highest_degree', 'research_experience', 'qualifications', 'research_interests', 'research_fields', 'expertise'],
-        'contact' => ['phone', 'alternative_phone', 'city', 'address'],
-        'links' => ['orcid', 'google_scholar', 'scopus', 'researchgate', 'linkedin', 'website'],
-        'additional' => ['biography', 'research_profile', 'languages', 'awards', 'publications'],
+        'identity' => ['photo', 'name', 'nationality', 'country', 'profession', 'researcher_scope', 'phone', 'alternative_phone', 'city', 'address'],
+        'academic' => ['department', 'faculty', 'affiliation', 'member_type', 'designation', 'student_id', 'organization', 'highest_degree', 'research_experience', 'education', 'experience', 'research_interests', 'research_fields', 'orcid', 'google_scholar', 'scopus', 'researchgate', 'linkedin', 'website'],
+        'expertise' => ['skills_methods', 'biography', 'research_profile', 'languages', 'awards', 'publications'],
     ];
-
-    /* The completion checklist groups the profile its own way, by what counts
-       as done rather than by where it is filled in. This says where each of its
-       lines lives, so clicking one goes there. */
-    $sectionStep = [
-        'basic' => 0,
-        'academic' => 1,
-        'interests' => 1,
-        'expertise' => 1,
-        'contact' => 2,
-        'links' => 3,
-    ];
-
     $keys = array_keys($steps);
+    $sectionStep = array_flip($keys);
     $stepNames = array_map(fn (string $key) => __('researcher.profile.steps.'.$key), $keys);
 
     $openStep = 0;
 
     foreach (array_values($steps) as $i => $names) {
-        if ($errors->hasAny($names)) {
+        if ($errors->hasAny([...$names, ...array_map(fn (string $name) => $name.'.*', $names)])) {
             $openStep = $i;
             break;
         }
@@ -51,8 +31,11 @@
         </x-slot:actions>
     </x-portal-heading>
 
-    @if (session('complete_portal_profile'))
-        <p role="status" class="mb-5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">{{ __('portals.complete_profile') }}</p>
+    @if (session('researcher_registered') || session('complete_portal_profile'))
+        <div role="status" class="mb-5 space-y-1 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">
+            @if (session('researcher_registered'))<p>{{ __('researcher.registration_welcome.confirmation') }}</p>@endif
+            @if (session('complete_portal_profile'))<p>{{ __('portals.complete_profile') }}</p>@endif
+        </div>
     @endif
 
     <div x-data="stepForm({{ count($steps) }}, {{ $openStep }}, @js($stepNames))"
@@ -79,7 +62,7 @@
 
                 {{-- ------------------------------------------ step 1, personal --}}
                 <fieldset class="field-group" data-step="0" x-show="step === 0">
-                    <legend class="field-legend">{{ __('researcher.profile.personal') }}</legend>
+                    <legend class="field-legend">{{ __('researcher.profile.steps.identity') }}</legend>
 
                     <div class="mt-6 flex items-center gap-5">
                         @if ($profile->photo)
@@ -104,19 +87,14 @@
                         </div>
 
                         @foreach ([
-                            ['gender', 'Gender'], ['nationality', 'Nationality'], ['country', 'Country'],
-                            ['profession', 'Profession'], ['designation', 'Designation'], ['organization', 'Organization / Institution'],
+                            ['nationality', 'Nationality'], ['country', 'Country'],
+                            ['profession', __('researcher.profile.profession')],
                         ] as [$name, $label])
                             <div>
                                 <label for="{{ $name }}" class="field-label">{{ $label }}</label>
-                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $profile->{$name}) }}" class="field-input mt-2">
+                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $prefill[$name] ?? $profile->{$name}) }}" class="field-input mt-2">
                             </div>
                         @endforeach
-
-                        <div>
-                            <label for="date_of_birth" class="field-label">Date of birth</label>
-                            <input id="date_of_birth" name="date_of_birth" type="date" value="{{ old('date_of_birth', $profile->date_of_birth?->toDateString()) }}" class="field-input mt-2">
-                        </div>
 
                         <div>
                             <label for="researcher_scope" class="field-label">National / international</label>
@@ -128,58 +106,10 @@
                             </select>
                         </div>
                     </div>
-                </fieldset>
-
-                {{-- ------------------------------------------ step 2, academic --}}
-                <fieldset class="field-group" data-step="1" x-show="step === 1" x-cloak>
-                    <legend class="field-legend">{{ __('researcher.profile.academic') }}</legend>
-
                     <div class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         <div>
-                            <label for="department" class="field-label">{{ __('research_hub.forms.department') }}</label>
-                            <select id="department" name="department" class="field-input mt-2">
-                                <option value="">{{ __('research_hub.forms.choose') }}</option>
-                                @foreach ($departments as $department)
-                                    <option value="{{ $department }}" @selected(old('department', $profile->department) === $department)>{{ $department }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        @foreach ([['faculty', 'Faculty'], ['highest_degree', 'Highest degree'], ['research_experience', 'Research experience']] as [$name, $label])
-                            <div>
-                                <label for="{{ $name }}" class="field-label">{{ $label }}</label>
-                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $profile->{$name}) }}" class="field-input mt-2">
-                            </div>
-                        @endforeach
-
-                        <div class="sm:col-span-2 xl:col-span-3">
-                            <label for="qualifications" class="field-label">Academic qualifications</label>
-                            <textarea id="qualifications" name="qualifications" rows="3" class="field-input mt-2">{{ old('qualifications', $profile->qualifications) }}</textarea>
-                        </div>
-                    </div>
-
-                    {{-- The three tag boxes. Each word becomes a tag, and a tag is
-                         what posts — so the box says as much, and commits whatever
-                         has been typed when you leave it. --}}
-                    <div class="mt-5 grid gap-5 lg:grid-cols-3">
-                        @foreach ([
-                            ['research_interests', 'Research interests'],
-                            ['research_fields', 'Research fields'],
-                            ['expertise', 'Areas of expertise'],
-                        ] as [$name, $label])
-                            <x-portal-tag-box :name="$name" :label="$label" :value="old($name, $profile->{$name} ?? [])" />
-                        @endforeach
-                    </div>
-                </fieldset>
-
-                {{-- ------------------------------------------- step 3, contact --}}
-                <fieldset class="field-group" data-step="2" x-show="step === 2" x-cloak>
-                    <legend class="field-legend">{{ __('researcher.profile.contact') }}</legend>
-
-                    <div class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                        <div>
-                            <label class="field-label">{{ __('researcher.auth.email') }}</label>
-                            <input type="email" value="{{ $user->email }}" disabled class="field-input mt-2">
+                            <label for="profile-email" class="field-label">{{ __('researcher.auth.email') }}</label>
+                            <input id="profile-email" type="email" value="{{ $user->email }}" disabled class="field-input mt-2">
                             <p class="field-help">
                                 <a href="{{ route('researcher.settings') }}" class="font-semibold text-brand-700 underline-offset-2 hover:underline">{{ __('researcher.settings.title') }}</a>
                             </p>
@@ -188,7 +118,7 @@
                         @foreach ([['phone', 'Phone'], ['alternative_phone', 'Alternative phone'], ['city', 'City']] as [$name, $label])
                             <div>
                                 <label for="{{ $name }}" class="field-label">{{ $label }}</label>
-                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $profile->{$name}) }}" class="field-input mt-2">
+                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $prefill[$name] ?? $profile->{$name}) }}" class="field-input mt-2">
                             </div>
                         @endforeach
 
@@ -199,10 +129,91 @@
                     </div>
                 </fieldset>
 
-                {{-- --------------------------------------------- step 4, links --}}
-                <fieldset class="field-group" data-step="3" x-show="step === 3" x-cloak>
-                    <legend class="field-legend">{{ __('researcher.profile.links') }}</legend>
+                {{-- ------------------------------------------ step 2, academic --}}
+                <fieldset class="field-group" data-step="1" x-show="step === 1" x-cloak>
+                    <legend class="field-legend">{{ __('researcher.profile.steps.academic') }}</legend>
 
+                    <div class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+                         x-data="{ affiliation: @js(old('affiliation', $prefill['affiliation']) ?? ''), memberType: @js(old('member_type', $prefill['member_type']) ?? '') }">
+                        <div x-show="affiliation === 'ugv'" x-cloak>
+                            <label for="department" class="field-label">{{ __('research_hub.forms.department') }}</label>
+                            <select id="department" name="department" class="field-input mt-2" :disabled="affiliation !== 'ugv'">
+                                <option value="">{{ __('research_hub.forms.choose') }}</option>
+                                @php($departmentValue = old('department', $profile->department))
+                                @if (filled($departmentValue) && ! in_array($departmentValue, $departments, true))
+                                    <option value="{{ $departmentValue }}" selected>{{ $departmentValue }}</option>
+                                @endif
+                                @foreach ($departments as $department)
+                                    <option value="{{ $department }}" @selected(old('department', $profile->department) === $department)>{{ $department === 'BBA' ? __('researcher.profile.business_administration') : $department }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        @foreach ([['faculty', 'Faculty'], ['highest_degree', 'Highest degree'], ['research_experience', 'Research experience']] as [$name, $label])
+                            <div>
+                                <label for="{{ $name }}" class="field-label">{{ $label }}</label>
+                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $prefill[$name] ?? $profile->{$name}) }}" class="field-input mt-2">
+                            </div>
+                        @endforeach
+
+                        <div>
+                            <label for="affiliation" class="field-label">{{ __('researcher.auth.registration_affiliation') }}</label>
+                            <select id="affiliation" name="affiliation" class="field-input mt-2" x-model="affiliation">
+                                <option value="">{{ __('research_hub.forms.choose') }}</option>
+                                @foreach (['ugv', 'external', 'partner'] as $affiliation)
+                                    <option value="{{ $affiliation }}" @selected(old('affiliation', $prefill['affiliation']) === $affiliation)>
+                                        {{ __('researcher.auth.registration_'.$affiliation) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div x-show="affiliation === 'ugv'" x-cloak>
+                            <label for="member_type" class="field-label">{{ __('researcher.auth.registration_member_type') }}</label>
+                            <select id="member_type" name="member_type" class="field-input mt-2" x-model="memberType" :disabled="affiliation !== 'ugv'">
+                                <option value="">{{ __('research_hub.forms.choose') }}</option>
+                                @foreach (['faculty', 'student'] as $type)
+                                    <option value="{{ $type }}" @selected(old('member_type', $prefill['member_type']) === $type)>
+                                        {{ __('researcher.auth.registration_'.$type) }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div x-show="affiliation === 'ugv' && memberType === 'faculty'" x-cloak>
+                            <label for="designation" class="field-label">{{ __('consultancy_engagement.designation') }}</label>
+                            <input id="designation" name="designation" type="text" value="{{ old('designation', $prefill['designation']) }}"
+                                   maxlength="150" autocomplete="organization-title" class="field-input mt-2"
+                                   :disabled="affiliation !== 'ugv' || memberType !== 'faculty'">
+                        </div>
+                        <div x-show="affiliation === 'ugv' && memberType === 'student'" x-cloak>
+                            <label for="student_id" class="field-label">{{ __('researcher.auth.registration_student_id') }}</label>
+                            <input id="student_id" name="student_id" type="text" value="{{ old('student_id', $prefill['student_id']) }}" maxlength="60"
+                                   class="field-input mt-2" :disabled="affiliation !== 'ugv' || memberType !== 'student'">
+                        </div>
+                        <div x-show="affiliation === 'partner'" x-cloak>
+                            <label for="organization" class="field-label">{{ __('researcher.auth.registration_organization') }}</label>
+                            <input id="organization" name="organization" type="text" value="{{ old('organization', $profile->organization) }}"
+                                   maxlength="255" autocomplete="organization" class="field-input mt-2" :disabled="affiliation !== 'partner'">
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="academic_history" value="1">
+                    @foreach (['education', 'experience'] as $group)
+                        @php($heading = __('researcher.auth.registration_'.$group))
+                        <section class="mt-6 border-t border-ink-100 pt-5">
+                            <h3 class="mb-3 text-sm font-semibold text-ink-900">{{ $heading }}</h3>
+                            <x-researcher-history :group="$group" :heading="$heading" :require-fields="false"
+                                :rows="old($group, old('academic_history') ? [] : ($profile->{$group} ?? []))" />
+                        </section>
+                    @endforeach
+
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2">
+                        @foreach ([
+                            ['research_interests', 'Research interests'],
+                            ['research_fields', 'Research fields'],
+                        ] as [$name, $label])
+                            <x-portal-tag-box :name="$name" :label="$label" :value="old($name, $profile->{$name} ?? [])" />
+                        @endforeach
+                    </div>
                     <div class="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ([
                             ['orcid', 'ORCID'], ['google_scholar', 'Google Scholar'], ['scopus', 'Scopus'],
@@ -210,20 +221,25 @@
                         ] as [$name, $label])
                             <div>
                                 <label for="{{ $name }}" class="field-label">{{ $label }}</label>
-                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $profile->{$name}) }}" class="field-input mt-2">
+                                <input id="{{ $name }}" name="{{ $name }}" type="text" value="{{ old($name, $prefill[$name] ?? $profile->{$name}) }}" class="field-input mt-2">
                             </div>
                         @endforeach
                     </div>
                 </fieldset>
 
-                {{-- ---------------------------------------- step 5, additional --}}
-                <fieldset class="field-group" data-step="4" x-show="step === 4" x-cloak>
-                    <legend class="field-legend">{{ __('researcher.profile.additional') }}</legend>
+                {{-- ---------------------------------------- step 3, expertise and bio --}}
+                <fieldset class="field-group" data-step="2" x-show="step === 2" x-cloak>
+                    <legend class="field-legend">{{ __('researcher.profile.steps.expertise') }}</legend>
 
                     <div class="mt-6 grid gap-5 sm:grid-cols-2">
                         <div class="sm:col-span-2">
-                            <label for="biography" class="field-label">Biography</label>
-                            <textarea id="biography" name="biography" rows="5" class="field-input mt-2">{{ old('biography', $profile->biography) }}</textarea>
+                            <input type="hidden" name="skills_methods[]" value="">
+                            <x-portal-tag-box name="skills_methods" :label="__('researcher.profile.skills_methods')"
+                                :value="array_filter((array) old('skills_methods', $profile->expertise ?? []), fn ($value) => filled($value))" />
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="biography" class="field-label">{{ __('researcher.profile.biography') }}</label>
+                            <textarea id="biography" name="biography" rows="5" class="field-input mt-2">{{ old('biography', $prefill['biography']) }}</textarea>
                         </div>
 
                         <div class="sm:col-span-2">
@@ -284,8 +300,12 @@
              is a way into the step that would tick it off. --}}
         <aside class="rounded-[1.5rem] border border-ink-100 bg-white p-6 xl:sticky xl:top-[84px]">
             <div class="flex items-center justify-between text-[13px] font-semibold">
-                <span class="text-ink-700">{{ __('researcher.dashboard.completion') }}</span>
+                <span id="profile-completion-label" class="text-ink-700">{{ __('researcher.dashboard.completion') }}</span>
                 <span class="font-numeric tabular-nums text-brand-700">{{ $completion }}%</span>
+            </div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-ink-100" role="progressbar"
+                 aria-labelledby="profile-completion-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $completion }}">
+                <div class="h-full rounded-full bg-brand-600" style="width: {{ $completion }}%"></div>
             </div>
             <ul class="mt-4 flex flex-wrap gap-x-5 gap-y-2">
                 @foreach ($checklist as $section => $done)

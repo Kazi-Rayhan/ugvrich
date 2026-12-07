@@ -10,10 +10,13 @@ class RegistrationHistory
         'experience' => ['position' => 'Role or job title', 'organization' => 'Organization', 'period' => 'Period (e.g. 2021 to 2024)'],
     ];
 
-    public static function rules(array $requiredGroups = []): array
+    public static function rules(array $requiredGroups = [], ?array $groups = null, bool $allowPartial = false): array
     {
         $rules = [];
         foreach (self::GROUPS as $group => $fields) {
+            if ($groups !== null && ! in_array($group, $groups, true)) {
+                continue;
+            }
             $rules[$group] = in_array($group, $requiredGroups, true)
                 ? ['required', 'array', 'min:1', 'max:15']
                 : ['sometimes', 'array', 'max:15'];
@@ -25,6 +28,9 @@ class RegistrationHistory
                     'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:occupations.*.start_date'],
                     default => ['required', 'string', 'max:150'],
                 };
+                if ($allowPartial) {
+                    $rules["$group.*.$field"][0] = 'nullable';
+                }
             }
         }
 

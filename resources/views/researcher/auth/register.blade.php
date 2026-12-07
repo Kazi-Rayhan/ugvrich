@@ -13,11 +13,9 @@
         'researchgate' => 'ResearchGate',
         'profile_website' => __('researcher.auth.registration_other_profile'),
     ];
-    $historyGroups = \App\Support\RegistrationHistory::GROUPS;
     $personalHeading = __('researcher.auth.registration_personal');
     $historyHeadings = [
         'education' => __('researcher.auth.registration_education'),
-        'occupations' => __('researcher.auth.registration_occupation'),
         'experience' => __('researcher.auth.registration_experience'),
     ];
 @endphp
@@ -51,7 +49,7 @@
 
         <div hidden data-progress class="border-b border-ink-100 pb-5">
             <p class="mb-2 text-xs font-semibold text-brand-800 sm:sr-only" aria-live="polite" data-progress-label></p>
-            <ol class="grid grid-cols-4 gap-2" aria-label="{{ __('researcher.auth.registration_steps') }}">
+            <ol class="grid grid-cols-3 gap-2" aria-label="{{ __('researcher.auth.registration_steps') }}">
                 @foreach ([$personalHeading, ...array_values($historyHeadings)] as $label)
                     <li data-step-marker class="group min-w-0 text-ink-600 aria-[current=step]:text-brand-800 data-[complete]:text-brand-800">
                         <span aria-hidden="true" class="block h-1 rounded-full bg-ink-100 group-data-[complete]:bg-brand-300 group-aria-[current=step]:bg-brand-600"></span>
@@ -163,23 +161,11 @@
 
         </section>
 
-        @foreach ($historyGroups as $group => $fields)
-            @php
-                $heading = $historyHeadings[$group];
-                $rows = old($group, $savedProfile[$group] ?? []);
-            @endphp
+        @foreach ($historyHeadings as $group => $heading)
             <section data-step="{{ $heading }}" data-invalid="{{ $errors->hasAny([$group, $group.'.*']) ? 'yes' : 'no' }}">
                 <h2 class="mb-3 font-display text-xl font-bold tracking-tight sm:text-2xl" tabindex="-1">{{ $heading }}</h2>
                 <p class="mb-4 text-sm text-ink-600">{{ __('researcher.auth.registration_history_optional') }}</p>
-                <div data-repeater data-group="{{ $group }}" data-min="0">
-                    <div class="space-y-3" data-rows>
-                        @foreach (is_array($rows) ? array_values($rows) : [] as $row)
-                            @include('consultancy.fields', ['index' => $loop->index, 'row' => $row])
-                        @endforeach
-                    </div>
-                    <template>@include('consultancy.fields', ['index' => '__index__', 'row' => []])</template>
-                    <button type="button" hidden data-add class="mt-3 rounded-xl border border-brand-200 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-50">{{ __('researcher.auth.registration_add_entry') }}</button>
-                </div>
+                <x-researcher-history :group="$group" :heading="$heading" :rows="old($group, $savedProfile[$group] ?? [])" />
             </section>
         @endforeach
 

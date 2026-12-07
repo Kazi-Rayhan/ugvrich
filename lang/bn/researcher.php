@@ -6,6 +6,13 @@
  */
 
 return [
+    'registration_welcome' => [
+        'subject' => 'অভিনন্দন ও স্বাগতম ইউজিভি রিচ গবেষক পোর্টালে',
+        'greeting' => 'অভিনন্দন, :name!',
+        'confirmation' => 'ইউজিভি রিচে গবেষক হিসেবে নিবন্ধনের জন্য ধন্যবাদ। আপনার গবেষক পোর্টাল এখন ব্যবহার করতে পারবেন।',
+        'next_steps' => 'আপনার গবেষণা প্রোফাইল সম্পূর্ণ করতে ও পোর্টালের সুবিধাগুলো দেখতে ড্যাশবোর্ড খুলুন।',
+        'open_portal' => 'গবেষক পোর্টাল খুলুন',
+    ],
     'users_menu' => 'গবেষক ব্যবহারকারী',
     'portal' => 'রিচ গবেষক পোর্টাল',
     'role' => 'গবেষক',
@@ -119,12 +126,14 @@ return [
 
     'profile' => [
         'steps' => [
-            'personal' => 'ব্যক্তিগত',
-            'academic' => 'একাডেমিক',
-            'contact' => 'যোগাযোগ',
-            'links' => 'একাডেমিক প্রোফাইল',
-            'additional' => 'অন্যান্য',
+            'identity' => 'পরিচয় ও যোগাযোগ',
+            'academic' => 'একাডেমিক প্রোফাইল ও গবেষণার বিষয়',
+            'expertise' => 'দক্ষতা ও সংক্ষিপ্ত পরিচিতি',
         ],
+        'business_administration' => 'ব্যবসায় প্রশাসন',
+        'profession' => 'ভূমিকা / পেশা',
+        'skills_methods' => 'দক্ষতা, সরঞ্জাম ও পদ্ধতি',
+        'biography' => 'সংক্ষিপ্ত পরিচিতি',
         'tags_add' => 'যোগ করুন',
         'tags_none' => 'এখনো কিছু যোগ করা হয়নি।',
         'title' => 'আমার প্রোফাইল',
@@ -132,12 +141,9 @@ return [
         'saved' => 'আপনার প্রোফাইল সংরক্ষিত হয়েছে।',
         'save' => 'প্রোফাইল সংরক্ষণ করুন',
         'sections' => [
-            'basic' => 'Basic information',
-            'contact' => 'Contact information',
-            'academic' => 'Academic information',
-            'interests' => 'Research interests & fields',
-            'expertise' => 'Expertise & biography',
-            'links' => 'Academic profiles',
+            'identity' => 'পরিচয় ও যোগাযোগ',
+            'academic' => 'একাডেমিক প্রোফাইল ও গবেষণার বিষয়',
+            'expertise' => 'দক্ষতা ও সংক্ষিপ্ত পরিচিতি',
         ],
         'photo' => 'Profile photo',
         'personal' => 'Personal information',

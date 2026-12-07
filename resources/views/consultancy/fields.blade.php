@@ -11,7 +11,7 @@
                     @if ($key === 'year') type="number" min="1900" max="{{ now()->year }}"
                     @elseif (in_array($key, ['start_date', 'end_date'], true)) type="date"
                     @else type="text" maxlength="150" @endif
-                    @required($key !== 'end_date')
+                    @required(($requireFields ?? true) && $key !== 'end_date')
                 >
             </label>
         @endforeach

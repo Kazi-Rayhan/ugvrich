@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Researcher;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\ResearcherWelcome;
 use App\Support\RegistrationHistory;
 use App\Support\ResearchTaxonomy;
 use App\Support\RoleRedirector;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Researcher registration and shared account sign-in.
@@ -123,12 +125,22 @@ class AuthController extends Controller
                 $user->save();
             }
 
+            DB::afterCommit(function () use ($user): void {
+                try {
+                    $user->notify(new ResearcherWelcome);
+                } catch (TransportExceptionInterface $exception) {
+                    report($exception);
+                }
+            });
+
             return $user;
         });
 
         if ($user === null) {
             return $this->signInToRegister($email);
         }
+
+        $request->session()->flash('researcher_registered', true);
 
         if ($account) {
             $account->refresh();
@@ -141,7 +153,7 @@ class AuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->route('researcher.dashboard')->with('welcome', true);
+        return redirect()->route('researcher.dashboard');
     }
 
     private function signInToRegister(string $email)

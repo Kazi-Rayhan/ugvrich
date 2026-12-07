@@ -34,12 +34,9 @@ class ResearcherProfile extends Model
      * @return array<string, array<int, string>>
      */
     public const SECTIONS = [
-        'basic' => ['gender', 'country', 'profession', 'designation', 'organization'],
-        'contact' => ['phone', 'city', 'address'],
-        'academic' => ['department', 'highest_degree', 'research_experience'],
-        'interests' => ['research_interests', 'research_fields'],
+        'identity' => ['phone'],
+        'academic' => ['affiliation', 'highest_degree', 'research_fields'],
         'expertise' => ['expertise', 'biography'],
-        'links' => ['orcid', 'google_scholar', 'researchgate', 'linkedin'],
     ];
 
     public function user(): BelongsTo
@@ -47,11 +44,35 @@ class ResearcherProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function prefill(): array
+    {
+        $registration = $this->user?->setRelation('researcherProfile', $this)->registrationProfile() ?? [];
+        $degree = collect($registration['education'] ?? $this->education)
+            ->filter(fn ($entry): bool => is_array($entry) && filled($entry['qualification'] ?? null))
+            ->sortByDesc('year')->first();
+
+        return [
+            'phone' => $this->phone ?: ($registration['phone'] ?? null),
+            'designation' => $this->designation ?: ($registration['designation'] ?? null),
+            'profession' => $this->profession ?: match ($registration['member_type'] ?? null) {
+                'faculty', 'lecturer' => __('researcher.auth.registration_faculty'),
+                'student' => __('researcher.auth.registration_student'),
+                default => __('researcher.role'),
+            },
+            'affiliation' => $this->affiliation ?: ($registration['affiliation'] ?? null),
+            'member_type' => ($registration['member_type'] ?? null) === 'lecturer' ? 'faculty' : ($registration['member_type'] ?? null),
+            'student_id' => $registration['student_id'] ?? null,
+            'highest_degree' => $this->highest_degree ?: ($degree['qualification'] ?? null),
+            'biography' => $this->biography ?: ($registration['bio'] ?? null),
+        ];
+    }
+
     /** A section counts as done once every field in it has something in it. */
     public function hasSection(string $section): bool
     {
+        $prefill = $this->prefill();
         foreach (self::SECTIONS[$section] ?? [] as $field) {
-            if (blank($this->{$field})) {
+            if (blank($prefill[$field] ?? $this->{$field})) {
                 return false;
             }
         }
@@ -62,15 +83,11 @@ class ResearcherProfile extends Model
     /** How far through the profile is, as a whole number of per cent. */
     public function completion(): int
     {
-        $sections = array_keys(self::SECTIONS);
+        $fields = array_merge(...array_values(self::SECTIONS));
+        $prefill = $this->prefill();
+        $done = count(array_filter($fields, fn (string $field): bool => filled($prefill[$field] ?? $this->{$field})));
 
-        if ($sections === []) {
-            return 100;
-        }
-
-        $done = count(array_filter($sections, fn (string $s) => $this->hasSection($s)));
-
-        return (int) round($done / count($sections) * 100);
+        return (int) round($done / count($fields) * 100);
     }
 
     /** @return array<string, bool> section => done */

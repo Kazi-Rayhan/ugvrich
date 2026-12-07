@@ -6,6 +6,13 @@
  */
 
 return [
+    'registration_welcome' => [
+        'subject' => 'Congratulations and welcome to the UGV RICH Researcher Portal',
+        'greeting' => 'Congratulations, :name!',
+        'confirmation' => 'Thank you for registering as a researcher with UGV RICH. Your Researcher Portal access is ready.',
+        'next_steps' => 'Open your dashboard to complete your research profile and explore the portal.',
+        'open_portal' => 'Open Researcher Portal',
+    ],
     'users_menu' => 'Researcher Users',
     'portal' => 'RICH Researcher Portal',
     'role' => 'Researcher',
@@ -119,12 +126,14 @@ return [
 
     'profile' => [
         'steps' => [
-            'personal' => 'Personal',
-            'academic' => 'Academic',
-            'contact' => 'Contact',
-            'links' => 'Academic profiles',
-            'additional' => 'More',
+            'identity' => 'Identity & Contact',
+            'academic' => 'Academic Profiles & Research Focus',
+            'expertise' => 'Expertise & Bio',
         ],
+        'business_administration' => 'Businesses Administration',
+        'profession' => 'Role / profession',
+        'skills_methods' => 'Skills, tools & methods',
+        'biography' => 'Short biography',
         'tags_add' => 'Add',
         'tags_none' => 'Nothing added yet.',
         'title' => 'My profile',
@@ -132,12 +141,9 @@ return [
         'saved' => 'Your profile has been saved.',
         'save' => 'Save profile',
         'sections' => [
-            'basic' => 'Basic information',
-            'contact' => 'Contact information',
-            'academic' => 'Academic information',
-            'interests' => 'Research interests & fields',
-            'expertise' => 'Expertise & biography',
-            'links' => 'Academic profiles',
+            'identity' => 'Identity & Contact',
+            'academic' => 'Academic Profiles & Research Focus',
+            'expertise' => 'Expertise & Bio',
         ],
         'photo' => 'Profile photo',
         'personal' => 'Personal information',
