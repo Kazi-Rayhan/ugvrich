@@ -23,7 +23,7 @@
             'thanks' => ['Thanks, we received your idea', 'Thank you for submitting your idea. The Innovation Wing will review it and contact you about the next step.'],
             'more' => ['More information about your idea', 'Could you share more detail about your idea so we can continue our review?'],
             'meeting' => ['Meeting about your idea', 'We would like to meet with you to learn more about your idea. Please let us know if the time below works for you.'],
-            'approved' => ['Your idea was approved', 'Your idea was approved. Agreement signing is the next step. The Innovator Dashboard will open your project timeline once the signed agreement is recorded.'],
+            'approved' => ['Your idea was approved', 'Your idea was approved. Open the Innovator Dashboard to plan the project phases for RICH to verify.'],
             'declined' => ['Update on your idea submission', 'Thank you for sharing your idea with us. We are unable to take it forward at this time.'],
         ];
     @endphp
@@ -202,14 +202,14 @@
                         @elseif ($review === 'team_confirmed')
                             <p class="idea-detail-badge">Team verified the changes · Ready for admin verification</p>
                         @endif
-                        @if ($idea->isApproved() && ! $idea->hasTimelineAccess())
-                            <p class="idea-detail-muted">Record the signed agreement on the Idea Board to open the phase planner.</p>
+                        @if ($review === 'verified' && ! $idea->hasTimelineAccess())
+                            <p class="idea-detail-muted">Record the signed agreement on the Idea Board to start completing phases.</p>
                         @endif
                         <ol class="idea-detail-steps">
                         @foreach ($idea->timelinePhases() as $phase)
                             @php($complete = $loop->index < $idea->completedPhaseCount())
                             @php($current = $idea->hasTimelineAccess() && $loop->index === $idea->completedPhaseCount())
-                            @php($canEditPhase = $canHandle && $idea->hasTimelineAccess())
+                            @php($canEditPhase = $canHandle && $idea->isApproved())
                             <li @if ($current) aria-current="step" @endif>
                             <span class="idea-detail-step-marker" aria-hidden="true">{{ $complete ? '✓' : $loop->iteration }}</span>
                             <div class="idea-detail-step-content">
@@ -258,7 +258,7 @@
                             </li>
                         @endforeach
                         </ol>
-                        @if ($idea->hasTimelineAccess() && ! $idea->timelinePhases())
+                        @if ($idea->isApproved() && ! $idea->timelinePhases())
                             <p class="idea-detail-muted">Waiting for the innovator to submit the project timeline.</p>
                         @endif
                     </section>

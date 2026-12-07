@@ -45,9 +45,7 @@ class IdeaBoard extends Page
     protected function getViewData(): array
     {
         abort_unless(static::canAccess(), 403);
-        $stages = collect(['idea', 'evaluation', 'delivery', 'deal_agreement'])
-            ->mapWithKeys(fn (string $stage) => [$stage => config("rich.idea_stages.{$stage}")])
-            ->all();
+        $stages = config('rich.idea_stages');
         $ideas = IdeaSubmission::query()->orderByRaw('COALESCE(stage_changed_at, created_at) ASC')->orderBy('id')->get();
         $areas = $ideas->mapWithKeys(fn (IdeaSubmission $idea) => [
             $this->areaKey($idea) => $idea->details['area_name'] ?? $idea->category_name ?? 'Uncategorized',
@@ -58,7 +56,7 @@ class IdeaBoard extends Page
 
             return ($this->area === '' || $this->areaKey($idea) === $this->area)
                 && (! $this->onlyLate || ($entered && $entered->lte($cutoff)
-                    && ! in_array($idea->status, ['declined', 'on_hold'], true) && $idea->boardStage() !== 'delivery'));
+                    && ! in_array($idea->status, ['declined', 'on_hold'], true) && ! $idea->hasTimelineAccess()));
         })->groupBy(fn (IdeaSubmission $idea) => $idea->boardStage());
 
         if ($ideas->has('idea') && ! $this->onlyLate) {
@@ -79,9 +77,7 @@ class IdeaBoard extends Page
     public function advance(int $ideaId, string $from, string $to): void
     {
         abort_unless(static::canAccess(), 403);
-        $steps = IdeaSubmission::REVIEW_STAGES;
-        $index = array_search($from, $steps, true);
-        if ($index === false || ($steps[$index + 1] ?? null) !== $to) {
+        if ($this->nextReviewStage($from) !== $to) {
             Notification::make()->warning()->title('Move the card to the next stage')->send();
 
             return;
@@ -116,6 +112,14 @@ class IdeaBoard extends Page
     public function canAdvance(IdeaSubmission $idea): bool
     {
         return ! $idea->isApproved() && ! in_array($idea->status, ['declined', 'on_hold'], true);
+    }
+
+    public function nextReviewStage(string $stage): ?string
+    {
+        $steps = IdeaSubmission::REVIEW_STAGES;
+        $index = array_search($stage, $steps, true);
+
+        return $index === false ? null : ($steps[$index + 1] ?? null);
     }
 
     public function enteredStageAt(IdeaSubmission $idea): ?Carbon

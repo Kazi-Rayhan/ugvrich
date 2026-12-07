@@ -41,7 +41,7 @@ class UpdateIdeaTimelinePhaseController
             $idea = IdeaSubmission::lockForUpdate()->findOrFail($idea->getKey());
             Gate::authorize('update', $idea);
             $phases = $idea->timelinePhases();
-            abort_unless($idea->hasTimelineAccess() && isset($phases[$index]), 403);
+            abort_unless($idea->isApproved() && isset($phases[$index]), 403);
             if (! hash_equals($idea->timelineVersion(), $data['version'])) {
                 return null;
             }
@@ -57,7 +57,7 @@ class UpdateIdeaTimelinePhaseController
             }
 
             $phases[$index] = $data;
-            $idea->update(['details' => array_replace($idea->details, [
+            $idea->update(['stage' => $idea->hasTimelineAccess() ? 'deal_agreement' : 'delivery', 'details' => array_replace($idea->details, [
                 'timeline_phases' => $phases,
                 'timeline_review' => ['status' => 'awaiting_team', 'revision' => (string) Str::uuid()],
             ])]);

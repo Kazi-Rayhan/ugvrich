@@ -76,8 +76,8 @@ Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/verify'
 Route::middleware('auth')->get('/admin/idea-submissions/{idea}/agreement', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'show'])
     ->whereNumber('idea')->name('admin.ideas.agreement.print');
 
-Route::middleware('auth')->post('/admin/idea-submissions/{idea}/agreement', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'moveToAgreement'])
-    ->whereNumber('idea')->name('admin.ideas.agreement.move');
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/start', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'moveToProjectPhases'])
+    ->whereNumber('idea')->name('admin.ideas.phases.move');
 
 Route::middleware('auth')->post('/admin/idea-submissions/{idea}/agreement/signed', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'recordSigned'])
     ->whereNumber('idea')->name('admin.ideas.agreement.signed');

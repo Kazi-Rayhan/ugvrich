@@ -45,10 +45,10 @@ class IdeaBoardTest extends TestCase
         ]);
 
         Livewire::test(IdeaBoard::class)
-            ->assertSeeInOrder(['1 · Received', 'New idea', '2 · First check', 'Previously in expert review', '3 · Project phases', '4 · Agreement pending', 'Previously approved'], escape: false)
+            ->assertSeeInOrder(['1 · Received', 'New idea', '2 · First check', 'Previously in expert review', '3 · Project phases', 'Previously approved', '4 · Agreement pending'], escape: false)
             ->assertDontSee('Expert review')
             ->assertDontSeeHtml('wire:click="approve(')
-            ->assertSee(route('admin.ideas.agreement.print', $approved));
+            ->assertDontSee(route('admin.ideas.agreement.print', $approved));
         $this->post(route('admin.ideas.agreement.signed', $idea), ['signed' => '1'])->assertForbidden();
         $this->get(route('admin.ideas.agreement.print', $idea))->assertNotFound();
 
@@ -57,13 +57,25 @@ class IdeaBoardTest extends TestCase
 
         $printUrl = route('admin.ideas.agreement.print', $approved);
         $signedUrl = route('admin.ideas.agreement.signed', $approved);
+        $this->get($printUrl)->assertNotFound();
+        $this->post($signedUrl, ['signed' => '1'])->assertForbidden();
+        $approved->update(['details' => ['timeline_phases' => [
+            ['title' => 'Design', 'start_date' => '2026-12-08', 'end_date' => '2026-12-12'],
+        ]]]);
+        Livewire::test(IdeaBoard::class)->assertSee('Verify and move to Agreement pending');
+        $this->post(route('admin.ideas.timeline.verify', $approved), [
+            'version' => $approved->timelineVersion(), 'from_board' => '1',
+        ])->assertRedirect(IdeaBoard::getUrl());
+        $this->assertSame('deal_agreement', $approved->fresh()->boardStage());
+
         $this->get($printUrl)->assertOk()->assertSee('Agreement signature sheet')
             ->assertSee($approved->reference)->assertSeeHtml('name="signed"');
         $this->from($printUrl)->post($signedUrl)->assertRedirect($printUrl)->assertSessionHasErrors('signed');
         $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
-        $this->assertSame('delivery', $approved->fresh()->boardStage());
+        $this->assertSame('deal_agreement', $approved->fresh()->boardStage());
+        $this->assertTrue($approved->fresh()->hasTimelineAccess());
         $this->get($printUrl)->assertSee('Agreement recorded as signed')->assertDontSeeHtml('name="signed"');
-        Livewire::test(IdeaBoard::class)->assertSeeInOrder(['Project phases', 'Previously approved', 'Agreement signed']);
+        Livewire::test(IdeaBoard::class)->assertSeeInOrder(['4 · Agreement pending', 'Previously approved', 'Agreement signed']);
     }
 
     public function test_the_board_filters_and_advances_one_stage_with_an_email(): void
@@ -83,6 +95,8 @@ class IdeaBoardTest extends TestCase
 
         Livewire::test(IdeaBoard::class)
             ->assertSeeInOrder(['1 · Received', '2 · First check', '3 · Project phases', '4 · Agreement pending'], escape: false)
+            ->assertSee('Move to First check')
+            ->assertSeeHtml('aria-label="Move Old solar idea to First check"')
             ->assertSee('Old solar idea')
             ->assertSee('New health idea')
             ->set('area', 'area:solar')
@@ -101,17 +115,12 @@ class IdeaBoardTest extends TestCase
         Notification::assertSentOnDemand(IdeaStageAdvanced::class, fn ($notification, $channels, $notifiable) =>
             $notifiable->routes['mail'] === 'team@example.com');
 
-        $moveUrl = route('admin.ideas.agreement.move', $idea);
-        Livewire::test(IdeaBoard::class)->assertSee('Move to Agreement pending')->assertSee($moveUrl);
+        $moveUrl = route('admin.ideas.phases.move', $idea);
+        Livewire::test(IdeaBoard::class)->assertSee('Move to Project phases')->assertSee($moveUrl);
         $this->post($moveUrl)->assertRedirect(IdeaBoard::getUrl());
-        $this->assertSame('deal_agreement', $idea->fresh()->boardStage());
-
-        $signedUrl = route('admin.ideas.agreement.signed', $idea);
-        Livewire::test(IdeaBoard::class)->assertSee('Print agreement')
-            ->assertSeeHtml('name="signed" value="1" required')->assertSee('Move to Project phases');
-        $this->from(IdeaBoard::getUrl())->post($signedUrl)->assertSessionHasErrors('signed');
-        $this->assertSame('deal_agreement', $idea->fresh()->boardStage());
-        $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
         $this->assertSame('delivery', $idea->fresh()->boardStage());
+        $this->assertTrue(IdeaSubmission::inJourneyStage('delivery')->whereKey($idea)->exists());
+        $this->assertFalse(IdeaSubmission::inJourneyStage('deal_agreement')->whereKey($idea)->exists());
+        Livewire::test(IdeaBoard::class)->assertDontSee('Verify and move to Agreement pending')->assertDontSee('Print agreement');
     }
 }

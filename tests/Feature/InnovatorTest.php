@@ -83,7 +83,6 @@ class InnovatorTest extends TestCase
         $idea->update([
             'status' => 'primary_selected', 'stage' => 'delivery',
             'details' => [
-                'agreement_signed_at' => now()->toDateTimeString(),
                 'timeline_phases' => [['title' => 'Prototype', 'start_date' => '2026-12-08', 'end_date' => '2026-12-20']],
                 'timeline_review' => ['status' => 'team_confirmed'],
             ],

@@ -28,13 +28,13 @@
         <p class="innovator-phase-intro">{{ __('innovator.timeline.review_verified') }}</p>
     @elseif ($review === 'team_confirmed')
         <p class="innovator-phase-intro">{{ __('innovator.timeline.review_confirmed') }}</p>
-    @elseif ($review === 'awaiting_team' && $idea->hasTimelineAccess())
+    @elseif ($review === 'awaiting_team' && $idea->isApproved())
         <p class="innovator-phase-intro">{{ __('innovator.timeline.review_pending') }}</p>
     @endif
     @if (session('phase_completion_message'))
         <p role="status" class="innovator-phase-intro">{{ __(session('phase_completion_message')) }}</p>
     @endif
-    @if ($idea->isApproved() && ! $idea->hasTimelineAccess())
+    @if ($review === 'verified' && $idea->isApproved() && ! $idea->hasTimelineAccess())
         <p class="innovator-phase-intro">{{ __('innovator.timeline.agreement_pending') }}</p>
     @endif
     @if ($phases)
@@ -73,10 +73,10 @@
                 </li>
             @endforeach
         </ol>
-    @elseif ($idea->hasTimelineAccess())
+    @elseif ($idea->isApproved())
         <p class="innovator-phase-intro">{{ __('innovator.timeline.prompt') }}</p>
     @endif
-    @if ($review === 'awaiting_team' && $idea->hasTimelineAccess())
+    @if ($review === 'awaiting_team' && $idea->isApproved())
         <form class="flex justify-end" method="POST" action="{{ route('innovator.ideas.timeline.confirm', $idea) }}">
             @csrf
             <input type="hidden" name="version" value="{{ $idea->timelineVersion() }}">

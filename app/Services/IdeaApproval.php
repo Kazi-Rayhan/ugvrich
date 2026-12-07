@@ -30,11 +30,11 @@ class IdeaApproval
 
             $idea->fill($data);
             $idea->status = 'primary_selected';
-            $idea->stage = filled($idea->details['agreement_signed_at'] ?? null) ? 'delivery' : 'deal_agreement';
+            $idea->stage = $idea->boardStage();
             $idea->reviewed_at = now();
             $idea->save();
 
-            $idea->messages()->create(['body' => 'Approved. Agreement signing is the next step.', 'kind' => 'decision', 'from_team' => true]);
+            $idea->messages()->create(['body' => 'Approved. Planning the project phases is the next step.', 'kind' => 'decision', 'from_team' => true]);
             $recipients = $idea->team()->get()->push($idea->user)->filter()->unique('id');
             Notification::sendNow($recipients, new IdeaApproved($idea));
         });

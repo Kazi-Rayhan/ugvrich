@@ -38,7 +38,7 @@
             },
          }">
         <div class="idea-board-toolbar">
-            <p>Open an idea to review it. Print the agreement from the Agreement pending column.</p>
+            <p>Verify the project timeline in Project phases before recording the agreement.</p>
             <div class="idea-board-filters">
                 <label class="idea-board-area">Area
                     <select wire:model.live="area">
@@ -57,7 +57,7 @@
             @foreach ($stages as $key => $label)
                 @php
                     $lane = $ideas->get($key, collect());
-                    $next = \App\Models\IdeaSubmission::REVIEW_STAGES[$loop->index + 1] ?? null;
+                    $next = $this->nextReviewStage($key);
                 @endphp
                 <section class="idea-board-lane" aria-labelledby="idea-lane-{{ $key }}"
                          data-stage="{{ $key }}"
@@ -76,8 +76,9 @@
                             $canUpdate = auth()->user()->can('update', $idea);
                             $movable = $next && $this->canAdvance($idea) && $canUpdate;
                             $entered = $this->enteredStageAt($idea);
-                            $late = $key !== 'delivery' && ! in_array($idea->status, ['declined', 'on_hold'], true) && $entered?->lte($cutoff);
-                            $phase = $key === 'delivery' ? $idea->currentPhase() : null;
+                            $agreementSigned = $idea->hasTimelineAccess();
+                            $late = ! $agreementSigned && ! in_array($idea->status, ['declined', 'on_hold'], true) && $entered?->lte($cutoff);
+                            $phase = $idea->currentPhase();
                         @endphp
                         <article class="idea-board-card" wire:key="idea-card-{{ $idea->id }}"
                                  data-idea-id="{{ $idea->id }}"
@@ -86,7 +87,7 @@
                                 <h3><a href="{{ \App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource::getUrl('view', ['record' => $idea]) }}">{{ $idea->title }}</a></h3>
                             </div>
                             <p>{{ filled($idea->details['team_name'] ?? null) ? $idea->details['team_name'] : $idea->name }}</p>
-                            @if ($key === 'delivery')
+                            @if ($idea->isApproved())
                                 <div class="idea-board-progress">
                                     <strong>{{ $phase['title'] ?? ($idea->timelinePhases() ? 'All phases complete' : 'Waiting for project phases') }}</strong>
                                     @if ($idea->timelinePhases())
@@ -102,30 +103,39 @@
                                     <span class="idea-board-age">{{ str($idea->status)->replace('_', ' ')->title() }}</span>
                                 @endif
                                 @if ($movable)
-                                    <select class="idea-board-move"
-                                            aria-label="Change stage for {{ $idea->title }}"
-                                            @change="if ($event.target.value === @js($next)) { $event.target.value = @js($key); advance({{ $idea->id }}, @js($key), @js($next), @js($idea->title), @js($idea->reference)) }"
+                                    <button type="button" class="idea-board-move"
+                                            aria-label="Move {{ $idea->title }} to {{ $stages[$next] }}"
+                                            @click="advance({{ $idea->id }}, @js($key), @js($next), @js($idea->title), @js($idea->reference))"
                                             :disabled="busy">
-                                        <option value="{{ $key }}" selected>Move to…</option>
-                                        <option value="{{ $next }}">{{ $stages[$next] }}</option>
-                                    </select>
+                                        Move to {{ $stages[$next] }}
+                                    </button>
                                 @endif
-                                @if ($key === 'evaluation' && $canUpdate && $this->canAdvance($idea))
-                                    <form method="POST" action="{{ route('admin.ideas.agreement.move', $idea) }}">
+                                @if ($key === 'evaluation' && $canUpdate && in_array($idea->status, ['new', 'in_review'], true))
+                                    <form method="POST" action="{{ route('admin.ideas.phases.move', $idea) }}">
                                         @csrf
-                                        <button type="submit" class="idea-board-move">Move to Agreement pending</button>
+                                        <button type="submit" class="idea-board-move">Move to Project phases</button>
                                     </form>
-                                @elseif ($key === 'deal_agreement' && auth()->user()->can('view', $idea))
-                                    <a class="idea-board-move" href="{{ route('admin.ideas.agreement.print', $idea) }}">Print agreement</a>
-                                @elseif ($key === 'delivery')
-                                    <span class="idea-board-age">✓ Agreement signed</span>
+                                @elseif ($key === 'delivery' && $canUpdate && $idea->canVerifyTimeline())
+                                    <form method="POST" action="{{ route('admin.ideas.timeline.verify', $idea) }}">
+                                        @csrf
+                                        <input type="hidden" name="version" value="{{ $idea->timelineVersion() }}">
+                                        <input type="hidden" name="from_board" value="1">
+                                        <button type="submit" class="idea-board-move">Verify and move to Agreement pending</button>
+                                    </form>
+                                @elseif ($key === 'deal_agreement')
+                                    @if ($agreementSigned)
+                                        <span class="idea-board-age">✓ Agreement signed</span>
+                                    @endif
+                                    @can('view', $idea)
+                                        <a class="idea-board-move" href="{{ route('admin.ideas.agreement.print', $idea) }}">Print agreement</a>
+                                    @endcan
                                 @endif
                             </footer>
-                            @if ($key === 'deal_agreement' && $canUpdate)
+                            @if ($key === 'deal_agreement' && $canUpdate && ! $agreementSigned)
                                 <form class="idea-board-sign" method="POST" action="{{ route('admin.ideas.agreement.signed', $idea) }}">
                                     @csrf
                                     <label><input type="checkbox" name="signed" value="1" required> Agreement signed</label>
-                                    <button type="submit" class="idea-board-move">Move to Project phases</button>
+                                    <button type="submit" class="idea-board-move">Record signed agreement</button>
                                 </form>
                             @endif
                         </article>
@@ -138,7 +148,7 @@
                 </section>
             @endforeach
         </div>
-        <p class="idea-board-note">Open reviews and unsigned agreements are marked late after 14 days in their stage.</p>
+        <p class="idea-board-note">Open stages are marked late after 14 days.</p>
     </div>
 
     <style>

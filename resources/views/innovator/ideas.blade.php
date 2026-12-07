@@ -55,7 +55,7 @@
                                 <td><time datetime="{{ $idea->created_at->toAtomString() }}">{{ $idea->created_at->timezone('Asia/Dhaka')->translatedFormat('j M Y') }}</time></td>
                                 <td>
                                     <div class="flex flex-wrap items-center justify-end gap-2">
-                                        @if ($idea->hasTimelineAccess() && $idea->timelineReviewStatus() === 'awaiting_team')
+                                        @if ($idea->isApproved() && $idea->timelineReviewStatus() === 'awaiting_team')
                                             <a class="innovator-idea-view" href="{{ $url }}#project-timeline">{{ __('innovator.timeline.confirm_revision') }}</a>
                                         @endif
                                         <a class="innovator-idea-view" href="{{ $url }}" aria-label="{{ __('innovator.overview.view_title', ['title' => $idea->title]) }}">{{ __('innovator.overview.view') }} <span aria-hidden="true">↗</span></a>

@@ -43,7 +43,7 @@ class InnovatorController extends Controller
             'stages' => Vocabulary::all('idea_stages'),
             'stageCounts' => $stageCounts,
             'ideaCount' => $portfolio->count(),
-            'signedCount' => $stageCounts->get('delivery', 0),
+            'signedCount' => $portfolio->filter(fn (IdeaSubmission $record) => $record->hasTimelineAccess())->count(),
             'phaseCount' => $portfolio->sum(fn (IdeaSubmission $record) => count($record->timelinePhases())),
             'completedPhases' => $portfolio->sum(fn (IdeaSubmission $record) => $record->completedPhaseCount()),
         ] + $this->notificationSummary($user, $portfolio->modelKeys()));
@@ -180,7 +180,7 @@ class InnovatorController extends Controller
         $version = $request->validate(['version' => ['required', 'string', 'size:64']])['version'];
         $confirmed = DB::transaction(function () use ($request, $idea, $version): bool {
             $record = IdeaSubmission::visibleToInnovator($request->user())->lockForUpdate()->findOrFail($idea);
-            abort_unless($record->hasTimelineAccess(), 403);
+            abort_unless($record->isApproved(), 403);
             if ($record->timelineReviewStatus() !== 'awaiting_team' || ! hash_equals($record->timelineVersion(), $version)) {
                 return false;
             }

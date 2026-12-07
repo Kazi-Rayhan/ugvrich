@@ -160,7 +160,7 @@ class User extends Authenticatable implements FilamentUser
     public function requiresInnovatorPolicySignature(): bool
     {
         return IdeaSubmission::visibleToInnovator($this)
-            ->inJourneyStage('delivery')
+            ->inJourneyStage('deal_agreement')
             ->where('details->timeline_review->status', 'verified')
             ->exists();
     }

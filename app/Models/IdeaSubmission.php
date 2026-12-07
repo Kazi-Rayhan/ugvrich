@@ -94,12 +94,12 @@ class IdeaSubmission extends Model
 
     public function canEditTimelineAsTeam(): bool
     {
-        return $this->hasTimelineAccess() && $this->timelineReviewStatus() === null;
+        return $this->isApproved() && $this->timelineReviewStatus() === null;
     }
 
     public function canVerifyTimeline(): bool
     {
-        return $this->hasTimelineAccess() && $this->timelinePhases() !== []
+        return $this->isApproved() && $this->timelinePhases() !== []
             && in_array($this->timelineReviewStatus(), [null, 'team_confirmed'], true);
     }
 
@@ -164,7 +164,9 @@ class IdeaSubmission extends Model
     public function boardStage(): string
     {
         if ($this->isApproved()) {
-            return $this->hasTimelineAccess() ? 'delivery' : 'deal_agreement';
+            return $this->hasTimelineAccess() || $this->timelineReviewStatus() === 'verified'
+                ? 'deal_agreement'
+                : 'delivery';
         }
 
         return $this->stage === 'idea' ? 'idea' : 'evaluation';
@@ -173,8 +175,13 @@ class IdeaSubmission extends Model
     public function scopeInJourneyStage(Builder $query, string $stage): Builder
     {
         return match ($stage) {
-            'delivery' => $query->whereIn('status', self::APPROVED_STATUSES)->whereNotNull('details->agreement_signed_at'),
-            'deal_agreement' => $query->whereIn('status', self::APPROVED_STATUSES)->whereNull('details->agreement_signed_at'),
+            'delivery' => $query->whereIn('status', self::APPROVED_STATUSES)->whereNull('details->agreement_signed_at')
+                ->where(fn (Builder $phases) => $phases->whereNull('details->timeline_review->status')
+                    ->orWhere('details->timeline_review->status', '!=', 'verified')),
+            'deal_agreement' => $query->whereIn('status', self::APPROVED_STATUSES)->where(
+                fn (Builder $agreement) => $agreement->whereNotNull('details->agreement_signed_at')
+                    ->orWhere('details->timeline_review->status', 'verified'),
+            ),
             'evaluation' => $query->whereNotIn('status', self::APPROVED_STATUSES)->where('stage', '!=', 'idea'),
             default => $query->whereNotIn('status', self::APPROVED_STATUSES)->where('stage', $stage),
         };

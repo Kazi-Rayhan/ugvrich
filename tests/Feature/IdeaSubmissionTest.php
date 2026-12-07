@@ -94,27 +94,13 @@ class IdeaSubmissionTest extends TestCase
         foreach ([$owner, $member, $supervisor] as $recipient) {
             $this->assertSame(1, $recipient->notifications()->where('type', IdeaApproved::class)->count());
             $this->actingAs($recipient)->get($dashboard)->assertOk()
-                ->assertSee('Agreement signing is the next step.')
-                ->assertDontSee('Create timeline')
+                ->assertSee('Plan the project phases for RICH to verify.')
+                ->assertSee('Create timeline')
                 ->assertSee($dashboard.'#project-timeline');
         }
-        $this->actingAs($owner)->put($timeline, ['phases' => $phases])->assertForbidden();
-        $this->actingAs($admin);
         $signedUrl = route('admin.ideas.agreement.signed', $idea);
-        $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
-        $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
+        $this->actingAs($admin)->post($signedUrl, ['signed' => '1'])->assertForbidden();
         Livewire::test(IdeaBoard::class)->assertSee('Waiting for project phases');
-        foreach ([$owner, $member, $supervisor] as $recipient) {
-            $this->assertSame(2, $recipient->notifications()->where('type', IdeaApproved::class)->count());
-            $this->actingAs($recipient)->get($dashboard)->assertOk()->assertSee('All notifications')->assertSee('Create timeline');
-            $this->get('/en/innovator/notifications')->assertOk()->assertSee('Open phase planner')->assertSee('Check agreement status');
-        }
-        $this->actingAs($owner)->get($dashboard)->assertSeeHtml('aria-label="2 unread notifications"');
-        $this->post('/en/innovator/notifications/read')->assertRedirect('/en/innovator/notifications');
-        $this->get($dashboard)->assertDontSee('Latest team update')->assertSeeHtml('aria-label="Notifications"');
-        $this->get('/en/innovator/notifications')->assertSee('Open phase planner')->assertDontSee('Mark all as read');
-        $this->assertSame(2, $member->unreadNotifications()->count());
-        $this->assertSame(0, $outsider->notifications()->count());
         $this->actingAs($outsider)->get($dashboard)->assertNotFound();
         $this->put($timeline, ['phases' => $phases])->assertNotFound();
         $this->actingAs($owner)->get($dashboard)->assertSee('Create timeline')
@@ -136,6 +122,27 @@ class IdeaSubmissionTest extends TestCase
             ->assertSessionHas('timeline_conflict', true);
         $this->assertSame($phases, $idea->fresh()->timelinePhases());
         $this->assertSame(50000, $idea->fresh()->requestedAmountInPaisa());
+        $this->post($timeline.'/0/complete', ['version' => $idea->fresh()->currentPhaseVersion()])->assertForbidden();
+        $updated = $phases;
+        $updated[1]['title'] = 'Field validation';
+        $this->actingAs($supervisor);
+        $saveTimeline($updated)->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.ideas.timeline.verify', $idea), [
+            'version' => $idea->fresh()->timelineVersion(), 'from_board' => '1',
+        ])->assertRedirect(IdeaBoard::getUrl());
+        $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
+        $this->post($signedUrl, ['signed' => '1'])->assertRedirect(IdeaBoard::getUrl());
+        foreach ([$owner, $member, $supervisor] as $recipient) {
+            $this->assertSame(2, $recipient->notifications()->where('type', IdeaApproved::class)->count());
+            $this->actingAs($recipient)->get('/en/innovator/notifications')->assertOk()
+                ->assertSee('Open phase planner')->assertSee('View project timeline');
+        }
+        $this->actingAs($owner)->get($dashboard)->assertSeeHtml('aria-label="3 unread notifications"');
+        $this->post('/en/innovator/notifications/read')->assertRedirect('/en/innovator/notifications');
+        $this->get($dashboard)->assertDontSee('Latest team update')->assertSeeHtml('aria-label="Notifications"');
+        $this->get('/en/innovator/notifications')->assertSee('Open phase planner')->assertDontSee('Mark all as read');
+        $this->assertSame(3, $member->unreadNotifications()->count());
+        $this->assertSame(0, $outsider->notifications()->count());
         $version = $idea->fresh()->currentPhaseVersion();
         $this->post($timeline.'/1/complete', ['version' => $version])->assertRedirect($dashboard.'#project-timeline');
         $this->assertSame(0, $idea->fresh()->completedPhaseCount());
@@ -143,14 +150,9 @@ class IdeaSubmissionTest extends TestCase
         $this->post($timeline.'/0/complete', ['version' => $version])->assertRedirect($dashboard.'#project-timeline');
         $this->assertSame(1, $idea->fresh()->completedPhaseCount());
         $updated = $phases;
-        $updated[0]['title'] = 'Replace completed phase';
-        $saveTimeline($updated)->assertSessionHasErrorsIn('timeline', ['phases']);
-        $updated = $phases;
-        $updated[1]['title'] = 'Field validation';
-        $this->actingAs($supervisor);
-        $saveTimeline($updated)->assertSessionHasNoErrors();
+        $this->put($timeline, ['phases' => $updated, 'timeline_version' => $idea->fresh()->timelineVersion()])->assertForbidden();
         $this->assertSame('Field validation', $idea->fresh()->currentPhase()['title']);
-        $this->actingAs($member)->get($dashboard)->assertSee('Working prototype')->assertSee('Edit timeline')
+        $this->actingAs($member)->get($dashboard)->assertSee('Working prototype')->assertDontSee('Edit timeline')
             ->assertSee('1,250.50')->assertSee('Sensor and enclosure');
         $this->post($timeline.'/1/complete', ['version' => $idea->fresh()->currentPhaseVersion()])->assertNotFound();
         $this->actingAs($admin)->get('/admin/idea-submissions/'.$idea->id)->assertOk()->assertSee('Working prototype')

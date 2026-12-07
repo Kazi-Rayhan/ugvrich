@@ -56,8 +56,8 @@ return [
     'idea_stages' => [
         'idea' => 'Received',
         'evaluation' => 'First check',
-        'deal_agreement' => 'Agreement pending',
         'delivery' => 'Project phases',
+        'deal_agreement' => 'Agreement pending',
     ],
 
     'idea_categories' => [

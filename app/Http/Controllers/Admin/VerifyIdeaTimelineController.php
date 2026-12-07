@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Filament\Pages\IdeaBoard;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Models\IdeaSubmission;
 use App\Notifications\IdeaTimelineReviewed;
@@ -31,7 +32,7 @@ class VerifyIdeaTimelineController
                 'verified_by' => $request->user()->id,
                 'verified_at' => now()->toDateTimeString(),
             ]);
-            $idea->update(['details' => $details]);
+            $idea->update(['stage' => 'deal_agreement', 'details' => $details]);
             $idea->messages()->create([
                 'kind' => 'decision', 'body' => 'Timeline verified and locked.', 'from_team' => true,
             ]);
@@ -47,6 +48,8 @@ class VerifyIdeaTimelineController
             Notification::make()->warning()->title('The timeline changed or is waiting for team verification')->send();
         }
 
-        return redirect(IdeaSubmissionResource::getUrl('view', ['record' => $idea]).'#project-timeline');
+        return redirect($request->boolean('from_board')
+            ? IdeaBoard::getUrl()
+            : IdeaSubmissionResource::getUrl('view', ['record' => $idea]).'#project-timeline');
     }
 }

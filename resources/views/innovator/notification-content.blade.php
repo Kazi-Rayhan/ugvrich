@@ -11,7 +11,7 @@
     @php($signed = $data['agreement_signed'] ?? false)
     <p class="innovator-notice-title">{{ __($signed ? 'innovator.timeline.agreement_signed_title' : 'innovator.timeline.approved_title') }}</p>
     <p>{{ __($signed ? 'innovator.timeline.agreement_notification' : 'innovator.timeline.notification', $title) }}</p>
-    <a href="{{ $ideaUrl }}#project-timeline">{{ __($signed ? 'innovator.timeline.open' : 'innovator.timeline.check_agreement') }}</a>
+    <a href="{{ $ideaUrl }}#project-timeline">{{ __($signed ? 'innovator.timeline.view_plan' : 'innovator.timeline.open') }}</a>
 @elseif ($notice->type === \App\Notifications\IdeaTimelineReviewed::class)
     @php($verified = $data['verified'] ?? false)
     <p class="innovator-notice-title">{{ __($verified ? 'innovator.timeline.verified_title' : 'innovator.timeline.revised_title') }}</p>

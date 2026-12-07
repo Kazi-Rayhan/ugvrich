@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Notification as TeamNotification;
 
 class IdeaAgreementController
 {
-    public function moveToAgreement(IdeaSubmission $idea, IdeaApproval $approval): RedirectResponse
+    public function moveToProjectPhases(IdeaSubmission $idea, IdeaApproval $approval): RedirectResponse
     {
         Gate::authorize('update', $idea);
         $moved = DB::transaction(function () use ($idea, $approval): bool {
@@ -32,7 +32,7 @@ class IdeaAgreementController
         });
 
         if ($moved) {
-            Notification::make()->success()->title('Idea moved to Agreement pending')->send();
+            Notification::make()->success()->title('Idea moved to Project phases')->send();
         } else {
             Notification::make()->warning()->title('This idea is no longer in First check')->send();
         }
@@ -43,7 +43,7 @@ class IdeaAgreementController
     public function show(IdeaSubmission $idea): View
     {
         Gate::authorize('view', $idea);
-        abort_unless($idea->isApproved(), 404);
+        abort_unless($idea->boardStage() === 'deal_agreement', 404);
 
         return view('filament.idea-agreement-print', ['idea' => $idea, 'boardUrl' => IdeaBoard::getUrl()]);
     }
@@ -60,12 +60,13 @@ class IdeaAgreementController
             if ($idea->hasTimelineAccess()) {
                 return false;
             }
+            abort_unless($idea->timelineReviewStatus() === 'verified', 403);
 
             $idea->update([
-                'stage' => 'delivery',
+                'stage' => 'deal_agreement',
                 'details' => array_replace($idea->details ?? [], ['agreement_signed_at' => now()->toDateTimeString()]),
             ]);
-            $idea->messages()->create(['body' => 'Signed agreement recorded. Requested a project timeline.', 'kind' => 'decision', 'from_team' => true]);
+            $idea->messages()->create(['body' => 'Signed agreement recorded. Phase completion is now available.', 'kind' => 'decision', 'from_team' => true]);
             $recipients = $idea->team()->get()->push($idea->user)->filter()->unique('id');
             TeamNotification::sendNow($recipients, new IdeaApproved($idea, agreementSigned: true));
 
