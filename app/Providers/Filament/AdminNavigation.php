@@ -82,20 +82,6 @@ class AdminNavigation
                     ->url(fn () => Dashboard::getUrl())
                     ->isActiveWhen(fn () => request()->routeIs(Dashboard::getRouteName())),
 
-                $this->filtered('Research Projects', Heroicon::OutlinedBeaker, ProjectResource::class, 'type', 'research'),
-
-                $this->resource('Experts', Heroicon::OutlinedAcademicCap, ExpertResource::class),
-                $this->resource(__('researcher.users_menu'), Heroicon::OutlinedUsers, ResearcherUserResource::class),
-                $this->resource('Students / Teams', Heroicon::OutlinedUserGroup, StudentTeamResource::class),
-                $this->filtered('Publications', Heroicon::OutlinedDocumentText, PublicationResource::class, 'kind', null),
-                $this->filtered('Patent & IP', Heroicon::OutlinedKey, ProjectResource::class, 'ip', 'protected'),
-                $this->filtered('Prototype Management', Heroicon::OutlinedCog6Tooth, ProjectResource::class, 'stage', 'prototype'),
-                $this->filtered('Startup & Incubation', Heroicon::OutlinedRocketLaunch, ProjectResource::class, 'commercialization_status', 'incubating'),
-                $this->resource('Industry Partners', Heroicon::OutlinedBuildingOffice2, PartnerResource::class),
-                $this->resource('Labs & Equipment', Heroicon::OutlinedWrenchScrewdriver, FacilityResource::class),
-                $this->filtered('Funding & Grants', Heroicon::OutlinedBanknotes, PublicationResource::class, 'kind', 'funded-project'),
-                $this->filtered('Events & Training', Heroicon::OutlinedCalendarDays, PostResource::class, 'type', 'event'),
-
                 NavigationItem::make('Reports & Analytics')
                     ->icon(Heroicon::OutlinedChartBar)
                     ->url(fn () => ReportsAnalytics::getUrl())
@@ -103,7 +89,26 @@ class AdminNavigation
                     ->isActiveWhen(fn () => request()->routeIs(ReportsAnalytics::getRouteName())),
             ]),
 
-            NavigationGroup::make('Deputy Director')
+            NavigationGroup::make('Research Deputy Director')
+                ->icon(Heroicon::OutlinedBeaker)
+                ->collapsible()
+                ->items([
+                    $this->resource(__('researcher.users_menu'), null, ResearcherUserResource::class),
+                    $this->filtered('Research Projects', null, ProjectResource::class, 'type', 'research'),
+                    $this->resource('Research Ideas', null, ResearchIdeaResource::class)
+                        ->badge(fn () => ($n = ResearchIdea::whereIn('status', ['submitted', 'under_review'])->count()) ? (string) $n : null, 'warning'),
+                    $this->resource('Research Proposals', null, ResearchProposalResource::class)
+                        ->badge(fn () => ($n = ResearchProposal::whereIn('status', ['submitted', 'under_review'])->count()) ? (string) $n : null, 'warning'),
+                    $this->resource('Manuscripts', null, ResearchManuscriptResource::class)
+                        ->badge(fn () => ($n = ResearchManuscript::whereIn('status', ['submitted', 'internal_review'])->count()) ? (string) $n : null, 'warning'),
+                    $this->resource('Research Support', null, ResearchSupportResource::class)
+                        ->badge(fn () => ($n = ResearchSupport::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
+                    $this->resource('Funding Decisions', null, ResearchFundingResource::class)
+                        ->badge(fn () => ($n = ResearchFunding::where('status', 'pending')->count()) ? (string) $n : null, 'warning'),
+                    $this->resource('Funding Opportunities', null, FundingOpportunityResource::class),
+                ]),
+
+            NavigationGroup::make('Innovation Deputy Director')
                 ->icon(Heroicon::OutlinedLightBulb)
                 ->collapsible()
                 ->items([
@@ -116,17 +121,13 @@ class AdminNavigation
                         ->visible(fn () => IdeaBoard::canAccess())
                         ->isActiveWhen(fn () => request()->routeIs(IdeaBoard::getRouteName())),
                     $this->filtered('Innovation Projects', null, ProjectResource::class, 'type', 'innovation'),
+                    $this->resource('Students / Teams', null, StudentTeamResource::class),
+                    $this->filtered('Patent & IP', null, ProjectResource::class, 'ip', 'protected'),
+                    $this->filtered('Prototype Management', null, ProjectResource::class, 'stage', 'prototype'),
+                    $this->filtered('Startup & Incubation', null, ProjectResource::class, 'commercialization_status', 'incubating'),
                 ]),
 
-            NavigationGroup::make('Innovation Frontend')
-                ->icon(Heroicon::OutlinedGlobeAlt)
-                ->collapsible()
-                ->items([
-                    $this->resource('Innovation Areas', null, InnovationAreaResource::class),
-                    $this->resource('Innovations', null, InnovationResource::class),
-                ]),
-
-            NavigationGroup::make(__('site.nav.consultancy'))
+            NavigationGroup::make('Consultancy Deputy Director')
                 ->icon(Heroicon::OutlinedBriefcase)
                 ->collapsible()
                 ->items([
@@ -169,14 +170,43 @@ class AdminNavigation
                         ->isActiveWhen(fn () => request()->routeIs(FinanceTransactionResource::getRouteBaseName().'.transfers')),
                 ]),
 
-            NavigationGroup::make('Website Content')
+            NavigationGroup::make('Research Frontend')
                 ->icon(Heroicon::OutlinedGlobeAlt)
                 ->collapsible()
                 ->collapsed()
                 ->items([
-                    $this->filtered('News', null, PostResource::class, 'type', 'news'),
+                    $this->filtered('Publications', null, PublicationResource::class, 'kind', null),
+                    $this->filtered('Funding & Grants', null, PublicationResource::class, 'kind', 'funded-project'),
+                ]),
+
+            NavigationGroup::make('Innovation Frontend')
+                ->icon(Heroicon::OutlinedGlobeAlt)
+                ->collapsible()
+                ->collapsed()
+                ->items([
+                    $this->resource('Innovation Areas', null, InnovationAreaResource::class),
+                    $this->resource('Innovations', null, InnovationResource::class),
+                ]),
+
+            NavigationGroup::make('Consultancy Frontend')
+                ->icon(Heroicon::OutlinedGlobeAlt)
+                ->collapsible()
+                ->collapsed()
+                ->items([
                     $this->resource('Service Categories', null, ServiceCategoryResource::class),
                     $this->resource('Services', null, ServiceResource::class),
+                ]),
+
+            NavigationGroup::make('Shared Website Content')
+                ->icon(Heroicon::OutlinedGlobeAlt)
+                ->collapsible()
+                ->collapsed()
+                ->items([
+                    $this->resource('Experts & Administration', null, ExpertResource::class),
+                    $this->resource('Industry Partners', null, PartnerResource::class),
+                    $this->resource('Labs & Equipment', null, FacilityResource::class),
+                    $this->filtered('News', null, PostResource::class, 'type', 'news'),
+                    $this->filtered('Events & Training', null, PostResource::class, 'type', 'event'),
                     $this->resource('Core Areas', null, CoreAreaResource::class),
                     $this->resource('Testimonials', null, TestimonialResource::class),
                     $this->resource('FAQs', null, FaqResource::class),
@@ -206,17 +236,6 @@ class AdminNavigation
                     // The /apprenticeship form (formerly "membership") files its applications here.
                     $this->resource('Apprenticeship Applications', null, StudentMembershipResource::class)
                         ->badge(fn () => ($n = StudentMembership::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
-                    $this->resource('Research Ideas', null, ResearchIdeaResource::class)
-                        ->badge(fn () => ($n = ResearchIdea::whereIn('status', ['submitted', 'under_review'])->count()) ? (string) $n : null, 'warning'),
-                    $this->resource('Manuscripts', null, ResearchManuscriptResource::class)
-                        ->badge(fn () => ($n = ResearchManuscript::whereIn('status', ['submitted', 'internal_review'])->count()) ? (string) $n : null, 'warning'),
-                    $this->resource('Research Support', null, ResearchSupportResource::class)
-                        ->badge(fn () => ($n = ResearchSupport::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
-                    $this->resource('Research Proposals', null, ResearchProposalResource::class)
-                        ->badge(fn () => ($n = ResearchProposal::whereIn('status', ['submitted', 'under_review'])->count()) ? (string) $n : null, 'warning'),
-                    $this->resource('Funding Decisions', null, ResearchFundingResource::class)
-                        ->badge(fn () => ($n = ResearchFunding::where('status', 'pending')->count()) ? (string) $n : null, 'warning'),
-                    $this->resource('Funding Opportunities', null, FundingOpportunityResource::class),
                     $this->resource('Subscribers', null, SubscriberResource::class),
                 ]),
         ]);

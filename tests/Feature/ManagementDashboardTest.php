@@ -64,11 +64,15 @@ class ManagementDashboardTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->get('/admin')->assertOk();
 
         $response->assertSeeInOrder([
-            'Dashboard', 'Research Projects', 'Innovation Projects', 'Idea Submission', 'Researchers',
-            'Students / Teams', 'Publications', 'Patent &amp; IP', 'Prototype Management',
-            'Startup &amp; Incubation', 'Consultancy Projects', 'Industry Partners', 'Labs &amp; Equipment',
-            'Funding &amp; Grants', 'Events &amp; Training', 'Reports &amp; Analytics', 'Website Content',
-            'Users &amp; Permissions', 'Settings',
+            'Dashboard', 'Reports &amp; Analytics',
+            'Research Deputy Director', 'Research Projects', 'Research Ideas', 'Research Proposals', 'Funding Opportunities',
+            'Innovation Deputy Director', 'Idea Submissions', 'Innovation Projects', 'Students / Teams', 'Patent &amp; IP',
+            'Consultancy Deputy Director', 'Consultancy Requests', 'Consultancy Projects', 'Consultancy Expert Applications',
+            'Research Frontend', 'Publications', 'Funding &amp; Grants',
+            'Innovation Frontend', 'Innovation Areas',
+            'Consultancy Frontend', 'Service Categories',
+            'Shared Website Content', 'Experts &amp; Administration', 'Industry Partners', 'Labs &amp; Equipment', 'Events &amp; Training',
+            'Users &amp; Permissions', 'Settings', 'Inbox',
         ], false);
     }
 
