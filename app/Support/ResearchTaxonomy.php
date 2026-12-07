@@ -83,4 +83,9 @@ class ResearchTaxonomy
     {
         return array_column(static::tree(), 'department');
     }
+
+    public static function registrationDepartments(): array
+    {
+        return array_values(array_unique([...static::departments(), 'GED']));
+    }
 }

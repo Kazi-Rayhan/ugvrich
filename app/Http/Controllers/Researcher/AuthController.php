@@ -41,7 +41,7 @@ class AuthController extends Controller
         return view('researcher.auth.register', [
             'category' => $request->query('category'),
             'savedProfile' => $request->user()?->registrationProfile() ?? [],
-            'departments' => ResearchTaxonomy::departments(),
+            'departments' => ResearchTaxonomy::registrationDepartments(),
         ]);
     }
 

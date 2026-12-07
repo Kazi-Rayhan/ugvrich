@@ -124,6 +124,7 @@ class CommonLoginTest extends TestCase
             ->assertSee('Google Scholar')
             ->assertSee('Other research profile URL')
             ->assertSee('name="department"', escape: false)
+            ->assertSee('value="GED"', escape: false)
             ->assertSee('value="student" selected', escape: false);
 
         $account = [

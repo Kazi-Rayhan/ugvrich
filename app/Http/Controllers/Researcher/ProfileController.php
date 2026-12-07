@@ -20,7 +20,7 @@ class ProfileController extends Controller
             'prefill' => $profile->prefill(),
             'completion' => $profile->completion(),
             'checklist' => $profile->checklist(),
-            'departments' => ResearchTaxonomy::departments(),
+            'departments' => ResearchTaxonomy::registrationDepartments(),
         ]);
     }
 
