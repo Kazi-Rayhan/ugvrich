@@ -1,5 +1,6 @@
 <x-layouts.app :description="$site->get('hero_subheading')">
     @include('partials.home.hero')
+    {{-- @include('partials.home.expert-hero') --}}
     {{-- @include('partials.home.dashboard') --}}
     @include('partials.home.wings')
     @include('partials.home.marquee', ['homepage' => true])

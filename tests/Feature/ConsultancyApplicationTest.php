@@ -358,7 +358,9 @@ class ConsultancyApplicationTest extends TestCase
                 ->assertSee('Example Expert')
                 ->assertSee(url($prefix.'/experts/'.$application->expert->slug));
 
-            $this->get($prefix ?: '/')->assertOk()
+            $home = $this->get($prefix ?: '/')->assertOk()
+                ->assertSee('solar-car-new.mp4')->assertDontSee('home-expertise-profiles');
+            $this->view('partials.home.expert-hero', ['loadShowcaseProfiles' => $home->viewData('loadShowcaseProfiles')])
                 ->assertSeeInOrder(['Example Expert', 'Showcase Innovator 4', 'Showcase Innovator 3', 'Showcase Innovator 2', 'Showcase Innovator 1'])
                 ->assertSee('Engineering Lecturer')
                 ->assertSee('home-expertise-profiles')
@@ -386,7 +388,9 @@ class ConsultancyApplicationTest extends TestCase
         ])->assertRedirect();
         $expert = $application->expert()->sole();
         $this->assertSame('Updated Expert', $expert->inLocale('name', 'en'));
-        $this->get('/en')->assertOk()->assertSee('Example Expert')->assertDontSee('Updated Expert');
+        $home = $this->get('/en')->assertOk();
+        $this->view('partials.home.expert-hero', ['loadShowcaseProfiles' => $home->viewData('loadShowcaseProfiles')])
+            ->assertSee('Example Expert')->assertDontSee('Updated Expert');
         Storage::disk('public')->assertExists($expert->photo);
         $this->assertStringStartsWith('experts/profile-photos/'.$application->id.'/', $expert->photo);
         $this->assertSame(['Systems design', 'Automation'], $expert->inLocale('expertise', 'en'));
@@ -488,8 +492,8 @@ class ConsultancyApplicationTest extends TestCase
                 'team_role' => 'member',
             ]);
         }
-        $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
-            $profiles->where('group', 'Innovation experts')->pluck('photo')->values()->all() === [null, Storage::disk('public')->url($publicPhoto)]
+        $this->get('/en')->assertOk()->assertViewHas('loadShowcaseProfiles', fn ($loadProfiles) =>
+            $loadProfiles()->where('group', 'Innovation experts')->pluck('photo')->values()->all() === [null, Storage::disk('public')->url($publicPhoto)]
         );
 
         $matchedUser = User::whereHas('innovatorMembership', fn ($query) => $query->where('member_code', 'PHOTO-1'))->sole();
@@ -499,8 +503,8 @@ class ConsultancyApplicationTest extends TestCase
             ->expectsOutput('Photos eligible to copy: 1. Missing source: 0. Already stored: 0. Failed: 0.')->assertSuccessful();
         $this->assertNull($application->expert()->value('photo'));
         $portraitUrl = route('en.experts.portrait', $application->expert);
-        $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
-            $profiles->where('group', 'Innovation experts')->pluck('photo')->values()->all() === [null, $portraitUrl]
+        $this->get('/en')->assertOk()->assertViewHas('loadShowcaseProfiles', fn ($loadProfiles) =>
+            $loadProfiles()->where('group', 'Innovation experts')->pluck('photo')->values()->all() === [null, $portraitUrl]
         );
         $this->get($portraitUrl)->assertOk()->assertHeader('Content-Type', 'image/png')
             ->assertContent(Storage::disk('local')->get($photo));
@@ -548,12 +552,16 @@ class ConsultancyApplicationTest extends TestCase
         $membership = $matchedUser->innovatorMembership()->sole();
         foreach (['', '/en'] as $prefix) {
             $innovatorUrl = url($prefix.'/innovators/'.$membership->id.'/portrait');
-            $this->get($prefix ?: '/')->assertOk()->assertSee($innovatorUrl)->assertDontSee($photo);
+            $home = $this->get($prefix ?: '/')->assertOk()->assertDontSee($innovatorUrl);
+            $this->view('partials.home.expert-hero', ['loadShowcaseProfiles' => $home->viewData('loadShowcaseProfiles')])
+                ->assertSee($innovatorUrl)->assertDontSee($photo);
             $this->get($innovatorUrl)->assertOk()->assertHeader('Content-Type', 'image/png')
                 ->assertContent($original);
         }
         Storage::disk('local')->delete($photo);
-        $this->get('/en')->assertOk()->assertDontSee($innovatorUrl);
+        $home = $this->get('/en')->assertOk();
+        $this->view('partials.home.expert-hero', ['loadShowcaseProfiles' => $home->viewData('loadShowcaseProfiles')])
+            ->assertDontSee($innovatorUrl);
         $this->get($innovatorUrl)->assertNotFound();
     }
 

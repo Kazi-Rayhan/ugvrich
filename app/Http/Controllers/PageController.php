@@ -17,12 +17,22 @@ use App\Support\MeetingSlots;
 use App\Support\ResearchFramework;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PageController extends Controller
 {
     public function home()
+    {
+        return view('pages.home', [
+            'loadShowcaseProfiles' => fn () => $this->showcaseProfiles(),
+            'stats' => Stat::active()->orderBy('sort_order')->get(),
+            'partners' => Partner::active()->orderBy('sort_order')->get(),
+        ]);
+    }
+
+    private function showcaseProfiles(): Collection
     {
         $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
             ->with(['category', 'consultancyApplication:expert_id,user_id,name,email,profile_photo_path'])->orderBy('sort_order')->orderBy('id')->get();
@@ -62,11 +72,7 @@ class PageController extends Controller
             'url' => null,
         ]);
 
-        return view('pages.home', [
-            'showcaseProfiles' => $consultancyProfiles->zip($innovationProfiles)->collapse()->filter()->values(),
-            'stats' => Stat::active()->orderBy('sort_order')->get(),
-            'partners' => Partner::active()->orderBy('sort_order')->get(),
-        ]);
+        return $consultancyProfiles->zip($innovationProfiles)->collapse()->filter()->values();
     }
 
     private function linkedInnovatorPortraitUrl(User $user): ?string
