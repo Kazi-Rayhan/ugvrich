@@ -36,7 +36,17 @@ class ConsultancyReview
                 return true;
             }
 
-            $sent = $this->sendApplicantMail($application, $this->welcomeNotification($application));
+            $hasAccount = $application->status === Application::APPROVED && $application->user_id !== null;
+            $sent = $this->sendApplicantMail($application, new ConsultancyUpdate(
+                'Congratulations and welcome to UGV RICH',
+                $hasAccount
+                    ? 'Congratulations! Your UGV RICH Consultancy Expert account is ready. Sign in to review your profile and view your next steps.'
+                    : "Congratulations on completing your UGV RICH Consultancy Expert registration! We received your application (#{$application->id}). The Consultancy Wing will review it and email you when a decision is made.",
+                $hasAccount ? route('expert.dashboard') : null,
+                $hasAccount ? 'Open the Expert Dashboard' : null,
+                salutation: 'The UGV RICH Consultancy Wing',
+                greeting: "Dear {$application->name},",
+            ));
 
             if ($sent) {
                 $application->update(['welcome_email_sent_at' => now()]);
@@ -44,22 +54,6 @@ class ConsultancyReview
 
             return $sent;
         });
-    }
-
-    public function welcomeNotification(Application $application): ConsultancyUpdate
-    {
-        $hasAccount = $application->status === Application::APPROVED && $application->user_id !== null;
-
-        return new ConsultancyUpdate(
-            'Congratulations and welcome to UGV RICH',
-            $hasAccount
-                ? 'Congratulations! Your UGV RICH Consultancy Expert account is ready. Sign in to review your profile and view your next steps.'
-                : "Congratulations on completing your UGV RICH Consultancy Expert registration! We received your application (#{$application->id}). The Consultancy Wing will review it and email you when a decision is made.",
-            $hasAccount ? route('expert.dashboard') : null,
-            $hasAccount ? 'Open the Expert Dashboard' : null,
-            salutation: 'The UGV RICH Consultancy Wing',
-            greeting: "Dear {$application->name},",
-        );
     }
 
     public function decide(Application $record, User $reviewer, bool $approve, ?string $note): void

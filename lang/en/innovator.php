@@ -168,6 +168,14 @@ return [
         'done' => 'Your password is set. Welcome to your innovator dashboard.',
     ],
 
+    'registration_welcome' => [
+        'subject' => 'Congratulations and welcome to UGV RICH',
+        'greeting' => 'Dear :name,',
+        'confirmation' => 'Congratulations on completing your Innovator registration with UGV RICH! Your Innovator membership is active.',
+        'next_steps' => 'Open your dashboard to submit an idea, manage your team, or follow the progress of your submissions.',
+        'dashboard' => 'Open the Innovator Dashboard',
+    ],
+
     'mail' => [
         'subject' => 'Your idea is with UGV RICH — set your password',
         'greeting' => 'Hello :name,',

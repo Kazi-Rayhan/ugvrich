@@ -8,9 +8,8 @@ use App\Http\Controllers\Admin\SignatureImageController;
 use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
 use App\Http\Controllers\Admin\UpdateIdeaOwnerShareController;
 use App\Http\Middleware\SetLocale;
-use App\Models\ConsultancyApplication;
-use App\Services\ConsultancyReview;
-use Illuminate\Notifications\AnonymousNotifiable;
+use App\Models\User;
+use App\Notifications\InnovatorWelcome;
 use Illuminate\Support\Facades\Route;
 
 // Bangla is the site's own language and answers at the root.
@@ -90,9 +89,8 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/impersonate', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
 });
 
-Route::get('/test/email', function (ConsultancyReview $review) {
-    $application = new ConsultancyApplication(['name' => 'Sample Expert', 'status' => ConsultancyApplication::WING]);
-    $application->id = 123;
+Route::get('/test/email', function () {
+    app()->setLocale(request()->query('lang') === 'bn' ? 'bn' : 'en');
 
-    return $review->welcomeNotification($application)->toMail(new AnonymousNotifiable)->render()->toHtml();
+    return (new InnovatorWelcome)->toMail(new User(['name' => 'Sample Innovator']))->render()->toHtml();
 })->name('test.email');

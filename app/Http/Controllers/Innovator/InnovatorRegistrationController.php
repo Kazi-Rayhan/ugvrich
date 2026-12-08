@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Innovator;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Notifications\InnovatorWelcome;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class InnovatorRegistrationController extends Controller
 {
@@ -80,6 +82,14 @@ class InnovatorRegistrationController extends Controller
                     'designation' => $data['designation'] ?? null,
                 ]);
                 $user->unsetRelation('innovatorMembership');
+
+                DB::afterCommit(function () use ($user): void {
+                    try {
+                        $user->notify(new InnovatorWelcome);
+                    } catch (TransportExceptionInterface $exception) {
+                        report($exception);
+                    }
+                });
 
                 return $user;
             });

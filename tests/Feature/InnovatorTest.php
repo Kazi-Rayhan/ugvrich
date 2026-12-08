@@ -7,6 +7,7 @@ use App\Models\IdeaSubmission;
 use App\Models\InnovatorRegistrationPolicy;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\InnovatorWelcome;
 use App\Notifications\SetInnovatorPassword;
 use Database\Seeders\RichContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,19 @@ class InnovatorTest extends TestCase
         $this->seed(RichContentSeeder::class);
         Storage::fake('public');
         Notification::fake();
+    }
+
+    public function test_welcome_email_preview_renders_without_sending(): void
+    {
+        $this->get(route('test.email'))->assertOk()
+            ->assertSee('Dear Sample Innovator,')
+            ->assertSee('Congratulations on completing your Innovator registration with UGV RICH!')
+            ->assertSee('Open the Innovator Dashboard');
+
+        $this->get(route('test.email', ['lang' => 'bn']))->assertOk()
+            ->assertSee('ইউজিভি রিচে ইনোভেটর নিবন্ধন সম্পন্ন করার জন্য অভিনন্দন!');
+
+        Notification::assertNothingSent();
     }
 
     public function test_innovator_list_has_its_own_permission_and_only_lists_registered_innovators(): void
@@ -99,6 +113,9 @@ class InnovatorTest extends TestCase
         ])->assertRedirect(route('innovator.dashboard'));
 
         $owner = auth()->user();
+        Notification::assertSentToTimes($owner, InnovatorWelcome::class, 1);
+        $this->artisan('innovator:send-welcome-email', ['email' => $owner->email])->assertSuccessful();
+        Notification::assertSentToTimes($owner, InnovatorWelcome::class, 2);
         $idea = IdeaSubmission::create([
             'user_id' => $owner->id, 'name' => $owner->name, 'email' => $owner->email, 'title' => 'New idea',
         ]);
