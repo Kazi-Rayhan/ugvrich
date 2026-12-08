@@ -47,6 +47,8 @@ class InnovatorTest extends TestCase
 
         $this->artisan('innovator:send-welcome-email')->assertFailed();
         $this->artisan('innovator:send-welcome-email', ['--all' => true, '--dry-run' => true])
+            ->expectsOutput("{$members[0]->name} <{$members[0]->email}>")
+            ->expectsOutput("{$members[1]->name} <{$members[1]->email}>")
             ->expectsOutput('Eligible recipients: 2')
             ->assertSuccessful();
         Notification::assertNothingSent();

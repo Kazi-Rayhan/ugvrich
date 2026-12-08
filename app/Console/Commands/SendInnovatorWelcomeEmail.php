@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\InnovatorWelcome;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class SendInnovatorWelcomeEmail extends Command
@@ -13,7 +14,7 @@ class SendInnovatorWelcomeEmail extends Command
     protected $signature = 'innovator:send-welcome-email
         {email? : Email address of a registered innovator}
         {--all : Send to every registered innovator}
-        {--dry-run : Count recipients without sending}';
+        {--dry-run : List recipient names and email addresses without sending}';
 
     protected $description = 'Send the registration welcome email to one or all registered innovators';
 
@@ -36,7 +37,12 @@ class SendInnovatorWelcomeEmail extends Command
         }
 
         if ($this->option('dry-run')) {
-            $this->info("Eligible recipients: {$recipients->count()}");
+            $count = 0;
+            foreach ($recipients->lazyById(100) as $user) {
+                $this->output->writeln("{$user->name} <{$user->email}>", OutputInterface::OUTPUT_RAW);
+                $count++;
+            }
+            $this->info("Eligible recipients: {$count}");
 
             return self::SUCCESS;
         }
