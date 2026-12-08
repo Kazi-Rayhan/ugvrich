@@ -504,6 +504,12 @@ class ConsultancyApplicationTest extends TestCase
             ->assertContent(Storage::disk('local')->get($photo));
         $application->expert()->update(['is_active' => false]);
         $this->get($portraitUrl)->assertNotFound();
+        $application->update(['signed_at' => null]);
+        $this->artisan('consultancy:find-innovator-photos', ['--name' => 'Restored Expert'])
+            ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
+                ['RESTORED EXPERT', $application->id, 'Found', 'Unsigned'],
+                ['RESTORED EXPERT', 'No unique match', '—', 'No match'],
+            ])->assertSuccessful();
     }
 
     public function test_legacy_reviewer_role_does_not_grant_consultancy_access(): void
