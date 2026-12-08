@@ -27,7 +27,7 @@ class PageController extends Controller
         $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
             ->with(['category', 'consultancyApplication:expert_id,user_id,name,email,profile_photo_path'])->orderBy('sort_order')->orderBy('id')->get();
         $innovators = User::query()->whereHas('innovatorMembership')
-            ->with('innovatorMembership:user_id,designation,member_type')
+            ->with('innovatorMembership:id,user_id,designation,member_type,consultancy_portrait_path')
             ->orderByDesc('id')->get(['id', 'name', 'email']);
 
         $portraitMatches = InnovatorConsultancyPortraits::matches($innovators, $consultants);
@@ -56,7 +56,8 @@ class PageController extends Controller
             'area' => null,
             'initials' => Str::of($user->name)->squish()->explode(' ')->take(2)
                 ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))->implode(''),
-            'photo' => $portraitUrls->get($portraitMatches->get($user->id)?->id),
+            'photo' => $portraitUrls->get($portraitMatches->get($user->id)?->id)
+                ?? $this->linkedInnovatorPortraitUrl($user),
             'group' => __('site.home.innovation_experts'),
             'url' => null,
         ]);
@@ -66,6 +67,16 @@ class PageController extends Controller
             'stats' => Stat::active()->orderBy('sort_order')->get(),
             'partners' => Partner::active()->orderBy('sort_order')->get(),
         ]);
+    }
+
+    private function linkedInnovatorPortraitUrl(User $user): ?string
+    {
+        $membership = $user->innovatorMembership;
+        $path = $membership?->consultancy_portrait_path;
+
+        return filled($path) && Storage::disk('local')->exists($path)
+            ? route('innovators.portrait', $membership)
+            : null;
     }
 
     public function about()

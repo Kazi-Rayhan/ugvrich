@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Expert;
 use App\Models\ExpertPortfolio;
+use App\Models\InnovatorMembership;
 use App\Models\ServiceCategory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -113,7 +114,18 @@ class ExpertController extends Controller
     {
         abort_unless($expert->is_active && $expert->type === 'expert', 404);
 
-        $path = $expert->consultancyApplication()->whereNotNull('signed_at')->value('profile_photo_path');
+        return $this->applicationPortrait($expert->consultancyApplication()->whereNotNull('signed_at')->value('profile_photo_path'));
+    }
+
+    public function innovatorPortrait(InnovatorMembership $membership)
+    {
+        abort_unless($membership->user()->exists(), 404);
+
+        return $this->applicationPortrait($membership->consultancy_portrait_path);
+    }
+
+    private function applicationPortrait(?string $path)
+    {
         abort_unless(is_string($path) && preg_match('~\Aconsultancy-profile-photos/[\w.-]+\.(?:jpe?g|png|webp)\z~i', $path), 404);
 
         $contents = Storage::disk('local')->get($path);

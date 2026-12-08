@@ -115,6 +115,8 @@ Route::get('/administrations', [ExpertController::class, 'index'])->name('admini
 Route::get('/experts', [ExpertController::class, 'index'])->name('experts.index');
 Route::get('/experts/{expert}', [ExpertController::class, 'show'])->name('experts.show');
 Route::get('/experts/{expert}/portrait', [ExpertController::class, 'portrait'])->name('experts.portrait');
+Route::get('/innovators/{membership}/portrait', [ExpertController::class, 'innovatorPortrait'])
+    ->whereNumber('membership')->name('innovators.portrait');
 Route::get('/experts/{expert}/portfolio/{portfolio}', [ExpertController::class, 'portfolio'])->name('experts.portfolio');
 
 Route::get('/events', [PostController::class, 'events'])->name('events');

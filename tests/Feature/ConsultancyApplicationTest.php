@@ -543,6 +543,17 @@ class ConsultancyApplicationTest extends TestCase
             ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
                 ['Different Display Name', $application->id, 'Found', 'Unsigned'],
             ])->assertSuccessful();
+
+        $membership = $matchedUser->innovatorMembership()->sole();
+        foreach (['', '/en'] as $prefix) {
+            $innovatorUrl = url($prefix.'/innovators/'.$membership->id.'/portrait');
+            $this->get($prefix ?: '/')->assertOk()->assertSee($innovatorUrl)->assertDontSee($photo);
+            $this->get($innovatorUrl)->assertOk()->assertHeader('Content-Type', 'image/png')
+                ->assertContent($original);
+        }
+        Storage::disk('local')->delete($photo);
+        $this->get('/en')->assertOk()->assertDontSee($innovatorUrl);
+        $this->get($innovatorUrl)->assertNotFound();
     }
 
     public function test_legacy_reviewer_role_does_not_grant_consultancy_access(): void
