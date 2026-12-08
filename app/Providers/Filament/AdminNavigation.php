@@ -136,7 +136,7 @@ class AdminNavigation
                         ->badge(fn () => ($n = ConsultancyRequest::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
                     $this->filtered('Consultancy Projects', null, ProjectResource::class, 'type', 'consultancy'),
                     $this->resource('Consultancy Expert Applications', null, ConsultancyApplicationResource::class),
-                    $this->resource(__('consultancy_engagement.engagements'), null, ConsultancyEngagementResource::class),
+                    $this->resource(__('consultancy_engagement.expert_agreements'), null, ConsultancyEngagementResource::class),
                     $this->resource(__('consultancy_engagement.policies'), null, ConsultancyEngagementPolicyResource::class),
                     $this->resource(__('expert_wallet.wallet_admin'), null, ExpertWalletResource::class),
                     $this->resource(__('expert_wallet.withdrawal_admin'), null, WalletWithdrawalResource::class),

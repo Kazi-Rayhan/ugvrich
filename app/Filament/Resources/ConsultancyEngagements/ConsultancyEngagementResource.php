@@ -12,6 +12,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -45,9 +46,33 @@ class ConsultancyEngagementResource extends Resource
                 TextColumn::make('contract_type')->label(__('consultancy_engagement.engagement_type'))
                     ->badge()->placeholder(__('consultancy_engagement.awaiting'))
                     ->formatStateUsing(fn (string $state) => Application::contractLabel($state)),
+                TextColumn::make('agreement_status')->label(__('consultancy_engagement.agreement_status'))
+                    ->state(fn (Application $record) => match (true) {
+                        $record->signed_at !== null => 'signed',
+                        $record->contract_type !== null => 'pending',
+                        default => 'unassigned',
+                    })
+                    ->badge()
+                    ->color(fn (string $state) => match ($state) {
+                        'signed' => 'success',
+                        'pending' => 'warning',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn (string $state) => __('consultancy_engagement.agreement_statuses.'.$state)),
+                TextColumn::make('signed_at')->label(__('consultancy_engagement.signed_at'))->dateTime()->sortable(),
                 TextColumn::make('engagement_percentage')->label(__('consultancy_engagement.percentage'))->suffix('%')->placeholder(__('consultancy_engagement.not_set')),
                 TextColumn::make('engagement_term_years')->label(__('consultancy_engagement.term_years'))
                     ->placeholder(__('consultancy_engagement.not_set'))->sortable(),
+            ])
+            ->filters([
+                SelectFilter::make('agreement_status')->label(__('consultancy_engagement.agreement_status'))
+                    ->options(__('consultancy_engagement.agreement_statuses'))
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'signed' => $query->whereNotNull('signed_at'),
+                        'pending' => $query->whereNull('signed_at')->whereNotNull('contract_type'),
+                        'unassigned' => $query->whereNull('signed_at')->whereNull('contract_type'),
+                        default => $query,
+                    }),
             ])
             ->recordActions([
                 Action::make('application')->label(__('consultancy_engagement.view_application'))->color('gray')

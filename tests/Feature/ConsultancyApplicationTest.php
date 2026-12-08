@@ -212,7 +212,9 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertNull($policy->privacy_notice);
         $this->assertNull($policy->participation_policy);
 
-        $this->actingAs($director)->get('/admin/consultancy-engagements')->assertOk()->assertSee('Awaiting assignment');
+        $this->actingAs($director)->get('/admin/consultancy-engagements')->assertOk()
+            ->assertSee('Expert Agreements')->assertSee('Awaiting assignment')
+            ->assertSee('Public Expert Directory')->assertSee(route('experts.index'));
         $this->get('/admin/consultancy-engagement-policies')->assertForbidden();
         Livewire::test(ListConsultancyEngagements::class)
             ->callTableAction('assign', $application, ['contract' => 'long_term', 'percentage' => '101', 'term_years' => '1.5'])
@@ -221,6 +223,11 @@ class ConsultancyApplicationTest extends TestCase
             ->callTableAction('assign', $application, ['contract' => 'long_term', 'percentage' => '12.50', 'term_years' => '2'])
             ->assertHasNoErrors();
         $this->assertSame($director->id, $application->refresh()->engagement_assigned_by);
+        Livewire::test(ListConsultancyEngagements::class)
+            ->assertTableColumnStateSet('agreement_status', 'pending', $application)
+            ->filterTable('agreement_status', 'signed')->assertCanNotSeeTableRecords([$application])
+            ->filterTable('agreement_status', 'pending')->assertCanSeeTableRecords([$application]);
+        $this->get('/experts')->assertOk()->assertDontSee('Example Expert');
         $this->assertSame('12.50', $application->engagement_percentage);
         $this->assertStringContainsString('receives 12.50%.', $application->engagement_policy['sections'][1]['description']);
         $this->assertStringContainsString('UGV RICH: 87.50%', $application->engagement_policy['sections'][1]['description']);
@@ -265,6 +272,12 @@ class ConsultancyApplicationTest extends TestCase
         ])->assertRedirect();
         $application->refresh();
         $this->assertNotNull($application->signed_at);
+        $this->actingAs($director);
+        Livewire::test(ListConsultancyEngagements::class)
+            ->assertTableColumnStateSet('agreement_status', 'signed', $application)
+            ->filterTable('agreement_status', 'pending')->assertCanNotSeeTableRecords([$application])
+            ->filterTable('agreement_status', 'signed')->assertCanSeeTableRecords([$application]);
+        $this->actingAs($user);
         $this->assertSame($policyVersion, $application->policy_version);
         Storage::disk('local')->assertExists($application->signature_path);
         Storage::disk('public')->assertExists($application->expert->photo);
