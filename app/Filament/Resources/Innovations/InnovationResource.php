@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Innovations;
 
+use App\Filament\Forms\Components\Summernote;
 use App\Filament\Resources\Innovations\Pages\CreateInnovation;
 use App\Filament\Resources\Innovations\Pages\EditInnovation;
 use App\Filament\Resources\Innovations\Pages\ListInnovations;
@@ -151,8 +152,8 @@ class InnovationResource extends Resource
                         ->schema([
                             TextInput::make('title')->label('Title (English)')->required()->maxLength(180),
                             TextInput::make('title_bn')->label('শিরোনাম (বাংলা)')->maxLength(180),
-                            Textarea::make('description')->label('Description (English)')->rows(4),
-                            Textarea::make('description_bn')->label('বিবরণ (বাংলা)')->rows(4),
+                            Summernote::make('description')->label('Description (English)'),
+                            Summernote::make('description_bn')->label('বিবরণ (বাংলা)'),
                             FileUpload::make('image')
                                 ->label('Image')
                                 ->image()

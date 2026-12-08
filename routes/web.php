@@ -9,7 +9,7 @@ use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
 use App\Http\Controllers\Admin\UpdateIdeaOwnerShareController;
 use App\Http\Middleware\SetLocale;
 use App\Mail\IdeaSelectionNotice;
-use Illuminate\Support\Facades\Mail;
+use App\Models\IdeaSubmission;
 use Illuminate\Support\Facades\Route;
 
 // Bangla is the site's own language and answers at the root.
@@ -89,7 +89,14 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/impersonate', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
 });
 
-Route::get('test/email',function () {
-    $submission = \App\Models\IdeaSubmission::find(91);
-    Mail::to('mfuad.muib99@gmail.com')->send(new IdeaSelectionNotice($submission));
-});
+Route::get('/test/email', function () {
+    abort_unless(app()->environment('local', 'testing'), 404);
+
+    $submission = new IdeaSubmission([
+        'id' => 123,
+        'name' => 'Team Innovation',
+        'title' => 'A greener campus',
+    ]);
+
+    return (new IdeaSelectionNotice($submission))->render();
+})->name('test.email');

@@ -17,6 +17,22 @@ class IdeaSelectionNoticeTest extends TestCase
         return IdeaSubmission::create(['name' => 'Team Innovation', 'email' => $email, 'title' => 'A greener campus']);
     }
 
+    public function test_preview_renders_sample_data_without_sending(): void
+    {
+        Mail::fake();
+
+        $this->get(route('test.email'))
+            ->assertOk()
+            ->assertSee('Team Innovation')
+            ->assertSee('A greener campus')
+            ->assertSee('IDEA-00123');
+
+        $this->app->instance('env', 'production');
+        $this->get(route('test.email'))->assertNotFound();
+
+        Mail::assertNothingSent();
+    }
+
     public function test_notice_contains_personalised_thanks_and_both_dates(): void
     {
         $submission = $this->submission();

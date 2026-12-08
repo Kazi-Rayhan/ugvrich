@@ -201,11 +201,12 @@
                         $bangla = app()->isLocale('bn');
                         $title = ($bangla ? ($specification['title_bn'] ?? null) : null) ?: $specification['title'];
                         $description = ($bangla ? ($specification['description_bn'] ?? null) : null) ?: ($specification['description'] ?? null);
+                        $descriptionHtml = \App\Support\SpecificationDescription::toHtml($description);
                     @endphp
                     <article class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
                         <h3 class="font-display text-xl font-bold text-navy-900">{{ $title }}</h3>
-                        @if (filled($description))
-                            <p class="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{{ $description }}</p>
+                        @if (filled($descriptionHtml))
+                            <div class="prose-rich mt-3 leading-relaxed text-slate-700 [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:ps-6 [&_ul]:ps-6">{!! $descriptionHtml !!}</div>
                         @endif
                         @if (filled($specification['image'] ?? null))
                             <img class="mt-5 max-h-[32rem] w-full rounded-xl object-contain"

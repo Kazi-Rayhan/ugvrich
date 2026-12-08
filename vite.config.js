@@ -4,9 +4,14 @@ import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
+    build: {
+        rolldownOptions: {
+            preserveEntrySignatures: 'exports-only',
+        },
+    },
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/css/client-portal.css', 'resources/js/app.js', 'resources/js/consultancy-registration.js'],
+            input: ['resources/css/app.css', 'resources/css/client-portal.css', 'resources/js/app.js', 'resources/js/consultancy-registration.js', 'resources/js/summernote.js'],
             refresh: true,
             fonts: [
                 bunny('Plus Jakarta Sans', {

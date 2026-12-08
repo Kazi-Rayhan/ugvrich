@@ -71,18 +71,26 @@ class InnovationDetailTest extends TestCase
             ],
             [
                 'title' => 'Road test',
+                'description' => '<p><strong>Test results</strong></p><ul><li>Passed</li></ul><script>unsafeSpecification()</script>',
                 'video' => 'innovation/specifications/videos/road.mp4',
             ],
         ]]);
         $slug = InnovationFramework::recordSlugs()[$innovation->id];
 
         $this->get('/en/innovation/'.$slug)->assertOk()
-            ->assertSeeInOrder(['Battery specifications', 'Removable battery.', 'battery.jpg', 'Road test', 'road.mp4']);
+            ->assertSeeInOrder(['Battery specifications', 'Removable battery.', 'battery.jpg', 'Road test', 'road.mp4'])
+            ->assertSee('<p><strong>Test results</strong></p><ul><li>Passed</li></ul>', escape: false)
+            ->assertDontSee('unsafeSpecification()');
         $this->get('/innovation/'.$slug)->assertOk()
             ->assertSeeInOrder(['ব্যাটারির বিবরণ', 'খুলে নেওয়া যায় এমন ব্যাটারি।', 'Road test']);
         $this->actingAs(User::factory()->create())
             ->get('/admin/innovations/'.$innovation->id.'/edit')->assertOk()
-            ->assertSee('Add specification');
+            ->assertSee('Add specification')
+            ->assertSee('x-ref="editor"', escape: false)
+            ->assertSee('Description (English)')
+            ->assertSee('বিবরণ (বাংলা)');
+        $this->get('/admin/innovations/create')->assertOk()
+            ->assertSee(\Illuminate\Support\Facades\Vite::asset('resources/js/summernote.js'), escape: false);
     }
 
     /**

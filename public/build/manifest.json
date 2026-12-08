@@ -35,6 +35,13 @@
     "file": "assets/inter-700-normal-Yt3aPRUw.woff2",
     "src": "_inter-700-normal-Yt3aPRUw.woff2"
   },
+  "_jquery-D0qDfRbt.js": {
+    "file": "assets/jquery-D0qDfRbt.js",
+    "name": "jquery",
+    "imports": [
+      "_rolldown-runtime-CbXtAM7H.js"
+    ]
+  },
   "_noto-sans-bengali-400-normal-BFibWJDZ.woff2": {
     "file": "assets/noto-sans-bengali-400-normal-BFibWJDZ.woff2",
     "src": "_noto-sans-bengali-400-normal-BFibWJDZ.woff2"
@@ -112,8 +119,24 @@
       "_rolldown-runtime-CbXtAM7H.js"
     ]
   },
+  "node_modules/summernote/dist/font/summernote.eot": {
+    "file": "assets/summernote-jt9apK1s.eot",
+    "src": "node_modules/summernote/dist/font/summernote.eot"
+  },
+  "node_modules/summernote/dist/font/summernote.ttf": {
+    "file": "assets/summernote-BDPkqvsB.ttf",
+    "src": "node_modules/summernote/dist/font/summernote.ttf"
+  },
+  "node_modules/summernote/dist/font/summernote.woff": {
+    "file": "assets/summernote-MGhHcnpK.woff",
+    "src": "node_modules/summernote/dist/font/summernote.woff"
+  },
+  "node_modules/summernote/dist/font/summernote.woff2": {
+    "file": "assets/summernote-tk6LuLER.woff2",
+    "src": "node_modules/summernote/dist/font/summernote.woff2"
+  },
   "resources/css/app.css": {
-    "file": "assets/app-C9HxmsQJ.css",
+    "file": "assets/app-ktlTGC5V.css",
     "name": "app",
     "names": [
       "app.css"
@@ -143,15 +166,35 @@
     ]
   },
   "resources/js/consultancy-registration.js": {
-    "file": "assets/consultancy-registration-Bu6NFzg6.js",
+    "file": "assets/consultancy-registration-QITgza6R.js",
     "name": "consultancy-registration",
     "src": "resources/js/consultancy-registration.js",
     "isEntry": true,
     "imports": [
-      "_rolldown-runtime-CbXtAM7H.js"
+      "_rolldown-runtime-CbXtAM7H.js",
+      "_jquery-D0qDfRbt.js"
     ],
     "css": [
       "assets/consultancy-registration-BLCtooBO.css"
+    ]
+  },
+  "resources/js/summernote.js": {
+    "file": "assets/summernote-Doj0KogD.js",
+    "name": "summernote",
+    "src": "resources/js/summernote.js",
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-CbXtAM7H.js",
+      "_jquery-D0qDfRbt.js"
+    ],
+    "css": [
+      "assets/summernote-BhfotJZm.css"
+    ],
+    "assets": [
+      "assets/summernote-jt9apK1s.eot",
+      "assets/summernote-tk6LuLER.woff2",
+      "assets/summernote-MGhHcnpK.woff",
+      "assets/summernote-BDPkqvsB.ttf"
     ]
   }
 }

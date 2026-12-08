@@ -1,0 +1,14 @@
+.note-editor .note-editable ul {
+    list-style: disc;
+    padding-inline-start: 1.5rem;
+}
+
+.note-editor .note-editable ol {
+    list-style: decimal;
+    padding-inline-start: 1.5rem;
+}
+
+.dark .note-editor .note-editable {
+    background-color: var(--gray-900);
+    color: white;
+}

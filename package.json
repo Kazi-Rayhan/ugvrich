@@ -22,6 +22,7 @@
         "alpinejs": "^3.16.2",
         "jquery": "3.7.1",
         "jsqr": "^1.4.0",
-        "select2": "4.1.0-rc.0"
+        "select2": "4.1.0-rc.0",
+        "summernote": "0.9.1"
     }
 }
