@@ -3,11 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\ConsultancyApplication;
+use App\Models\InnovatorMembership;
 use App\Models\User;
 use App\Support\InnovatorConsultancyPortraits;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -21,12 +23,19 @@ class BackfillConsultancyExpertPhotos extends Command
         {--id=* : Limit to specific consultancy application IDs}
         {--name= : Limit to a full consultancy application name}
         {--innovators-only : Copy matched application portraits to private innovator storage regardless of agreement status}
+        {--link-paths : Save application photo paths on innovator memberships without copying files}
         {--source-root= : Alternate directory containing consultancy-profile-photos for an innovator copy}';
 
     protected $description = 'Copy existing application portraits to public expert or private innovator storage';
 
     public function handle(): int
     {
+        if ($this->option('link-paths') && (! $this->option('innovators-only') || $this->option('source-root') !== null)) {
+            $this->error('Use --link-paths with --innovators-only and without --source-root.');
+
+            return self::INVALID;
+        }
+
         $ids = $this->option('id');
         $name = Str::lower(trim((string) $this->option('name')));
         $applications = ConsultancyApplication::query()
@@ -120,6 +129,10 @@ class BackfillConsultancyExpertPhotos extends Command
         $applicationIds = $applications->whereIntegerInRaw('id', $matches->pluck('id')->unique())->pluck('id')->flip();
         $matches = $matches->filter(fn (ConsultancyApplication $application) => $applicationIds->has($application->id));
         $this->info('Matched consultancy applications: '.$applicationIds->count().'.');
+        if ($this->option('link-paths')) {
+            return $this->linkInnovatorPaths($matches);
+        }
+
         $private = Storage::disk('local');
         $dryRun = $this->option('dry-run');
         $copied = $missing = $existing = $failed = 0;
@@ -166,6 +179,30 @@ class BackfillConsultancyExpertPhotos extends Command
         $this->info("{$label}: {$copied}. Missing source: {$missing}. Already stored: {$existing}. Failed: {$failed}.");
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    private function linkInnovatorPaths(Collection $matches): int
+    {
+        $dryRun = $this->option('dry-run');
+        $linked = $missing = $existing = 0;
+        foreach ($matches as $userId => $application) {
+            $path = $application->profile_photo_path;
+            if (blank($path)) {
+                $missing++;
+
+                continue;
+            }
+
+            $membership = InnovatorMembership::query()->where('user_id', $userId)->whereNull('consultancy_portrait_path');
+            $updated = $dryRun ? (int) $membership->exists() : $membership->update(['consultancy_portrait_path' => $path]);
+            $linked += $updated;
+            $existing += 1 - $updated;
+        }
+
+        $label = $dryRun ? 'Paths eligible to link' : 'Paths linked';
+        $this->info("{$label}: {$linked}. No stored path: {$missing}. Skipped: {$existing}.");
+
+        return self::SUCCESS;
     }
 
     private function validatePortraitPath(string $path): void

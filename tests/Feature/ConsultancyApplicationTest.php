@@ -521,6 +521,14 @@ class ConsultancyApplicationTest extends TestCase
         $backup = Storage::fake('consultancy_backup');
         $backup->put($photo, $original);
         Storage::disk('local')->delete($photo);
+        $this->artisan($command, ['--innovators-only' => true, '--link-paths' => true, '--dry-run' => true])
+            ->expectsOutput('Paths eligible to link: 1. No stored path: 0. Skipped: 0.')->assertSuccessful();
+        $this->assertNull($matchedUser->innovatorMembership()->value('consultancy_portrait_path'));
+        $this->artisan($command, ['--innovators-only' => true, '--link-paths' => true])
+            ->expectsOutput('Paths linked: 1. No stored path: 0. Skipped: 0.')->assertSuccessful();
+        $this->assertSame($photo, $matchedUser->innovatorMembership()->value('consultancy_portrait_path'));
+        $this->artisan($command, ['--innovators-only' => true, '--link-paths' => true])
+            ->expectsOutput('Paths linked: 0. No stored path: 0. Skipped: 1.')->assertSuccessful();
         $this->artisan($command, ['--innovators-only' => true])
             ->expectsOutput('Photos copied: 0. Missing source: 1. Already stored: 0. Failed: 0.')->assertSuccessful();
         $this->artisan($command, ['--innovators-only' => true, '--source-root' => $backup->path('')])
