@@ -9,6 +9,48 @@ Alpine.plugin(intersect);
 Alpine.data('ideaWizard', ideaWizard);
 Alpine.data('ideaTeamScanner', ideaTeamScanner);
 
+Alpine.data('expertShowcase', (total) => ({
+    total,
+    current: 0,
+    paused: false,
+    hovered: false,
+    focused: false,
+    inView: false,
+    timer: null,
+
+    init() {
+        this.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.restartTimer();
+    },
+
+    get rotating() {
+        return !this.paused && !this.hovered && !this.focused && this.inView;
+    },
+
+    restartTimer() {
+        window.clearInterval(this.timer);
+        this.timer = window.setInterval(() => {
+            if (this.rotating && !document.hidden) {
+                this.current = (this.current + 1) % this.total;
+            }
+        }, 6000);
+    },
+
+    move(step) {
+        this.current = (this.current + step + this.total) % this.total;
+        this.restartTimer();
+    },
+
+    togglePlayback() {
+        this.paused = !this.paused;
+        this.restartTimer();
+    },
+
+    destroy() {
+        window.clearInterval(this.timer);
+    },
+}));
+
 // Fit expertise badges into two actual rows, including space for the remainder.
 Alpine.data('expertTagRows', () => ({
     observer: null,

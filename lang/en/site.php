@@ -86,6 +86,8 @@ return [
         'innovator_lecturer' => 'Faculty innovator',
         'previous_profile' => 'Previous profile',
         'next_profile' => 'Next profile',
+        'pause_profiles' => 'Pause automatic rotation',
+        'play_profiles' => 'Start automatic rotation',
         'explore_innovation' => 'Explore Innovation',
         'glance' => 'RICH at a glance',
         'glance_note' => '· Live numbers from the RICH office',

@@ -87,6 +87,8 @@ return [
         'innovator_lecturer' => 'শিক্ষক উদ্ভাবক',
         'previous_profile' => 'আগের প্রোফাইল',
         'next_profile' => 'পরের প্রোফাইল',
+        'pause_profiles' => 'স্বয়ংক্রিয়ভাবে প্রোফাইল বদলানো বন্ধ করুন',
+        'play_profiles' => 'স্বয়ংক্রিয়ভাবে প্রোফাইল বদলানো শুরু করুন',
         'explore_innovation' => 'উদ্ভাবন দেখুন',
         'glance' => 'এক নজরে রিচ',
         'glance_note' => '· রিচ কার্যালয়ের হালনাগাদ তথ্য',

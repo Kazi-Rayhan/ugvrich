@@ -24,33 +24,54 @@ class PageController extends Controller
     public function home()
     {
         $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
-            ->with(['category', 'consultancyApplication:expert_id,name'])->orderBy('sort_order')->orderBy('id')->get()
-            ->map(fn (Expert $expert) => [
-                'name' => $expert->consultancyApplication?->name ?? $expert->name,
-                'role' => $expert->designation,
-                'area' => $expert->category?->name,
-                'initials' => $expert->initials,
-                'photo' => $expert->photo ? Storage::disk('public')->url($expert->photo) : null,
-                'group' => __('site.home.consultancy_experts'),
-                'url' => route('experts.show', $expert),
-            ]);
+            ->with(['category', 'consultancyApplication:expert_id,user_id,name'])->orderBy('sort_order')->orderBy('id')->get();
         $innovators = User::query()->whereHas('innovatorMembership')
             ->with('innovatorMembership:user_id,designation,member_type')
-            ->orderByDesc('id')->get(['id', 'name'])
-            ->map(fn (User $user) => [
+            ->orderByDesc('id')->get(['id', 'name']);
+
+        $nameKey = fn (string $name): string => Str::lower(Str::squish($name));
+        $consultantsByUser = $consultants->filter(fn (Expert $expert) => $expert->consultancyApplication?->user_id !== null)
+            ->keyBy('consultancyApplication.user_id');
+        $consultantsByName = $consultants->groupBy(fn (Expert $expert) => $nameKey($expert->consultancyApplication?->name ?? $expert->name));
+        $innovatorsByName = $innovators->countBy(fn (User $user) => $nameKey($user->name));
+        $innovatorIds = array_fill_keys($innovators->modelKeys(), true);
+        $publicPhoto = fn (?string $photo): ?string => $photo ? Storage::disk('public')->url($photo) : null;
+
+        $consultancyProfiles = $consultants->map(fn (Expert $expert) => [
+            'name' => $expert->consultancyApplication?->name ?? $expert->name,
+            'role' => $expert->designation,
+            'area' => $expert->category?->name,
+            'initials' => $expert->initials,
+            'photo' => $publicPhoto($expert->photo),
+            'group' => __('site.home.consultancy_experts'),
+            'url' => route('experts.show', $expert),
+        ]);
+        $innovationProfiles = $innovators->map(function (User $user) use ($nameKey, $consultantsByUser, $consultantsByName, $innovatorsByName, $innovatorIds, $publicPhoto) {
+            $match = $consultantsByUser->get($user->id);
+            $name = $nameKey($user->name);
+            $candidates = $consultantsByName->get($name);
+            if ($match === null && $innovatorsByName->get($name) === 1 && $candidates?->count() === 1) {
+                $candidate = $candidates->first();
+                if (! isset($innovatorIds[$candidate->consultancyApplication?->user_id])) {
+                    $match = $candidate;
+                }
+            }
+
+            return [
                 'name' => $user->name,
                 'role' => $user->innovatorMembership->designation
                     ?: __('site.home.innovator_'.$user->innovatorMembership->member_type),
                 'area' => null,
                 'initials' => Str::of($user->name)->squish()->explode(' ')->take(2)
                     ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))->implode(''),
-                'photo' => null,
+                'photo' => $publicPhoto($match?->photo),
                 'group' => __('site.home.innovation_experts'),
                 'url' => null,
-            ]);
+            ];
+        });
 
         return view('pages.home', [
-            'showcaseProfiles' => $consultants->zip($innovators)->collapse()->filter()->values(),
+            'showcaseProfiles' => $consultancyProfiles->zip($innovationProfiles)->collapse()->filter()->values(),
             'stats' => Stat::active()->orderBy('sort_order')->get(),
             'partners' => Partner::active()->orderBy('sort_order')->get(),
         ]);

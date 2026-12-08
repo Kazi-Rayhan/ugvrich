@@ -136,7 +136,7 @@
     "src": "node_modules/summernote/dist/font/summernote.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-By8nHdbR.css",
+    "file": "assets/app-B1ZuXR7j.css",
     "name": "app",
     "names": [
       "app.css"
@@ -154,7 +154,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-DXPxUW0I.js",
+    "file": "assets/app-DlRvErKA.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

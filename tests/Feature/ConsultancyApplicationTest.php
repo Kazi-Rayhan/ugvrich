@@ -467,11 +467,27 @@ class ConsultancyApplicationTest extends TestCase
         $this->artisan($command, ['--dry-run' => true, '--id' => [$application->id]])
             ->expectsOutput('Photos eligible to copy: 1. Failed: 0.')->assertSuccessful();
         $this->assertNull($application->expert()->value('photo'));
-        $this->artisan($command)->expectsOutput('Photos copied: 1. Failed: 0.')->assertSuccessful();
+        $this->artisan($command, ['--name' => 'Different Expert'])
+            ->expectsOutput('Photos copied: 0. Failed: 0.')->assertSuccessful();
+        $this->artisan($command, ['--name' => 'restored expert'])
+            ->expectsOutput('Photos copied: 1. Failed: 0.')->assertSuccessful();
         $publicPhoto = $application->expert()->value('photo');
         Storage::disk('public')->assertExists($publicPhoto);
         $this->assertSame(Storage::disk('local')->get($photo), Storage::disk('public')->get($publicPhoto));
         $this->artisan($command)->expectsOutput('Photos copied: 0. Failed: 0.')->assertSuccessful();
+
+        foreach (['PHOTO-1', 'PHOTO-2'] as $code) {
+            User::factory()->create(['name' => 'RESTORED EXPERT'])->innovatorMembership()->create([
+                'member_code' => $code,
+                'member_type' => 'lecturer',
+                'affiliation' => 'internal',
+                'team_role' => 'member',
+            ]);
+            $expectedPhoto = $code === 'PHOTO-1' ? Storage::disk('public')->url($publicPhoto) : null;
+            $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
+                $profiles->where('group', 'Innovation experts')->pluck('photo')->every(fn ($photo) => $photo === $expectedPhoto)
+            );
+        }
     }
 
     public function test_legacy_reviewer_role_does_not_grant_consultancy_access(): void

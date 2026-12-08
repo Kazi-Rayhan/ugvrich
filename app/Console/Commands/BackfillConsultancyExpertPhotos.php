@@ -14,19 +14,22 @@ class BackfillConsultancyExpertPhotos extends Command
 {
     protected $signature = 'consultancy:backfill-expert-photos
         {--dry-run : Check which photos can be copied without writing}
-        {--id=* : Limit to specific consultancy application IDs}';
+        {--id=* : Limit to specific consultancy application IDs}
+        {--name= : Limit to a full consultancy application name}';
 
     protected $description = 'Copy existing application portraits to visible signed experts with no profile photo';
 
     public function handle(): int
     {
         $ids = $this->option('id');
+        $name = Str::lower(trim((string) $this->option('name')));
         $applications = ConsultancyApplication::query()
             ->whereNotNull('signed_at')
             ->whereNotNull('profile_photo_path')
             ->whereHas('expert', fn ($query) => $query->active()->where('type', 'expert')
                 ->where(fn ($query) => $query->whereNull('photo')->orWhere('photo', '')))
-            ->when($ids, fn ($query) => $query->whereIn('id', $ids));
+            ->when($ids, fn ($query) => $query->whereIn('id', $ids))
+            ->when($name !== '', fn ($query) => $query->whereRaw('LOWER(TRIM(name)) = ?', [$name]));
         $public = Storage::disk('public');
         $private = Storage::disk('local');
         $copied = $failed = 0;
