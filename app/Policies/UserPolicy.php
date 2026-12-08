@@ -33,6 +33,11 @@ class UserPolicy
         return $user->allowedTo('viewAnyResearcher', User::class);
     }
 
+    public function viewAnyInnovator(User $user): bool
+    {
+        return $user->allowedTo('viewAnyInnovator', User::class);
+    }
+
     public function createResearcher(User $user): bool
     {
         return $user->allowedTo('createResearcher', User::class);

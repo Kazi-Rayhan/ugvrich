@@ -11,7 +11,6 @@ use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,38 +19,35 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class UsersTable
 {
-    public static function configure(Table $table): Table
+    public static function configure(Table $table, bool $innovatorsOnly = false): Table
     {
-        $showMembership = fn (HasTable $livewire): bool => filled($livewire->getTableFilterState('innovator_membership')['value'] ?? null);
-
-        return $table
+        $table
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['primaryRole', 'roles', 'innovatorMembership'])
                 ->withExists([
                     'ledIdeaSubmissions',
                     'ideaSubmissions as leads_original_idea' => fn (Builder $ideas) => $ideas->whereNull('team_leader_id'),
                 ]))
             ->defaultSort('name')
-            ->checkIfRecordIsSelectableUsing(fn (User $record): bool => auth()->user()?->can('delete', $record) ?? false)
             ->columns([
                 TextColumn::make('name')->searchable()->weight('semibold'),
                 TextColumn::make('email')->searchable()->copyable(),
-                TextColumn::make('innovatorMembership.member_code')->label('Member ID')->searchable()->visible($showMembership),
+                TextColumn::make('innovatorMembership.member_code')->label('Member ID')->searchable()->visible($innovatorsOnly),
                 TextColumn::make('innovatorMembership.member_type')->label('Member type')
                     ->formatStateUsing(fn (string $state): string => $state === 'lecturer' ? 'Faculty member' : ucfirst($state))
-                    ->visible($showMembership),
-                TextColumn::make('innovatorMembership.designation')->label('Designation')->visible($showMembership),
-                TextColumn::make('innovatorMembership.affiliation')->label('Affiliation')->visible($showMembership),
-                TextColumn::make('researcherProfile.phone')->label('Phone')->visible($showMembership),
+                    ->visible($innovatorsOnly),
+                TextColumn::make('innovatorMembership.designation')->label('Designation')->visible($innovatorsOnly),
+                TextColumn::make('innovatorMembership.affiliation')->label('Affiliation')->visible($innovatorsOnly),
+                TextColumn::make('researcherProfile.phone')->label('Phone')->visible($innovatorsOnly),
                 TextColumn::make('innovator_team_role')->label('Team role')
                     ->state(fn (User $record): string => match (true) {
                         $record->led_idea_submissions_exists || $record->leads_original_idea => 'Team leader',
                         $record->canSuperviseInnovatorIdea() => 'Supervisor',
                         default => 'Team member',
                     })
-                    ->badge()->visible($showMembership),
+                    ->badge()->visible($innovatorsOnly),
                 TextColumn::make('role_labels')
                     ->label('Roles')
-                    ->hidden($showMembership)
+                    ->hidden($innovatorsOnly)
                     ->state(fn (User $record): array => $record->roles
                         ->pluck('display_name')
                         ->prepend($record->primaryRole?->display_name)
@@ -63,15 +59,15 @@ class UsersTable
                     ->badge()
                     ->wrap(),
                 TextColumn::make('created_at')->label('Added')->since()->sortable(),
-            ])
+            ]);
+
+        if ($innovatorsOnly) {
+            return $table;
+        }
+
+        return $table
+            ->checkIfRecordIsSelectableUsing(fn (User $record): bool => auth()->user()?->can('delete', $record) ?? false)
             ->filters([
-                SelectFilter::make('innovator_membership')
-                    ->label('Innovator membership')
-                    ->options(['registered' => 'Registered innovators'])
-                    ->query(fn (Builder $query, array $data): Builder => $query->when(
-                        ($data['value'] ?? null) === 'registered',
-                        fn (Builder $query): Builder => $query->whereHas('innovatorMembership'),
-                    )),
                 SelectFilter::make('assigned_role')
                     ->label('Role')
                     ->options(fn (): array => [

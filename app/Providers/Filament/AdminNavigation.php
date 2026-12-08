@@ -26,6 +26,7 @@ use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Filament\Resources\InnovatorRegistrationPolicies\InnovatorRegistrationPolicyResource;
 use App\Filament\Resources\InnovationAreas\InnovationAreaResource;
 use App\Filament\Resources\Innovations\InnovationResource;
+use App\Filament\Resources\Innovators\InnovatorResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Partners\PartnerResource;
 use App\Filament\Resources\Permissions\PermissionResource;
@@ -115,7 +116,7 @@ class AdminNavigation
                     $this->resource('Idea Submissions', null, IdeaSubmissionResource::class)
                         ->badge(fn () => ($n = IdeaSubmission::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
                     $this->resource('Innovator Policies', null, InnovatorRegistrationPolicyResource::class),
-                    $this->filtered('Innovators', null, UserResource::class, 'innovator_membership', 'registered'),
+                    $this->resource('Innovator', null, InnovatorResource::class),
                     NavigationItem::make('Idea Board')
                         ->url(fn () => IdeaBoard::getUrl())
                         ->visible(fn () => IdeaBoard::canAccess())

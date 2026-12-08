@@ -113,7 +113,7 @@ class RolePermissionSeeder extends Seeder
         StudentTeam::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Subscriber::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Testimonial::class => ['viewAny', 'view', 'create', 'update', 'delete'],
-        User::class => ['viewAny', 'view', 'create', 'update', 'delete', 'impersonate', 'viewAnyResearcher', 'createResearcher', 'updateResearcher'],
+        User::class => ['viewAny', 'view', 'create', 'update', 'delete', 'impersonate', 'viewAnyResearcher', 'createResearcher', 'updateResearcher', 'viewAnyInnovator'],
         Role::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Permission::class => ['viewAny', 'view'],
     ];
@@ -201,8 +201,11 @@ class RolePermissionSeeder extends Seeder
                 Permission::updateOrCreate(
                     ['name' => PolicyHelper::name($action, $model)],
                     [
-                        'group' => $model === User::class && str_ends_with($action, 'Researcher')
-                            ? 'Researcher users' : ($this->groups[$model] ?? 'Other'),
+                        'group' => match (true) {
+                            $model === User::class && str_ends_with($action, 'Researcher') => 'Researcher users',
+                            $model === User::class && $action === 'viewAnyInnovator' => 'Innovator',
+                            default => $this->groups[$model] ?? 'Other',
+                        },
                         'description' => $this->describe($action, $model),
                     ],
                 );
@@ -238,6 +241,7 @@ class RolePermissionSeeder extends Seeder
             'confirm' => "Confirm or fail {$a} pending {$thing}",
             'reverse' => "Reverse {$a} confirmed {$thing} (refund or correction)",
             'viewAnyResearcher' => 'List researcher portal accounts',
+            'viewAnyInnovator' => 'List registered innovators',
             'createResearcher' => 'Create researcher portal accounts',
             'updateResearcher' => 'Edit researcher portal accounts',
             'manageReviewers' => 'Assign or remove consultancy reviewers',

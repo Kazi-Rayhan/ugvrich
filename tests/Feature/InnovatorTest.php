@@ -31,6 +31,31 @@ class InnovatorTest extends TestCase
         Notification::fake();
     }
 
+    public function test_innovator_list_has_its_own_permission_and_only_lists_registered_innovators(): void
+    {
+        $this->artisan('permissions:sync')->assertSuccessful();
+        $role = Role::create(['name' => 'innovator_reader', 'display_name' => 'Innovator reader', 'group' => Role::DASHBOARD]);
+        $staff = User::factory()->create(['role' => User::ADMIN, 'role_id' => $role->id]);
+        $member = User::factory()->create(['name' => 'Registered Test Innovator']);
+        $member->innovatorMembership()->create(['member_code' => 'INV-TEST', 'member_type' => 'student', 'affiliation' => 'ugv', 'team_role' => 'leader']);
+        $nonMember = User::factory()->create(['name' => 'Unregistered Test User']);
+        $legacyUrl = '/admin/users?filters[innovator_membership][value]=registered';
+
+        $role->syncPermissionNames([User::ACCESS_PANEL, 'view_any_user']);
+        $this->actingAs($staff)->get('/admin/users')->assertOk();
+        $this->get('/admin/innovators')->assertForbidden();
+        $this->get($legacyUrl)->assertForbidden();
+
+        $role->syncPermissionNames([User::ACCESS_PANEL, 'view_any_innovator_user']);
+        $this->actingAs($staff->fresh())->get('/admin/innovators')
+            ->assertOk()
+            ->assertSee('Innovation Deputy Director')
+            ->assertSee($member->name)
+            ->assertDontSee($nonMember->name);
+        $this->get($legacyUrl)->assertRedirect('/admin/innovators');
+        $this->get('/admin/users')->assertForbidden();
+    }
+
     public function test_admin_policy_list_requires_the_innovator_policy_permission(): void
     {
         $this->artisan('permissions:sync')->assertSuccessful();
