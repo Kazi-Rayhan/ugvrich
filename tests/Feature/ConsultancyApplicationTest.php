@@ -517,12 +517,20 @@ class ConsultancyApplicationTest extends TestCase
             ->expectsOutput('Photos eligible to copy: 1. Missing source: 0. Already stored: 0. Failed: 0.')->assertSuccessful();
         $innovatorPortrait = "innovator-portraits/{$matchedUser->id}/portrait.png";
         Storage::disk('local')->assertMissing($innovatorPortrait);
+        $original = Storage::disk('local')->get($photo);
+        $backup = Storage::fake('consultancy_backup');
+        $backup->put($photo, $original);
+        Storage::disk('local')->delete($photo);
         $this->artisan($command, ['--innovators-only' => true])
+            ->expectsOutput('Photos copied: 0. Missing source: 1. Already stored: 0. Failed: 0.')->assertSuccessful();
+        $this->artisan($command, ['--innovators-only' => true, '--source-root' => $backup->path('')])
             ->expectsOutput('Photos copied: 1. Missing source: 0. Already stored: 0. Failed: 0.')->assertSuccessful();
-        $this->assertSame(Storage::disk('local')->get($photo), Storage::disk('local')->get($innovatorPortrait));
+        $this->assertSame($original, Storage::disk('local')->get($innovatorPortrait));
+        Storage::disk('local')->assertMissing($photo);
         Storage::disk('public')->assertMissing($innovatorPortrait);
         $this->artisan($command, ['--innovators-only' => true])
             ->expectsOutput('Photos copied: 0. Missing source: 0. Already stored: 1. Failed: 0.')->assertSuccessful();
+        Storage::disk('local')->put($photo, $original);
         $this->artisan('consultancy:find-innovator-photos', ['--email' => 'changed@example.org'])
             ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
                 ['Different Display Name', $application->id, 'Found', 'Unsigned'],

@@ -6,6 +6,7 @@ use App\Models\ConsultancyApplication;
 use App\Models\User;
 use App\Support\InnovatorConsultancyPortraits;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,8 @@ class BackfillConsultancyExpertPhotos extends Command
         {--dry-run : Check which photos can be copied without writing}
         {--id=* : Limit to specific consultancy application IDs}
         {--name= : Limit to a full consultancy application name}
-        {--innovators-only : Copy matched application portraits to private innovator storage regardless of agreement status}';
+        {--innovators-only : Copy matched application portraits to private innovator storage regardless of agreement status}
+        {--source-root= : Alternate directory containing consultancy-profile-photos for an innovator copy}';
 
     protected $description = 'Copy existing application portraits to public expert or private innovator storage';
 
@@ -32,6 +34,11 @@ class BackfillConsultancyExpertPhotos extends Command
             ->when($name !== '', fn ($query) => $query->whereRaw('LOWER(TRIM(name)) = ?', [$name]));
         if ($this->option('innovators-only')) {
             return $this->storeInnovatorPhotos($applications);
+        }
+        if ($this->option('source-root') !== null) {
+            $this->error('Use --source-root with --innovators-only.');
+
+            return self::INVALID;
         }
         $applications->whereNotNull('signed_at')->whereNotNull('profile_photo_path')
             ->whereHas('expert', fn ($query) => $query->active()->where('type', 'expert')
@@ -93,6 +100,19 @@ class BackfillConsultancyExpertPhotos extends Command
 
     private function storeInnovatorPhotos(Builder $applications): int
     {
+        $backup = null;
+        if ($this->option('source-root') !== null) {
+            $root = realpath((string) $this->option('source-root'));
+            if ($root === false || ! is_dir($root.DIRECTORY_SEPARATOR.'consultancy-profile-photos')
+                || ! is_readable($root.DIRECTORY_SEPARATOR.'consultancy-profile-photos')) {
+                $this->error('The alternate directory must contain a readable consultancy-profile-photos folder.');
+
+                return self::INVALID;
+            }
+
+            $backup = Storage::build(['driver' => 'local', 'root' => $root]);
+        }
+
         $matches = InnovatorConsultancyPortraits::matchApplications(
             User::query()->whereHas('innovatorMembership')->get(['id', 'email']),
             ConsultancyApplication::query()->get(['id', 'user_id', 'email', 'profile_photo_path']),
@@ -106,7 +126,7 @@ class BackfillConsultancyExpertPhotos extends Command
 
         foreach ($matches as $userId => $application) {
             try {
-                $result = DB::transaction(function () use ($private, $dryRun, $userId, $application): string {
+                $result = DB::transaction(function () use ($private, $backup, $dryRun, $userId, $application): string {
                     User::query()->lockForUpdate()->findOrFail($userId);
                     $directory = "innovator-portraits/{$userId}";
                     if ($private->files($directory) !== []) {
@@ -114,11 +134,16 @@ class BackfillConsultancyExpertPhotos extends Command
                     }
 
                     $source = $application->profile_photo_path;
-                    if (blank($source) || ! $private->exists($source)) {
+                    if (blank($source)) {
+                        return 'missing';
+                    }
+                    $this->validatePortraitPath($source);
+                    $sourceDisk = $private->exists($source) ? $private : $backup;
+                    if (! $sourceDisk?->exists($source)) {
                         return 'missing';
                     }
 
-                    [$contents, $extension] = $this->readPortrait($private, $source);
+                    [$contents, $extension] = $this->readPortrait($sourceDisk, $source);
                     if (! $dryRun && ! $private->put("{$directory}/portrait.{$extension}", $contents)) {
                         throw new RuntimeException('Could not save the private innovator portrait.');
                     }
@@ -143,12 +168,16 @@ class BackfillConsultancyExpertPhotos extends Command
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
     }
 
-    private function readPortrait(\Illuminate\Contracts\Filesystem\Filesystem $disk, string $path): array
+    private function validatePortraitPath(string $path): void
     {
         if (! preg_match('~\Aconsultancy-profile-photos/[\w.-]+\.(?:jpe?g|png|webp)\z~i', $path)) {
             throw new RuntimeException('The portrait path is outside the application photo directory.');
         }
+    }
 
+    private function readPortrait(Filesystem $disk, string $path): array
+    {
+        $this->validatePortraitPath($path);
         $contents = $disk->get($path);
         $extension = match ($contents === null ? null : (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents)) {
             'image/jpeg' => 'jpg',
