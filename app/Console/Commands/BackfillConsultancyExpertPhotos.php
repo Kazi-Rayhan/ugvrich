@@ -32,9 +32,9 @@ class BackfillConsultancyExpertPhotos extends Command
             ->when($ids, fn ($query) => $query->whereIn('id', $ids))
             ->when($name !== '', fn ($query) => $query->whereRaw('LOWER(TRIM(name)) = ?', [$name]));
         if ($this->option('innovators-only')) {
-            $innovators = User::query()->whereHas('innovatorMembership')->get(['id', 'name']);
+            $innovators = User::query()->whereHas('innovatorMembership')->get(['id', 'email']);
             $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
-                ->with('consultancyApplication:expert_id,user_id,name')->get(['id', 'name']);
+                ->with('consultancyApplication:expert_id,user_id,email')->get(['id']);
             $expertIds = InnovatorConsultancyPortraits::matches($innovators, $consultants)->pluck('id')->unique()->values();
             $applications->whereIntegerInRaw('expert_id', $expertIds);
             $this->info('Matched signed consultancy profiles: '.$applications->count().'.');

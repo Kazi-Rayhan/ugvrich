@@ -476,21 +476,22 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertSame(Storage::disk('local')->get($photo), Storage::disk('public')->get($publicPhoto));
         $this->artisan($command)->expectsOutput('Photos copied: 0. Failed: 0.')->assertSuccessful();
 
-        foreach (['PHOTO-1', 'PHOTO-2'] as $code) {
-            User::factory()->create(['name' => 'RESTORED EXPERT'])->innovatorMembership()->create([
+        foreach ([
+            'PHOTO-1' => ['name' => 'Different Display Name', 'email' => 'RESTORED@example.org'],
+            'PHOTO-2' => ['name' => 'Restored Expert', 'email' => 'other@example.org'],
+        ] as $code => $account) {
+            User::factory()->create($account)->innovatorMembership()->create([
                 'member_code' => $code,
                 'member_type' => 'lecturer',
                 'affiliation' => 'internal',
                 'team_role' => 'member',
             ]);
-            $expectedPhoto = $code === 'PHOTO-1' ? Storage::disk('public')->url($publicPhoto) : null;
-            $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
-                $profiles->where('group', 'Innovation experts')->pluck('photo')->every(fn ($photo) => $photo === $expectedPhoto)
-            );
         }
+        $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
+            $profiles->where('group', 'Innovation experts')->pluck('photo')->values()->all() === [null, Storage::disk('public')->url($publicPhoto)]
+        );
 
         $matchedUser = User::whereHas('innovatorMembership', fn ($query) => $query->where('member_code', 'PHOTO-1'))->sole();
-        $application->update(['user_id' => $matchedUser->id]);
         $application->expert()->update(['photo' => null]);
         $this->artisan($command, ['--innovators-only' => true, '--dry-run' => true])
             ->expectsOutput('Matched signed consultancy profiles: 1.')
@@ -505,10 +506,15 @@ class ConsultancyApplicationTest extends TestCase
         $application->expert()->update(['is_active' => false]);
         $this->get($portraitUrl)->assertNotFound();
         $application->update(['signed_at' => null]);
-        $this->artisan('consultancy:find-innovator-photos', ['--name' => 'Restored Expert'])
+        $this->artisan('consultancy:find-innovator-photos', ['--email' => 'restored@EXAMPLE.ORG'])
             ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
-                ['RESTORED EXPERT', $application->id, 'Found', 'Unsigned'],
-                ['RESTORED EXPERT', 'No unique match', '—', 'No match'],
+                ['Different Display Name', $application->id, 'Found', 'Unsigned'],
+            ])->assertSuccessful();
+        $matchedUser->update(['email' => 'changed@example.org']);
+        $application->update(['user_id' => $matchedUser->id]);
+        $this->artisan('consultancy:find-innovator-photos', ['--email' => 'changed@example.org'])
+            ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
+                ['Different Display Name', $application->id, 'Found', 'Unsigned'],
             ])->assertSuccessful();
     }
 

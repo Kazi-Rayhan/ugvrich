@@ -25,10 +25,10 @@ class PageController extends Controller
     public function home()
     {
         $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
-            ->with(['category', 'consultancyApplication:expert_id,user_id,name,profile_photo_path'])->orderBy('sort_order')->orderBy('id')->get();
+            ->with(['category', 'consultancyApplication:expert_id,user_id,name,email,profile_photo_path'])->orderBy('sort_order')->orderBy('id')->get();
         $innovators = User::query()->whereHas('innovatorMembership')
             ->with('innovatorMembership:user_id,designation,member_type')
-            ->orderByDesc('id')->get(['id', 'name']);
+            ->orderByDesc('id')->get(['id', 'name', 'email']);
 
         $portraitMatches = InnovatorConsultancyPortraits::matches($innovators, $consultants);
         $portraitUrls = $consultants->mapWithKeys(fn (Expert $expert) => [

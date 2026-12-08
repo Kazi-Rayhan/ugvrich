@@ -21,22 +21,18 @@ class InnovatorConsultancyPortraits
 
     public static function matchApplications(Collection $innovators, Collection $applications): Collection
     {
-        $nameKey = fn (string $name): string => Str::lower(Str::squish($name));
+        $emailKey = fn (?string $email): string => Str::lower(trim((string) $email));
         $applicationsByUser = $applications->whereNotNull('user_id')->keyBy('user_id');
-        $applicationsByName = $applications->groupBy(fn (ConsultancyApplication $application) => $nameKey($application->name));
-        $innovatorsByName = $innovators->countBy(fn (User $user) => $nameKey($user->name));
-        $innovatorIds = $innovators->keyBy('id');
+        $applicationsByEmail = $applications->filter(fn (ConsultancyApplication $application) => filled($application->email))
+            ->groupBy(fn (ConsultancyApplication $application) => $emailKey($application->email));
+        $innovatorsByEmail = $innovators->countBy(fn (User $user) => $emailKey($user->email));
 
-        return $innovators->mapWithKeys(function (User $user) use ($nameKey, $applicationsByUser, $applicationsByName, $innovatorsByName, $innovatorIds) {
-            $match = $applicationsByUser->get($user->id);
-            $name = $nameKey($user->name);
-            $candidates = $applicationsByName->get($name);
-            if ($match === null && $innovatorsByName->get($name) === 1 && $candidates?->count() === 1) {
-                $candidate = $candidates->first();
-                if (! $innovatorIds->has($candidate->user_id)) {
-                    $match = $candidate;
-                }
-            }
+        return $innovators->mapWithKeys(function (User $user) use ($emailKey, $applicationsByUser, $applicationsByEmail, $innovatorsByEmail) {
+            $email = $emailKey($user->email);
+            $candidates = $applicationsByEmail->get($email);
+            $match = $innovatorsByEmail->get($email) === 1 && $candidates?->count() === 1
+                ? $candidates->first()
+                : $applicationsByUser->get($user->id);
 
             return [$user->id => $match];
         })->filter();

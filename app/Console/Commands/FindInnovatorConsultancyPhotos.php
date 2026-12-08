@@ -12,23 +12,26 @@ use Illuminate\Support\Str;
 class FindInnovatorConsultancyPhotos extends Command
 {
     protected $signature = 'consultancy:find-innovator-photos
-        {--name= : Filter the report by the innovator’s full name}';
+        {--name= : Filter the report by the innovator’s full name}
+        {--email= : Filter the report by the innovator’s account email}';
 
     protected $description = 'Find registered innovators with portraits in consultancy applications, regardless of agreement status';
 
     public function handle(): int
     {
-        $innovators = User::query()->whereHas('innovatorMembership')->orderBy('name')->orderBy('id')->get(['id', 'name']);
+        $innovators = User::query()->whereHas('innovatorMembership')->orderBy('name')->orderBy('id')->get(['id', 'name', 'email']);
         $applications = ConsultancyApplication::query()->with('expert:id,type,is_active,photo')->get([
-            'id', 'name', 'user_id', 'expert_id', 'signed_at', 'profile_photo_path',
+            'id', 'email', 'user_id', 'expert_id', 'signed_at', 'profile_photo_path',
         ]);
         $matches = InnovatorConsultancyPortraits::matchApplications($innovators, $applications);
         $name = Str::lower(Str::squish((string) $this->option('name')));
+        $email = Str::lower(trim((string) $this->option('email')));
         $disk = Storage::disk('local');
         $rows = [];
 
         foreach ($innovators as $innovator) {
-            if ($name !== '' && Str::lower(Str::squish($innovator->name)) !== $name) {
+            if (($name !== '' && Str::lower(Str::squish($innovator->name)) !== $name)
+                || ($email !== '' && Str::lower(trim($innovator->email)) !== $email)) {
                 continue;
             }
 
