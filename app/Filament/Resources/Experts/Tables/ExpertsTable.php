@@ -10,6 +10,7 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -40,7 +41,8 @@ class ExpertsTable
 
                 TextColumn::make('department')
                     ->searchable()
-                    ->wrap(),
+                    ->wrap()
+                    ->hidden(fn (HasTable $livewire): bool => self::isSignedAgreementList($livewire)),
 
                 TextColumn::make('category.name')
                     ->label('Area')
@@ -55,7 +57,8 @@ class ExpertsTable
 
                 IconColumn::make('is_featured')
                     ->label('Featured')
-                    ->boolean(),
+                    ->boolean()
+                    ->hidden(fn (HasTable $livewire): bool => self::isSignedAgreementList($livewire)),
 
                 IconColumn::make('is_active')
                     ->label('Visible')
@@ -87,5 +90,10 @@ class ExpertsTable
                     DeleteBulkAction::make(),
                 ]),
             ]);
+    }
+
+    private static function isSignedAgreementList(HasTable $livewire): bool
+    {
+        return (bool) ($livewire->getTableFilterState('signed_agreement')['isActive'] ?? false);
     }
 }

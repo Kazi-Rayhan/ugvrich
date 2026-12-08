@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Experts\Pages\ListExperts;
 use App\Models\ConsultancyApplication;
 use App\Models\Expert;
 use App\Models\Facility;
@@ -12,6 +13,7 @@ use Database\Seeders\RichContentSeeder;
 use Database\Seeders\RichFacilitySeeder;
 use Database\Seeders\RichInnovationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /** The login-based management dashboard: its home, its menu and its new sections. */
@@ -104,6 +106,13 @@ class ManagementDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Signed Directory Expert')
             ->assertDontSee('Unsigned Directory Expert');
+
+        Livewire::test(ListExperts::class)
+            ->assertTableColumnVisible('department')
+            ->assertTableColumnVisible('is_featured')
+            ->filterTable('signed_agreement')
+            ->assertTableColumnHidden('department')
+            ->assertTableColumnHidden('is_featured');
     }
 
     public function test_reports_page_renders(): void
