@@ -495,8 +495,7 @@ class ConsultancyApplicationTest extends TestCase
         $application->expert()->update(['photo' => null]);
         $this->artisan($command, ['--innovators-only' => true, '--dry-run' => true])
             ->expectsOutput('Matched consultancy applications: 1.')
-            ->expectsOutput('Matched signed consultancy applications: 1.')
-            ->expectsOutput('Photos eligible to copy: 1. Failed: 0.')->assertSuccessful();
+            ->expectsOutput('Photos eligible to copy: 1. Missing source: 0. Already stored: 0. Failed: 0.')->assertSuccessful();
         $this->assertNull($application->expert()->value('photo'));
         $portraitUrl = route('en.experts.portrait', $application->expert);
         $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
@@ -515,8 +514,15 @@ class ConsultancyApplicationTest extends TestCase
         $application->update(['user_id' => $matchedUser->id]);
         $this->artisan($command, ['--innovators-only' => true, '--dry-run' => true])
             ->expectsOutput('Matched consultancy applications: 1.')
-            ->expectsOutput('Matched signed consultancy applications: 0.')
-            ->expectsOutput('Photos eligible to copy: 0. Failed: 0.')->assertSuccessful();
+            ->expectsOutput('Photos eligible to copy: 1. Missing source: 0. Already stored: 0. Failed: 0.')->assertSuccessful();
+        $innovatorPortrait = "innovator-portraits/{$matchedUser->id}/portrait.png";
+        Storage::disk('local')->assertMissing($innovatorPortrait);
+        $this->artisan($command, ['--innovators-only' => true])
+            ->expectsOutput('Photos copied: 1. Missing source: 0. Already stored: 0. Failed: 0.')->assertSuccessful();
+        $this->assertSame(Storage::disk('local')->get($photo), Storage::disk('local')->get($innovatorPortrait));
+        Storage::disk('public')->assertMissing($innovatorPortrait);
+        $this->artisan($command, ['--innovators-only' => true])
+            ->expectsOutput('Photos copied: 0. Missing source: 0. Already stored: 1. Failed: 0.')->assertSuccessful();
         $this->artisan('consultancy:find-innovator-photos', ['--email' => 'changed@example.org'])
             ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
                 ['Different Display Name', $application->id, 'Found', 'Unsigned'],
