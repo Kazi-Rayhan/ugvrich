@@ -29,6 +29,20 @@ class ConsultancyApplicationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_preview_renders_the_registration_welcome_email_without_sending(): void
+    {
+        Notification::fake();
+
+        $this->get(route('test.email'))
+            ->assertOk()
+            ->assertSee('Dear Sample Expert,')
+            ->assertSee('Congratulations on completing your UGV RICH Consultancy Expert registration!')
+            ->assertSee('We received your application (#123).')
+            ->assertSee('The Consultancy Wing will review it');
+
+        Notification::assertNothingSent();
+    }
+
     public function test_application_moves_through_both_reviewers_and_publishes_only_after_signing(): void
     {
         Notification::fake();

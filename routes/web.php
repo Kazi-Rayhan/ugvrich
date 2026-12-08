@@ -8,8 +8,9 @@ use App\Http\Controllers\Admin\SignatureImageController;
 use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
 use App\Http\Controllers\Admin\UpdateIdeaOwnerShareController;
 use App\Http\Middleware\SetLocale;
-use App\Mail\IdeaSelectionNotice;
-use App\Models\IdeaSubmission;
+use App\Models\ConsultancyApplication;
+use App\Services\ConsultancyReview;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Route;
 
 // Bangla is the site's own language and answers at the root.
@@ -89,13 +90,9 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/impersonate', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
 });
 
-Route::get('/test/email', function () {
-   
-    $submission = new IdeaSubmission([
-        'id' => 123,
-        'name' => 'Team Innovation',
-        'title' => 'A greener campus',
-    ]);
+Route::get('/test/email', function (ConsultancyReview $review) {
+    $application = new ConsultancyApplication(['name' => 'Sample Expert', 'status' => ConsultancyApplication::WING]);
+    $application->id = 123;
 
-    return (new IdeaSelectionNotice($submission))->render();
+    return $review->welcomeNotification($application)->toMail(new AnonymousNotifiable)->render()->toHtml();
 })->name('test.email');
