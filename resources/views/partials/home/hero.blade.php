@@ -12,7 +12,7 @@
 <section class="border-b border-brand-300/40 bg-[#102724] text-white">
     <div class="container-rich grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[0.75fr_1.25fr] lg:gap-12 lg:py-20">
         <div class="max-w-xl">
-            <h1 class="font-display text-4xl font-bold leading-[1.08] tracking-[-0.035em] !text-white sm:text-5xl xl:text-[clamp(3rem,4vw,4.25rem)]">
+            <h1 class="font-display text-[1.75rem] font-bold leading-[1.16] tracking-[-0.025em] !text-white sm:text-4xl xl:text-[clamp(2.25rem,3vw,3rem)]">
                 {!! $headingHtml !!}
             </h1>
             <p class="mt-5 max-w-lg text-base leading-relaxed text-white/80 sm:text-lg">
