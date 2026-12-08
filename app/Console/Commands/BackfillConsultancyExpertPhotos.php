@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\ConsultancyApplication;
-use App\Models\Expert;
 use App\Models\User;
 use App\Support\InnovatorConsultancyPortraits;
 use Illuminate\Console\Command;
@@ -19,7 +18,7 @@ class BackfillConsultancyExpertPhotos extends Command
         {--dry-run : Check which photos can be copied without writing}
         {--id=* : Limit to specific consultancy application IDs}
         {--name= : Limit to a full consultancy application name}
-        {--innovators-only : Limit to signed consultancy applications matched to registered innovators}';
+        {--innovators-only : Match registered innovators to consultancy applications before checking photo eligibility}';
 
     protected $description = 'Copy existing application portraits to visible signed experts with no profile photo';
 
@@ -28,18 +27,19 @@ class BackfillConsultancyExpertPhotos extends Command
         $ids = $this->option('id');
         $name = Str::lower(trim((string) $this->option('name')));
         $applications = ConsultancyApplication::query()
-            ->whereNotNull('signed_at')
             ->when($ids, fn ($query) => $query->whereIn('id', $ids))
             ->when($name !== '', fn ($query) => $query->whereRaw('LOWER(TRIM(name)) = ?', [$name]));
         if ($this->option('innovators-only')) {
             $innovators = User::query()->whereHas('innovatorMembership')->get(['id', 'email']);
-            $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
-                ->with('consultancyApplication:expert_id,user_id,email')->get(['id']);
-            $expertIds = InnovatorConsultancyPortraits::matches($innovators, $consultants)->pluck('id')->unique()->values();
-            $applications->whereIntegerInRaw('expert_id', $expertIds);
-            $this->info('Matched signed consultancy profiles: '.$applications->count().'.');
+            $applicationIds = InnovatorConsultancyPortraits::matchApplications(
+                $innovators,
+                ConsultancyApplication::query()->get(['id', 'user_id', 'email']),
+            )->pluck('id')->unique()->values();
+            $applications->whereIntegerInRaw('id', $applicationIds);
+            $this->info('Matched consultancy applications: '.$applications->count().'.');
+            $this->info('Matched signed consultancy applications: '.(clone $applications)->whereNotNull('signed_at')->count().'.');
         }
-        $applications->whereNotNull('profile_photo_path')
+        $applications->whereNotNull('signed_at')->whereNotNull('profile_photo_path')
             ->whereHas('expert', fn ($query) => $query->active()->where('type', 'expert')
                 ->where(fn ($query) => $query->whereNull('photo')->orWhere('photo', '')));
         $public = Storage::disk('public');

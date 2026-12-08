@@ -494,7 +494,8 @@ class ConsultancyApplicationTest extends TestCase
         $matchedUser = User::whereHas('innovatorMembership', fn ($query) => $query->where('member_code', 'PHOTO-1'))->sole();
         $application->expert()->update(['photo' => null]);
         $this->artisan($command, ['--innovators-only' => true, '--dry-run' => true])
-            ->expectsOutput('Matched signed consultancy profiles: 1.')
+            ->expectsOutput('Matched consultancy applications: 1.')
+            ->expectsOutput('Matched signed consultancy applications: 1.')
             ->expectsOutput('Photos eligible to copy: 1. Failed: 0.')->assertSuccessful();
         $this->assertNull($application->expert()->value('photo'));
         $portraitUrl = route('en.experts.portrait', $application->expert);
@@ -512,6 +513,10 @@ class ConsultancyApplicationTest extends TestCase
             ])->assertSuccessful();
         $matchedUser->update(['email' => 'changed@example.org']);
         $application->update(['user_id' => $matchedUser->id]);
+        $this->artisan($command, ['--innovators-only' => true, '--dry-run' => true])
+            ->expectsOutput('Matched consultancy applications: 1.')
+            ->expectsOutput('Matched signed consultancy applications: 0.')
+            ->expectsOutput('Photos eligible to copy: 0. Failed: 0.')->assertSuccessful();
         $this->artisan('consultancy:find-innovator-photos', ['--email' => 'changed@example.org'])
             ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
                 ['Different Display Name', $application->id, 'Found', 'Unsigned'],
