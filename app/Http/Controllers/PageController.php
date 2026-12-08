@@ -11,17 +11,48 @@ use App\Models\Publication;
 use App\Models\ServiceCategory;
 use App\Models\Stat;
 use App\Models\StudentTeam;
+use App\Models\User;
 use App\Support\MeetingSlots;
 use App\Support\ResearchFramework;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class PageController extends Controller
 {
     public function home()
     {
+        $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
+            ->with('category')->orderBy('sort_order')->orderBy('id')->limit(3)->get()
+            ->map(fn (Expert $expert) => [
+                'name' => $expert->name,
+                'role' => $expert->designation,
+                'area' => $expert->category?->name,
+                'initials' => $expert->initials,
+                'photo' => $expert->photo ? Storage::disk('public')->url($expert->photo) : null,
+                'group' => __('site.home.consultancy_experts'),
+                'url' => route('experts.show', $expert),
+            ]);
+        $innovators = User::query()->whereHas('innovatorMembership')
+            ->with('innovatorMembership:user_id,designation,member_type')
+            ->orderByDesc('id')->limit(3)->get(['id', 'name'])
+            ->map(fn (User $user) => [
+                'name' => $user->name,
+                'role' => $user->innovatorMembership->designation
+                    ?: __('site.home.innovator_'.$user->innovatorMembership->member_type),
+                'area' => null,
+                'initials' => Str::of($user->name)->squish()->explode(' ')->take(2)
+                    ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))->implode(''),
+                'photo' => null,
+                'group' => __('site.home.innovation_experts'),
+                'url' => null,
+            ]);
+
         return view('pages.home', [
+            'showcaseProfiles' => collect([0, 1, 2])
+                ->flatMap(fn (int $index) => [$consultants->get($index), $innovators->get($index)])
+                ->filter()->take(3)->values(),
             'stats' => Stat::active()->orderBy('sort_order')->get(),
             'partners' => Partner::active()->orderBy('sort_order')->get(),
         ]);

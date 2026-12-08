@@ -80,6 +80,13 @@ return [
     ],
 
     'home' => [
+        'meet_experts' => 'আমাদের বিশেষজ্ঞদের সঙ্গে পরিচিত হোন',
+        'consultancy_experts' => 'পরামর্শসেবা বিশেষজ্ঞ',
+        'innovation_experts' => 'উদ্ভাবন বিশেষজ্ঞ',
+        'innovator_student' => 'শিক্ষার্থী উদ্ভাবক',
+        'innovator_lecturer' => 'শিক্ষক উদ্ভাবক',
+        'previous_profile' => 'আগের প্রোফাইল',
+        'next_profile' => 'পরের প্রোফাইল',
         'explore_innovation' => 'উদ্ভাবন দেখুন',
         'glance' => 'এক নজরে রিচ',
         'glance_note' => '· রিচ কার্যালয়ের হালনাগাদ তথ্য',
