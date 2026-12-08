@@ -108,4 +108,23 @@ class ExpertController extends Controller
 
         return Storage::disk('local')->download($portfolio->path, headers: ['Cache-Control' => 'private, no-store']);
     }
+
+    public function portrait(Expert $expert)
+    {
+        abort_unless($expert->is_active && $expert->type === 'expert', 404);
+
+        $path = $expert->consultancyApplication()->whereNotNull('signed_at')->value('profile_photo_path');
+        abort_unless(is_string($path) && preg_match('~\Aconsultancy-profile-photos/[\w.-]+\.(?:jpe?g|png|webp)\z~i', $path), 404);
+
+        $contents = Storage::disk('local')->get($path);
+        abort_if($contents === null, 404);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($contents);
+        abort_unless(in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true), 404);
+
+        return response($contents, headers: [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
 }

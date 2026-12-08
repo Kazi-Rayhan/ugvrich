@@ -488,6 +488,18 @@ class ConsultancyApplicationTest extends TestCase
                 $profiles->where('group', 'Innovation experts')->pluck('photo')->every(fn ($photo) => $photo === $expectedPhoto)
             );
         }
+
+        $matchedUser = User::whereHas('innovatorMembership', fn ($query) => $query->where('member_code', 'PHOTO-1'))->sole();
+        $application->update(['user_id' => $matchedUser->id]);
+        $application->expert()->update(['photo' => null]);
+        $portraitUrl = route('en.experts.portrait', $application->expert);
+        $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
+            $profiles->where('group', 'Innovation experts')->pluck('photo')->values()->all() === [null, $portraitUrl]
+        );
+        $this->get($portraitUrl)->assertOk()->assertHeader('Content-Type', 'image/png')
+            ->assertContent(Storage::disk('local')->get($photo));
+        $application->expert()->update(['is_active' => false]);
+        $this->get($portraitUrl)->assertNotFound();
     }
 
     public function test_legacy_reviewer_role_does_not_grant_consultancy_access(): void

@@ -68,7 +68,7 @@
                                      :class="{ 'expert-showcase-active': current === {{ $loop->index }} }"
                                      :aria-hidden="current !== {{ $loop->index }}"
                                      :inert="current !== {{ $loop->index }}"
-                                     x-transition:leave="motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-in"
+                                     x-transition:leave="motion-safe:transition-opacity motion-safe:duration-200 motion-safe:ease-in"
                                      x-transition:leave-start="opacity-100"
                                      x-transition:leave-end="motion-safe:opacity-0"
                                      @unless ($loop->first) x-cloak @endunless

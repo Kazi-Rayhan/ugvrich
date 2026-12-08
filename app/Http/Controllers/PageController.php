@@ -24,7 +24,7 @@ class PageController extends Controller
     public function home()
     {
         $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
-            ->with(['category', 'consultancyApplication:expert_id,user_id,name'])->orderBy('sort_order')->orderBy('id')->get();
+            ->with(['category', 'consultancyApplication:expert_id,user_id,name,profile_photo_path'])->orderBy('sort_order')->orderBy('id')->get();
         $innovators = User::query()->whereHas('innovatorMembership')
             ->with('innovatorMembership:user_id,designation,member_type')
             ->orderByDesc('id')->get(['id', 'name']);
@@ -35,18 +35,25 @@ class PageController extends Controller
         $consultantsByName = $consultants->groupBy(fn (Expert $expert) => $nameKey($expert->consultancyApplication?->name ?? $expert->name));
         $innovatorsByName = $innovators->countBy(fn (User $user) => $nameKey($user->name));
         $innovatorIds = array_fill_keys($innovators->modelKeys(), true);
-        $publicPhoto = fn (?string $photo): ?string => $photo ? Storage::disk('public')->url($photo) : null;
+        $portraitUrls = $consultants->mapWithKeys(fn (Expert $expert) => [
+            $expert->id => match (true) {
+                filled($expert->photo) && Storage::disk('public')->exists($expert->photo) => Storage::disk('public')->url($expert->photo),
+                filled($expert->consultancyApplication?->profile_photo_path)
+                    && Storage::disk('local')->exists($expert->consultancyApplication->profile_photo_path) => route('experts.portrait', $expert),
+                default => null,
+            },
+        ]);
 
         $consultancyProfiles = $consultants->map(fn (Expert $expert) => [
             'name' => $expert->consultancyApplication?->name ?? $expert->name,
             'role' => $expert->designation,
             'area' => $expert->category?->name,
             'initials' => $expert->initials,
-            'photo' => $publicPhoto($expert->photo),
+            'photo' => $portraitUrls->get($expert->id),
             'group' => __('site.home.consultancy_experts'),
             'url' => route('experts.show', $expert),
         ]);
-        $innovationProfiles = $innovators->map(function (User $user) use ($nameKey, $consultantsByUser, $consultantsByName, $innovatorsByName, $innovatorIds, $publicPhoto) {
+        $innovationProfiles = $innovators->map(function (User $user) use ($nameKey, $consultantsByUser, $consultantsByName, $innovatorsByName, $innovatorIds, $portraitUrls) {
             $match = $consultantsByUser->get($user->id);
             $name = $nameKey($user->name);
             $candidates = $consultantsByName->get($name);
@@ -64,7 +71,7 @@ class PageController extends Controller
                 'area' => null,
                 'initials' => Str::of($user->name)->squish()->explode(' ')->take(2)
                     ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))->implode(''),
-                'photo' => $publicPhoto($match?->photo),
+                'photo' => $portraitUrls->get($match?->id),
                 'group' => __('site.home.innovation_experts'),
                 'url' => null,
             ];

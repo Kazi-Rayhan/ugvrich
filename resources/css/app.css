@@ -1008,15 +1008,15 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .expert-showcase-active .expert-showcase-portrait {
-        animation: expert-portrait-in 620ms cubic-bezier(.22, 1, .36, 1) both;
+        animation: expert-portrait-in 400ms cubic-bezier(.22, 1, .36, 1) both;
     }
 
     .expert-showcase-active .expert-showcase-category {
-        animation: expert-category-in 520ms 100ms cubic-bezier(.22, 1, .36, 1) both;
+        animation: expert-category-in 340ms 55ms cubic-bezier(.22, 1, .36, 1) both;
     }
 
     .expert-showcase-active .expert-showcase-details {
-        animation: expert-details-in 560ms 175ms cubic-bezier(.22, 1, .36, 1) both;
+        animation: expert-details-in 360ms 100ms cubic-bezier(.22, 1, .36, 1) both;
     }
 }
 
