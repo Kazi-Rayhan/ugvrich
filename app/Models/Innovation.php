@@ -43,6 +43,7 @@ class Innovation extends Model
     protected $casts = [
         'is_active' => 'boolean',
         'sort_order' => 'integer',
+        'specifications' => 'array',
     ];
 
     /** @return array<string, string> */

@@ -108,6 +108,7 @@ class InnovationController extends Controller
             'item' => $item,
             'index' => $index,
             'cover' => $doc[$phase.'_covers'][$index] ?? null,
+            'specifications' => $doc[$phase.'_specifications'][$index] ?? [],
             // The two either side, so a reader can walk the set.
             'previous' => $siblings[0],
             'next' => $siblings[1],

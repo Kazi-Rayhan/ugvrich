@@ -25,12 +25,35 @@ class ConsultancyReview
     {
         $this->notifyStaff($application, Application::WING, 'New consultancy expert application', 'The application is ready for Consultancy Wing review.');
         $this->notifyStaff($application, Application::DIRECTOR, 'New consultancy expert application', 'The application is with the Consultancy Wing. You will receive a separate notification when it is ready for your decision.');
-        return $this->sendApplicantMail($application, new ConsultancyUpdate(
-            'Consultancy application received',
-            'Thank you for applying. We will begin reviewing your application as soon as possible and email you when a decision is made.',
-            route('login'),
-            'Visit UGV RICH',
-        ));
+        return $this->sendWelcome($application);
+    }
+
+    public function sendWelcome(Application $application): bool
+    {
+        return DB::transaction(function () use ($application): bool {
+            $application = Application::query()->lockForUpdate()->findOrFail($application->id);
+            if ($application->welcome_email_sent_at !== null) {
+                return true;
+            }
+
+            $hasAccount = $application->status === Application::APPROVED && $application->user_id !== null;
+            $sent = $this->sendApplicantMail($application, new ConsultancyUpdate(
+                'Congratulations and welcome to UGV RICH',
+                $hasAccount
+                    ? 'Congratulations! Your UGV RICH Consultancy Expert account is ready. Sign in to review your profile and view your next steps.'
+                    : "Congratulations on completing your UGV RICH Consultancy Expert registration! We received your application (#{$application->id}). The Consultancy Wing will review it and email you when a decision is made.",
+                $hasAccount ? route('expert.dashboard') : null,
+                $hasAccount ? 'Open the Expert Dashboard' : null,
+                salutation: 'The UGV RICH Consultancy Wing',
+                greeting: "Dear {$application->name},",
+            ));
+
+            if ($sent) {
+                $application->update(['welcome_email_sent_at' => now()]);
+            }
+
+            return $sent;
+        });
     }
 
     public function decide(Application $record, User $reviewer, bool $approve, ?string $note): void

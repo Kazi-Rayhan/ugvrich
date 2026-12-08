@@ -11,6 +11,7 @@ use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -137,6 +138,36 @@ class InnovationResource extends Resource
                             ->helperText('Hiding every innovation in a phase puts the original proposal text back.'),
                     ]),
             ]),
+            Section::make('Detail page specifications')
+                ->columnSpanFull()
+                ->schema([
+                    Repeater::make('specifications')
+                        ->hiddenLabel()
+                        ->defaultItems(0)
+                        ->addActionLabel('Add specification')
+                        ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+                        ->collapsible()
+                        ->columns(2)
+                        ->schema([
+                            TextInput::make('title')->label('Title (English)')->required()->maxLength(180),
+                            TextInput::make('title_bn')->label('শিরোনাম (বাংলা)')->maxLength(180),
+                            Textarea::make('description')->label('Description (English)')->rows(4),
+                            Textarea::make('description_bn')->label('বিবরণ (বাংলা)')->rows(4),
+                            FileUpload::make('image')
+                                ->label('Image')
+                                ->image()
+                                ->disk('public')
+                                ->preventFilePathTampering()
+                                ->directory('innovation/specifications'),
+                            FileUpload::make('video')
+                                ->label('Video (MP4 or WebM)')
+                                ->disk('public')
+                                ->preventFilePathTampering()
+                                ->directory('innovation/specifications/videos')
+                                ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                                ->maxSize(204800),
+                        ]),
+                ]),
         ]);
     }
 

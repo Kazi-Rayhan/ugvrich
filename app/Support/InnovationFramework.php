@@ -178,6 +178,7 @@ class InnovationFramework
             : static::proposed($record))->all();
 
         $doc[$phase.'_covers'] = $records->map(fn (Innovation $record) => $record->image)->all();
+        $doc[$phase.'_specifications'] = $records->map(fn (Innovation $record) => $record->specifications ?? [])->all();
 
         return $doc;
     }

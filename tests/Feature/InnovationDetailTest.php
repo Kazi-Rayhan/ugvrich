@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Innovation;
+use App\Models\User;
 use App\Support\InnovationFramework;
 use Database\Seeders\InnovationRecordSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,6 +55,34 @@ class InnovationDetailTest extends TestCase
     public function test_an_unknown_innovation_is_a_404(): void
     {
         $this->get('/innovation/there-is-no-such-thing')->assertNotFound();
+    }
+
+    public function test_specifications_render_in_order_with_localized_text_and_media(): void
+    {
+        $this->seed(InnovationRecordSeeder::class);
+        $innovation = Innovation::where('phase', Innovation::PROPOSED)->ordered()->firstOrFail();
+        $innovation->update(['specifications' => [
+            [
+                'title' => 'Battery specifications',
+                'title_bn' => 'ব্যাটারির বিবরণ',
+                'description' => 'Removable battery.',
+                'description_bn' => 'খুলে নেওয়া যায় এমন ব্যাটারি।',
+                'image' => 'innovation/specifications/battery.jpg',
+            ],
+            [
+                'title' => 'Road test',
+                'video' => 'innovation/specifications/videos/road.mp4',
+            ],
+        ]]);
+        $slug = InnovationFramework::recordSlugs()[$innovation->id];
+
+        $this->get('/en/innovation/'.$slug)->assertOk()
+            ->assertSeeInOrder(['Battery specifications', 'Removable battery.', 'battery.jpg', 'Road test', 'road.mp4']);
+        $this->get('/innovation/'.$slug)->assertOk()
+            ->assertSeeInOrder(['ব্যাটারির বিবরণ', 'খুলে নেওয়া যায় এমন ব্যাটারি।', 'Road test']);
+        $this->actingAs(User::factory()->create())
+            ->get('/admin/innovations/'.$innovation->id.'/edit')->assertOk()
+            ->assertSee('Add specification');
     }
 
     /**

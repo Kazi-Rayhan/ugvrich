@@ -190,6 +190,39 @@
         </div>
     </section>
 
+    @if ($specifications !== [])
+        <section class="mx-auto max-w-[1240px] px-5 py-12 sm:px-8">
+            <h2 class="font-display text-3xl font-bold text-navy-900">
+                {{ app()->isLocale('bn') ? 'বিশেষ বিবরণ' : 'Specifications' }}
+            </h2>
+            <div class="mt-6 grid gap-6">
+                @foreach ($specifications as $specification)
+                    @php
+                        $bangla = app()->isLocale('bn');
+                        $title = ($bangla ? ($specification['title_bn'] ?? null) : null) ?: $specification['title'];
+                        $description = ($bangla ? ($specification['description_bn'] ?? null) : null) ?: ($specification['description'] ?? null);
+                    @endphp
+                    <article class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8">
+                        <h3 class="font-display text-xl font-bold text-navy-900">{{ $title }}</h3>
+                        @if (filled($description))
+                            <p class="mt-3 whitespace-pre-line leading-relaxed text-slate-700">{{ $description }}</p>
+                        @endif
+                        @if (filled($specification['image'] ?? null))
+                            <img class="mt-5 max-h-[32rem] w-full rounded-xl object-contain"
+                                src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($specification['image']) }}"
+                                alt="{{ $title }}" loading="lazy">
+                        @endif
+                        @if (filled($specification['video'] ?? null))
+                            <video class="mt-5 max-h-[32rem] w-full rounded-xl bg-black"
+                                src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($specification['video']) }}"
+                                controls playsinline preload="metadata" aria-label="{{ $title }}"></video>
+                        @endif
+                    </article>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- ---------------- The one before and the one after ---------------- --}}
     @if ($previous || $next)
         <section class="border-t border-ink-100 bg-ink-50 py-12 sm:py-14">

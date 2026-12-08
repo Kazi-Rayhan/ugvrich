@@ -125,7 +125,7 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertSame('Engineer', $application->occupation);
         $this->assertSame($form['occupations'], $application->occupations);
         Notification::assertSentTo([$wing, $backup, $director], ConsultancyUpdate::class);
-        Notification::assertSentOnDemand(ConsultancyUpdate::class, fn ($notice) => $notice->title === 'Consultancy application received');
+        Notification::assertSentOnDemand(ConsultancyUpdate::class, fn ($notice) => $notice->title === 'Congratulations and welcome to UGV RICH');
 
         $this->actingAs($wing)->get('/admin/consultancy-applications')->assertOk()
             ->assertSee('Consultancy Expert Applications')->assertSee('Example Expert')->assertSee('Chain of command');
@@ -503,6 +503,18 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertCount(7, Mail::mailer()->getSymfonyTransport()->messages());
         $this->assertSame(1, $wing->notifications()->count());
         $this->assertSame(2, $director->notifications()->count());
+
+        $this->assertNotNull($application->refresh()->welcome_email_sent_at);
+        $application->update(['welcome_email_sent_at' => null]);
+
+        $this->artisan('consultancy:send-welcome-emails', ['--dry-run' => true])
+            ->expectsOutput('Eligible accounts: 1')->assertSuccessful();
+        $this->assertCount(7, Mail::mailer()->getSymfonyTransport()->messages());
+
+        $this->artisan('consultancy:send-welcome-emails')->assertSuccessful();
+        $this->artisan('consultancy:send-welcome-emails')->assertSuccessful();
+        $this->assertCount(8, Mail::mailer()->getSymfonyTransport()->messages());
+        Queue::assertNothingPushed();
     }
 
     private function signature(bool $draw = true): string
