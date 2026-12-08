@@ -115,6 +115,30 @@ class ManagementDashboardTest extends TestCase
             ->assertTableColumnHidden('is_featured');
     }
 
+    public function test_admin_public_directory_lists_visible_expert_profiles(): void
+    {
+        foreach ([
+            ['Public Expert Profile', 'expert', true],
+            ['Hidden Expert Profile', 'expert', false],
+            ['Public Administration Profile', 'administration', true],
+        ] as [$name, $type, $visible]) {
+            Expert::create([
+                'name' => $name,
+                'slug' => \Illuminate\Support\Str::slug($name),
+                'type' => $type,
+                'is_active' => $visible,
+                'sort_order' => -1,
+            ]);
+        }
+
+        $this->actingAs(User::factory()->create())
+            ->get('/admin/experts?filters[type][value]=expert&filters[is_active][value]=1')
+            ->assertOk()
+            ->assertSee('Public Expert Profile')
+            ->assertDontSee('Hidden Expert Profile')
+            ->assertDontSee('Public Administration Profile');
+    }
+
     public function test_reports_page_renders(): void
     {
         $this->actingAs(User::factory()->create())->get('/admin/reports')
