@@ -26,20 +26,21 @@
             </div>
         </div>
 
-        <section aria-labelledby="home-expertise-title" class="min-w-0 border border-white/20 bg-navy-950 p-4 sm:p-6"
+        <section aria-labelledby="home-expertise-title" class="min-w-0 overflow-hidden rounded-2xl bg-[#f5f3eb] text-navy-900 shadow-xl"
                  @if ($showcaseProfiles->count() > 1) x-data="{ current: 0, total: {{ $showcaseProfiles->count() }} }" @endif>
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 id="home-expertise-title" class="font-display text-xl font-semibold !text-white sm:text-2xl">{{ __('site.home.meet_experts') }}</h2>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-navy-900/15 px-4 py-3 sm:px-6 sm:py-4">
+                <h2 id="home-expertise-title" class="font-display text-xl font-bold !text-navy-900 sm:text-2xl">{{ __('site.home.meet_experts') }}</h2>
                 @if ($showcaseProfiles->count() > 1)
-                    <div x-cloak class="flex gap-2">
+                    <div x-cloak class="flex items-center gap-2">
+                        <span aria-hidden="true" class="mr-1 text-xs font-semibold tabular-nums text-ink-600" x-text="(current + 1) + ' / ' + total"></span>
                         <button type="button" aria-controls="home-expertise-profiles" aria-label="{{ __('site.home.previous_profile') }}"
                                 @click="current = (current + total - 1) % total"
-                                class="grid size-11 place-items-center border border-white/30 text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
+                                class="grid size-11 place-items-center rounded-full border border-navy-900/20 text-navy-900 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-brand-700">
                             <x-ui-icon name="arrow-right" class="size-4 rotate-180" aria-hidden="true" />
                         </button>
                         <button type="button" aria-controls="home-expertise-profiles" aria-label="{{ __('site.home.next_profile') }}"
                                 @click="current = (current + 1) % total"
-                                class="grid size-11 place-items-center border border-white/30 text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white">
+                                class="grid size-11 place-items-center rounded-full bg-navy-900 text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700">
                             <x-ui-icon name="arrow-right" class="size-4" aria-hidden="true" />
                         </button>
                     </div>
@@ -47,19 +48,25 @@
             </div>
 
             @if ($showcaseProfiles->isNotEmpty())
-                <div id="home-expertise-profiles" class="grid" @if ($showcaseProfiles->count() > 1) aria-live="polite" @endif>
+                <div id="home-expertise-profiles" class="grid overflow-hidden" @if ($showcaseProfiles->count() > 1) aria-live="polite" @endif>
                     @foreach ($showcaseProfiles as $profile)
-                        <article class="grid min-w-0 grid-cols-[minmax(5rem,0.68fr)_minmax(0,1fr)] bg-[#f5f3eb] text-navy-900 [grid-area:1/1]"
-                                 @if ($showcaseProfiles->count() > 1) x-show="current === {{ $loop->index }}" @unless ($loop->first) x-cloak @endunless @endif>
-                            <div class="relative grid min-h-48 place-items-center overflow-hidden bg-[#cbdacb] sm:min-h-64">
+                        <article class="grid min-w-0 grid-cols-[minmax(5rem,0.72fr)_minmax(0,1fr)] bg-[#f5f3eb] text-navy-900 [grid-area:1/1]"
+                                 @if ($showcaseProfiles->count() > 1)
+                                     x-show="current === {{ $loop->index }}"
+                                     x-transition:enter="motion-safe:transition motion-safe:duration-300 motion-safe:ease-out"
+                                     x-transition:enter-start="motion-safe:translate-x-3 motion-safe:opacity-0"
+                                     x-transition:enter-end="motion-safe:translate-x-0 motion-safe:opacity-100"
+                                     @unless ($loop->first) x-cloak @endunless
+                                 @endif>
+                            <div class="relative grid min-h-56 place-items-center overflow-hidden bg-[#cbdacb] sm:min-h-72">
                                 @if ($profile['photo'])
                                     <img src="{{ $profile['photo'] }}" alt="" class="absolute inset-0 size-full object-cover object-top" @unless ($loop->first) loading="lazy" @endunless>
                                 @else
-                                    <span class="font-display text-4xl font-bold tracking-tight text-navy-900 sm:text-6xl" aria-hidden="true">{{ $profile['initials'] }}</span>
+                                    <span class="grid aspect-square w-3/4 max-w-36 place-items-center rounded-full border border-navy-900/30 font-display text-3xl font-bold tracking-tight text-navy-900 sm:text-5xl" aria-hidden="true">{{ $profile['initials'] }}</span>
                                 @endif
                             </div>
-                            <div class="flex min-w-0 flex-col justify-center border-l-4 border-brand-500 p-3.5 sm:p-6">
-                                <p class="mb-2 text-xs font-bold text-brand-700 sm:text-sm">{{ $profile['group'] }}</p>
+                            <div class="flex min-w-0 flex-col justify-center p-3.5 sm:p-7">
+                                <p class="mb-3 flex items-center gap-2 text-xs font-bold text-brand-700 sm:text-sm"><span class="h-px w-4 shrink-0 bg-brand-600" aria-hidden="true"></span>{{ $profile['group'] }}</p>
                                 <h3 class="break-words font-display text-xl font-bold leading-tight !text-navy-900 sm:text-3xl">{{ $profile['name'] }}</h3>
                                 @if ($profile['role'])
                                     <p class="mt-2 break-words text-sm leading-snug sm:text-base">{{ $profile['role'] }}</p>
@@ -79,9 +86,9 @@
                 </div>
             @endif
 
-            <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/20 pt-3">
-                <a href="{{ route('experts.index') }}" class="text-sm font-semibold text-brand-200 underline underline-offset-4 hover:text-white">{{ __('site.home.consultancy_experts') }}</a>
-                <a href="{{ route('innovation.index') }}" class="text-sm font-semibold text-brand-200 underline underline-offset-4 hover:text-white">{{ __('site.home.explore_innovation') }}</a>
+            <div class="flex flex-wrap gap-x-5 gap-y-2 border-t border-navy-900/15 px-4 py-4 sm:px-6">
+                <a href="{{ route('experts.index') }}" class="text-sm font-semibold text-brand-700 underline underline-offset-4 hover:text-navy-900">{{ __('site.home.consultancy_experts') }}</a>
+                <a href="{{ route('innovation.index') }}" class="text-sm font-semibold text-brand-700 underline underline-offset-4 hover:text-navy-900">{{ __('site.home.explore_innovation') }}</a>
             </div>
         </section>
     </div>

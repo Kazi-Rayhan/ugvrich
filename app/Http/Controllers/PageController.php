@@ -24,9 +24,9 @@ class PageController extends Controller
     public function home()
     {
         $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
-            ->with('category')->orderBy('sort_order')->orderBy('id')->get()
+            ->with(['category', 'consultancyApplication:expert_id,name'])->orderBy('sort_order')->orderBy('id')->get()
             ->map(fn (Expert $expert) => [
-                'name' => $expert->name,
+                'name' => $expert->consultancyApplication?->name ?? $expert->name,
                 'role' => $expert->designation,
                 'area' => $expert->category?->name,
                 'initials' => $expert->initials,

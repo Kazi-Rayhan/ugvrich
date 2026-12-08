@@ -385,6 +385,7 @@ class ConsultancyApplicationTest extends TestCase
         ])->assertRedirect();
         $expert = $application->expert()->sole();
         $this->assertSame('Updated Expert', $expert->inLocale('name', 'en'));
+        $this->get('/en')->assertOk()->assertSee('Example Expert')->assertDontSee('Updated Expert');
         Storage::disk('public')->assertExists($expert->photo);
         $this->assertStringStartsWith('experts/profile-photos/'.$application->id.'/', $expert->photo);
         $this->assertSame(['Systems design', 'Automation'], $expert->inLocale('expertise', 'en'));
@@ -430,6 +431,9 @@ class ConsultancyApplicationTest extends TestCase
 
     public function test_signed_agreement_can_restore_a_missing_directory_profile(): void
     {
+        Storage::fake('local');
+        Storage::fake('public');
+        $photo = UploadedFile::fake()->image('portrait.png')->store('consultancy-profile-photos', 'local');
         $category = ServiceCategory::create(['name' => 'Advisory', 'slug' => 'advisory']);
         $application = Application::create([
             'name' => 'Restored Expert',
@@ -440,6 +444,7 @@ class ConsultancyApplicationTest extends TestCase
             'service_category_id' => $category->id,
             'education' => [],
             'skills' => [],
+            'profile_photo_path' => $photo,
             'status' => Application::APPROVED,
             'signed_at' => now(),
         ]);
@@ -457,6 +462,16 @@ class ConsultancyApplicationTest extends TestCase
         app(\App\Services\ConsultancyEngagement::class)->restoreExpertProfile($application, $director);
         $this->assertSame(1, Expert::count());
         $this->get('/experts')->assertOk()->assertSee('Restored Expert');
+
+        $command = 'consultancy:backfill-expert-photos';
+        $this->artisan($command, ['--dry-run' => true, '--id' => [$application->id]])
+            ->expectsOutput('Photos eligible to copy: 1. Failed: 0.')->assertSuccessful();
+        $this->assertNull($application->expert()->value('photo'));
+        $this->artisan($command)->expectsOutput('Photos copied: 1. Failed: 0.')->assertSuccessful();
+        $publicPhoto = $application->expert()->value('photo');
+        Storage::disk('public')->assertExists($publicPhoto);
+        $this->assertSame(Storage::disk('local')->get($photo), Storage::disk('public')->get($publicPhoto));
+        $this->artisan($command)->expectsOutput('Photos copied: 0. Failed: 0.')->assertSuccessful();
     }
 
     public function test_legacy_reviewer_role_does_not_grant_consultancy_access(): void
