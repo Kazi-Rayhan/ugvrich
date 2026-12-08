@@ -37,7 +37,8 @@ class InnovatorTest extends TestCase
         $this->get(route('test.email'))->assertOk()
             ->assertSee('Dear Sample Innovator,')
             ->assertSee('Congratulations on completing your Innovator registration with UGV RICH!')
-            ->assertSee('Open the Innovator Dashboard');
+            ->assertSee('Open your Innovator Dashboard')
+            ->assertSeeInOrder(['Regards,', 'UGV RICH Deputy Director(Innovation Wing)']);
 
         $this->get(route('test.email', ['lang' => 'bn']))->assertOk()
             ->assertSee('ইউজিভি রিচে ইনোভেটর নিবন্ধন সম্পন্ন করার জন্য অভিনন্দন!');

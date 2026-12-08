@@ -173,7 +173,7 @@ return [
         'greeting' => 'Dear :name,',
         'confirmation' => 'Congratulations on completing your Innovator registration with UGV RICH! Your Innovator membership is active.',
         'next_steps' => 'Open your dashboard to submit an idea, manage your team, or follow the progress of your submissions.',
-        'dashboard' => 'Open the Innovator Dashboard',
+        'dashboard' => 'Open your Innovator Dashboard',
     ],
 
     'mail' => [

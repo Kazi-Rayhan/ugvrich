@@ -19,6 +19,7 @@ class InnovatorWelcome extends Notification
             ->greeting(__('innovator.registration_welcome.greeting', ['name' => $notifiable->name]))
             ->line(__('innovator.registration_welcome.confirmation'))
             ->line(__('innovator.registration_welcome.next_steps'))
-            ->action(__('innovator.registration_welcome.dashboard'), route('innovator.dashboard'));
+            ->action(__('innovator.registration_welcome.dashboard'), route('innovator.dashboard'))
+            ->salutation("Regards,  \nUGV RICH Deputy Director(Innovation Wing)");
     }
 }
