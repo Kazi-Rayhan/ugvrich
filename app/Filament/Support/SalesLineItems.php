@@ -62,6 +62,7 @@ class SalesLineItems
                 Grid::make(12)->schema([
                     Select::make('service_id')
                         ->hidden($pricingOnly)
+                        ->dehydratedWhenHidden($pricingOnly)
                         ->label('Service')
                         ->options(fn (Get $get) => self::serviceOptions((array) $get('../../categories')))
                         ->searchable()

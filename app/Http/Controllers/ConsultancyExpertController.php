@@ -324,9 +324,7 @@ class ConsultancyExpertController extends Controller
         $application->load('expert', 'category', 'expertiseServices');
         $disk = Storage::disk('local');
         $signature = $application->signature_path ? $disk->get($application->signature_path) : null;
-        $representative = Signature::where('key', 'deputy_direactor_consultancy')->first();
-        $representativeImage = $representative ? $disk->get($representative->image) : null;
-        $mime = $representativeImage ? (new \finfo(FILEINFO_MIME_TYPE))->buffer($representativeImage) : null;
+        $representative = Signature::where('key', Signature::DEPUTY_DIRECTOR_CONSULTANCY)->first();
         $designation = app()->isLocale('bn') ? ($representative?->title_bn ?: $representative?->title) : $representative?->title;
 
         return [
@@ -334,9 +332,7 @@ class ConsultancyExpertController extends Controller
             'signature' => $signature === null ? null : 'data:image/png;base64,'.base64_encode($signature),
             'representativeName' => 'Md. Mutassim Fuad',
             'representativeDesignation' => $designation ?: __('expert_mou.deputy_director'),
-            'representativeSignature' => in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)
-                ? 'data:'.$mime.';base64,'.base64_encode($representativeImage)
-                : null,
+            'representativeSignature' => $representative?->imageDataUri(),
             'logo' => 'data:image/png;base64,'.base64_encode(file_get_contents(public_path('media/logo-mark.png'))),
         ];
     }

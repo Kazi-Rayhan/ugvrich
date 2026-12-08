@@ -40,6 +40,10 @@ class ServiceForm
 
                             TextInput::make('slug')->required()->maxLength(150),
 
+                            Toggle::make('course_type')
+                                ->label('Course with admissions')
+                                ->helperText('Adds this service to the course picker on new work orders.'),
+
                             Select::make('department')
                                 ->label('Delivered by')
                                 ->native(false)

@@ -8,6 +8,7 @@ use App\Filament\Resources\WorkOrders\WorkOrderResource;
 use App\Models\Client;
 use App\Models\ConsultancyRequest;
 use App\Models\Proposal;
+use App\Models\Service;
 use App\Models\WorkOrder;
 use App\Support\Sales\ClientResolver;
 use App\Support\Sales\ClientPortalAccess;
@@ -72,10 +73,28 @@ class CreateProposal extends CreateRecord
             ],
         ];
         $workOrder = ['sector' => WorkOrder::sectorForCategory($request->category)];
+        $courseId = null;
 
         if ($this->startsFromWorkOrders) {
             $workOrder += $client;
             $workOrder['details']['client'] = WorkOrderForm::clientDetails($existing);
+            $workOrder['details']['admission'] = [
+                'student_name' => $request->name,
+                'phone' => $request->phone,
+                'email' => $request->email,
+            ];
+
+            if ($request->service_category_id) {
+                $courseIds = Service::where('service_category_id', $request->service_category_id)
+                    ->where('course_type', true)
+                    ->limit(2)
+                    ->pluck('id');
+
+                if ($courseIds->count() === 1) {
+                    $courseId = $courseIds->first();
+                    $workOrder['details']['course_service_id'] = $courseId;
+                }
+            }
         }
 
         $this->form->fill([
@@ -91,6 +110,10 @@ class CreateProposal extends CreateRecord
             'create_work_order' => false,
             'work_order' => $workOrder,
         ]);
+
+        if ($courseId !== null) {
+            $this->form->callAfterStateUpdated('data.work_order.details.course_service_id');
+        }
     }
 
     protected function handleRecordCreation(array $data): Model
@@ -109,9 +132,15 @@ class CreateProposal extends CreateRecord
         }
 
         if ($this->startsFromWorkOrders) {
-            $data['delivery_timeline'] = Proposal::deliveryTimelineForDates($data['issue_date'], $data['valid_until'] ?? null);
-            $this->workOrderData['details']['start_date'] = $data['issue_date'];
-            $this->workOrderData['details']['end_date'] = $data['valid_until'] ?? null;
+            if (filled($this->workOrderData['details']['course_service_id'] ?? null)) {
+                $data['issue_date'] = now()->toDateString();
+                $data['valid_until'] = now()->addDays(30)->toDateString();
+                $data['delivery_timeline'] = $this->workOrderData['details']['info']['duration'] ?? null;
+            } else {
+                $data['delivery_timeline'] = Proposal::deliveryTimelineForDates($data['issue_date'], $data['valid_until'] ?? null);
+                $this->workOrderData['details']['start_date'] = $data['issue_date'];
+                $this->workOrderData['details']['end_date'] = $data['valid_until'] ?? null;
+            }
         }
 
         $client = $this->startsFromWorkOrders ? $data['work_order'] : $data;

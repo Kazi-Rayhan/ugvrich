@@ -6,6 +6,7 @@ use App\Filament\Support\SalesLineItems;
 use App\Models\Client;
 use App\Models\ConsultancyRequest;
 use App\Models\Proposal;
+use App\Models\Service;
 use App\Models\ServiceCategory;
 use App\Models\WorkOrder;
 use App\Support\Money;
@@ -19,6 +20,7 @@ use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Callout;
@@ -67,15 +69,22 @@ class WorkOrderForm
         $deliverables = self::deliverables();
         [$approval] = self::approval();
 
-        $template = Section::make('Work order template')
+        $template = Section::make($useCategoryLabels ? 'Services' : 'Work order template')
             ->description($useCategoryLabels
-                ? 'The category determines the available subcategories and print template.'
+                ? 'The category determines the available subcategories and print template. Choose a course to add admission details.'
                 : 'Choose the sector before entering the scope. It determines the available services and print template.')
             ->icon('heroicon-o-document-check')
             ->columns(2)
             ->schema([
                 self::sectorField($requireSector, $useCategoryLabels),
-                self::revisionField(),
+                ...($useCategoryLabels ? [
+                    self::courseField(),
+                    Hidden::make('details.course_name'),
+                    self::servicesSection(true)
+                        ->compact()
+                        ->columnSpanFull()
+                        ->visible(fn (Get $get) => filled($get('sector'))),
+                ] : [self::revisionField()]),
                 ...($linked ? [] : [
                     DatePicker::make('issue_date')->label('Issue date')->native(false),
                     TextInput::make('details.quotation_number')->label('Proposal / quotation number')->maxLength(60),
@@ -83,21 +92,27 @@ class WorkOrderForm
                 ]),
             ]);
 
+        $parties = self::contractingParties($linked, $clientFields, $canEdit, showDepartment: ! $useCategoryLabels)
+            ->heading($useCategoryLabels ? 'Client & contacts' : 'Contracting parties')
+            ->icon('heroicon-o-users');
+
         return [
             [
                 'title' => 'Work order',
                 'description' => 'Client and work order details',
                 'icon' => 'heroicon-o-document-text',
                 'schema' => [
-                    self::contractingParties($linked, $clientFields, $canEdit, showDepartment: ! $useCategoryLabels)
-                        ->heading('Contracting parties')
-                        ->icon('heroicon-o-users'),
+                    ...($useCategoryLabels ? [] : [$parties]),
                     Group::make([
                         $template,
-                        self::servicesSection($useCategoryLabels)
-                            ->description($useCategoryLabels ? null : 'Select the services covered by this work order.')
-                            ->visible(fn (Get $get) => filled($get('sector'))),
+                        ...($useCategoryLabels ? [] : [
+                            self::servicesSection(false)
+                                ->description('Select the services covered by this work order.')
+                                ->visible(fn (Get $get) => filled($get('sector'))),
+                        ]),
+                        self::courseAdmission($useCategoryLabels),
                     ])->visible($canEdit)->columnSpanFull(),
+                    ...($useCategoryLabels ? [$parties] : []),
                 ],
             ],
             [
@@ -105,11 +120,16 @@ class WorkOrderForm
                 'description' => 'Requirements and milestones',
                 'icon' => 'heroicon-o-calendar-days',
                 'schema' => [
-                    $scope->heading('Scope of work')->collapsible(),
-                    $requirements->heading($useCategoryLabels ? 'Category requirements' : 'Sector requirements')
-                        ->visible(fn (Get $get) => filled($get('sector')))
+                    self::courseSchedule()
+                        ->visible(fn (Get $get) => filled($get('details.course_service_id'))),
+                    $scope->heading('Scope of work')
+                        ->visible(fn (Get $get) => blank($get('details.course_service_id')))
                         ->collapsible(),
-                    ...($includeSchedule ? [self::schedule()] : []),
+                    $requirements->heading($useCategoryLabels ? 'Category requirements' : 'Sector requirements')
+                        ->visible(fn (Get $get) => filled($get('sector')) && blank($get('details.course_service_id')))
+                        ->collapsible(),
+                    ...($includeSchedule ? [self::schedule()
+                        ->visible(fn (Get $get) => blank($get('details.course_service_id')))] : []),
                 ],
             ],
             [
@@ -126,6 +146,9 @@ class WorkOrderForm
                 'description' => 'Attachments and approvals',
                 'icon' => 'heroicon-o-clipboard-document-check',
                 'schema' => [
+                    ...($useCategoryLabels ? [Section::make('Document revision')
+                        ->schema([self::revisionField()])
+                        ->collapsed()] : []),
                     self::attachments()->collapsible(),
                     $approval->heading('Signatories and approvals')->collapsible(),
                     Section::make('Bangla print previews')
@@ -187,8 +210,28 @@ class WorkOrderForm
         $existing = collect((array) $get('../items'));
         $items = [];
 
+        $courseId = $get('details.course_service_id');
+        $course = $courseId ? Service::where('course_type', true)->find($courseId) : null;
+
+        if ($course) {
+            $categories[] = $course->service_category_id;
+            $key = $existing->search(fn (array $item) => ! SalesLineItems::isCustom($item)
+                && (string) ($item['service_id'] ?? '') === (string) $course->id);
+            $items[$key === false ? (string) Str::uuid() : $key] = $key === false ? [
+                'service_id' => $course->id,
+                'service_name' => $course->name,
+                'service_category_id' => $course->service_category_id,
+                'description' => $course->description,
+                'unit_price' => $course->price,
+                'is_custom' => false,
+                'quantity' => 1,
+                'discount' => 0,
+            ] : $existing[$key];
+        }
+
         foreach ($services as $name) {
-            $key = $existing->search(fn (array $item) => ! SalesLineItems::isCustom($item) && ($item['service_name'] ?? null) === $name);
+            $key = $existing->search(fn (array $item) => ! SalesLineItems::isCustom($item)
+                && blank($item['service_id'] ?? null) && ($item['service_name'] ?? null) === $name);
             if ($key !== false) {
                 $items[$key] = $existing[$key];
                 continue;
@@ -206,7 +249,57 @@ class WorkOrderForm
         $customItems = $existing->filter(SalesLineItems::isCustom(...))
             ->map(fn (array $item) => array_replace($item, ['service_category_id' => $categoryId]));
         $set('../items', $items + $customItems->all());
-        $set('../categories', $categories);
+        $set('../categories', array_values(array_unique($categories)));
+    }
+
+    protected static function courseField(): Select
+    {
+        return Select::make('details.course_service_id')
+            ->label('Course')
+            ->placeholder('Select a course for admission')
+            ->options(fn () => Service::where('course_type', true)->orderBy('name')->pluck('name', 'id')->all())
+            ->searchable()
+            ->live()
+            ->afterStateUpdated(function ($state, Get $get, Set $set): void {
+                $course = $state ? Service::where('course_type', true)->find($state) : null;
+                $set('details.course_name', $course?->name);
+
+                if ($course && blank($get('sector'))) {
+                    $set('sector', WorkOrder::sectorForCategory($course->category));
+                }
+
+                self::syncProposalPricing($get('sector'), (array) $get('details.services'), $get, $set);
+            });
+    }
+
+    protected static function courseAdmission(bool $selectCourse): Section
+    {
+        return Section::make('Course admission')
+            ->columns(2)
+            ->visible(fn (Get $get) => filled($get('details.course_service_id')))
+            ->schema([
+                ...($selectCourse ? [] : [
+                    TextEntry::make('course_name_preview')
+                        ->label('Course')
+                        ->state(fn (Get $get) => $get('details.course_name'))
+                        ->columnSpanFull(),
+                ]),
+                Fieldset::make('Student contact')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('details.admission.student_name')->label('Student full name')->required()->maxLength(150)->columnSpanFull(),
+                        TextInput::make('details.admission.phone')->label('Student phone')->tel()->maxLength(40),
+                        TextInput::make('details.admission.email')->label('Student email')->email()->maxLength(150),
+                    ]),
+                Fieldset::make('Education & enrollment')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('details.admission.educational_institution')->label('Educational institution')->required()->maxLength(200)->columnSpanFull(),
+                        TextInput::make('details.admission.student_id')->label('Student ID / roll number')->maxLength(80),
+                        TextInput::make('details.admission.program')->label('Class / program')->maxLength(120),
+                        TextInput::make('details.admission.batch')->label('Preferred batch')->maxLength(100),
+                    ]),
+            ]);
     }
 
     protected static function revisionField(): TextInput
@@ -243,13 +336,15 @@ class WorkOrderForm
                                 ->helperText('Picking one fills the fields below.'),
                         ]),
                         ...$clientFields,
-                        Group::make([
-                            TextInput::make('details.client.name')->label('Name / organization')->maxLength(200)
-                                ->helperText($linked ? 'Leave blank to use the client from the proposal.' : null),
-                            TextInput::make('details.client.contact')->label('Contact person')->maxLength(150),
-                            TextInput::make('details.client.phone_email')->label('Phone / email')->maxLength(200),
-                            Textarea::make('details.client.address')->label('Address')->rows(2)->maxLength(500),
-                        ])->visible($canEdit)
+                        ($showDepartment ? Group::make() : Section::make('Client details on work order')->compact()->collapsed())
+                            ->schema([
+                                TextInput::make('details.client.name')->label('Name / organization')->maxLength(200)
+                                    ->helperText($linked ? 'Leave blank to use the client from the proposal.' : null),
+                                TextInput::make('details.client.contact')->label('Contact person')->maxLength(150),
+                                TextInput::make('details.client.phone_email')->label('Phone / email')->maxLength(200),
+                                Textarea::make('details.client.address')->label('Address')->rows(2)->maxLength(500),
+                            ])
+                            ->visible($canEdit)
                             ->hidden(fn (Get $get) => $get('client_mode') === 'new'),
                     ]),
 
@@ -411,30 +506,53 @@ class WorkOrderForm
             ]);
     }
 
+    protected static function courseSchedule(): Section
+    {
+        return Section::make('Class scheduling')
+            ->columns(2)
+            ->schema([
+                TextInput::make('details.info.class_schedule')->label('Class schedule')
+                    ->placeholder('e.g. Sunday and Tuesday')->maxLength(150),
+                TimePicker::make('details.info.class_time')->label('Class time')->seconds(false),
+                DatePicker::make('details.start_date')->label('Start date')->native(false),
+                DatePicker::make('details.end_date')->label('End date')->native(false)
+                    ->afterOrEqual('details.start_date'),
+                TextInput::make('details.info.duration')->label('Duration')
+                    ->placeholder('e.g. 8 weeks')->maxLength(80),
+                TextInput::make('details.info.weekly_classes')->label('Classes per week')->integer()->minValue(1),
+                self::milestonesField()->columnSpanFull(),
+            ]);
+    }
+
+    protected static function milestonesField(): Repeater
+    {
+        return Repeater::make('details.milestones')
+            ->label('Milestones')
+            ->defaultItems(0)
+            ->addActionLabel('Add milestone')
+            ->live()
+            ->afterStateUpdated(function (array $state, Get $get, Set $set): void {
+                $selected = $get('details.interim_milestone');
+
+                if (Str::isUuid($selected) && ! in_array($selected, array_column($state, 'id'), true)) {
+                    $set('details.interim_milestone', null);
+                }
+            })
+            ->columns(2)
+            ->schema([
+                Hidden::make('id')
+                    ->default(fn () => (string) Str::uuid())
+                    ->afterStateHydrated(fn (Hidden $component, ?string $state) => $component->state($state ?? (string) Str::uuid())),
+                TextInput::make('title')->required()->maxLength(120)->live(onBlur: true),
+                DatePicker::make('date')->label('Target date')->native(false)->required(),
+            ]);
+    }
+
     public static function schedule(array $proposalDates = []): Section
     {
         $fields = [
             Hidden::make('details.stage_dates')->dehydrated(fn ($state) => filled($state)),
-            Repeater::make('details.milestones')
-                ->label('Milestones')
-                ->defaultItems(0)
-                ->addActionLabel('Add milestone')
-                ->live()
-                ->afterStateUpdated(function (array $state, Get $get, Set $set): void {
-                    $selected = $get('details.interim_milestone');
-
-                    if (Str::isUuid($selected) && ! in_array($selected, array_column($state, 'id'), true)) {
-                        $set('details.interim_milestone', null);
-                    }
-                })
-                ->columns(2)
-                ->schema([
-                    Hidden::make('id')
-                        ->default(fn () => (string) Str::uuid())
-                        ->afterStateHydrated(fn (Hidden $component, ?string $state) => $component->state($state ?? (string) Str::uuid())),
-                    TextInput::make('title')->required()->maxLength(120)->live(onBlur: true),
-                    DatePicker::make('date')->label('Target date')->native(false)->required(),
-                ]),
+            self::milestonesField(),
             Grid::make(3)->schema([
                 ...($proposalDates === [] ? [
                     DatePicker::make('details.start_date')->label('Start date')->native(false),

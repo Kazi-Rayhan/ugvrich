@@ -14,11 +14,14 @@ use App\Filament\Resources\WorkOrders\Pages\CreateWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\EditWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\ListWorkOrders;
 use App\Models\Client;
+use App\Models\ConsultancyRequest;
 use App\Models\FinanceAccount;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Proposal;
+use App\Models\Service;
 use App\Models\ServiceCategory;
+use App\Models\Signature;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Notifications\ClientPortalWelcome;
@@ -27,8 +30,10 @@ use App\Support\Sales\PaymentRecorder;
 use App\Support\Sales\WorkOrderConfirmation;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -316,6 +321,26 @@ class SalesDocumentCreationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_work_order_print_embeds_the_deputy_director_signature(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Storage::fake('local');
+        $image = UploadedFile::fake()->image('signature.png', 100, 40)->getContent();
+        Storage::disk('local')->put('signatures/deputy.png', $image);
+        Signature::create([
+            'key' => Signature::DEPUTY_DIRECTOR_CONSULTANCY,
+            'title' => 'Deputy Director (Consultancy)',
+            'title_bn' => 'উপপরিচালক (পরামর্শ)',
+            'image' => 'signatures/deputy.png',
+        ]);
+        $workOrder = WorkOrder::create(['sector' => 'lan']);
+
+        $this->get(route('sales.work-orders.print', $workOrder))
+            ->assertOk()
+            ->assertSee('data:image/png;base64,'.base64_encode($image), escape: false)
+            ->assertSee('উপপরিচালক (পরামর্শ)');
+    }
+
     public function test_work_order_print_omits_empty_rows_and_unselected_options(): void
     {
         $this->actingAs(User::factory()->create());
@@ -349,6 +374,94 @@ class SalesDocumentCreationTest extends TestCase
         $this->get(route('sales.work-orders.print', $electricalWorkOrder))
             ->assertOk()
             ->assertSee('বিদ্যমান SLD, পরিচালন তথ্য, BNBC ও প্রযোজ্য মান');
+    }
+
+    public function test_course_work_order_requires_and_saves_admission_details(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $client = Client::create(['name' => 'Ayesha Rahman', 'email' => 'ayesha@example.test']);
+        $category = ServiceCategory::create(['name' => 'Language Services', 'slug' => 'language-services']);
+        $course = Service::create([
+            'service_category_id' => $category->id,
+            'name' => 'English Spoken Course',
+            'slug' => 'english-spoken-course',
+            'course_type' => true,
+            'price' => '1250.00',
+        ]);
+
+        $request = ConsultancyRequest::create([
+            'name' => $client->name,
+            'email' => $client->email,
+            'phone' => '01712345678',
+            'service_category_id' => $category->id,
+            'requirement' => 'Please share the next spoken English batch.',
+        ]);
+
+        $form = Livewire::withQueryParams(['work_order' => 1, 'request' => $request->id])->test(CreateProposal::class)
+            ->assertSee($request->requirement)
+            ->assertSet('data.work_order.details.course_service_id', $course->id)
+            ->assertSet('data.work_order.client_id', $client->id)
+            ->assertSet('data.work_order.details.admission.student_name', $request->name)
+            ->assertSet('data.work_order.details.admission.phone', $request->phone)
+            ->assertSet('data.work_order.details.admission.email', $request->email)
+            ->fillForm([
+                'title' => 'Course enrollment',
+                'issue_date' => '2026-12-08',
+                'valid_until' => '2026-12-31',
+            ])
+            ->assertSet('data.work_order.sector', 'lan')
+            ->set('data.work_order.details.admission.student_name', null)
+            ->call('create')
+            ->assertHasErrors([
+                'data.work_order.details.admission.student_name' => 'required',
+                'data.work_order.details.admission.educational_institution' => 'required',
+            ]);
+
+        $form->callAction(TestAction::make('add')->schemaComponent('work_order.details.milestones', 'form'));
+        $milestoneKey = array_key_first($form->get('data.work_order.details.milestones'));
+
+        $form->set("data.work_order.details.milestones.{$milestoneKey}.title", 'Speaking assessment')
+            ->set("data.work_order.details.milestones.{$milestoneKey}.date", '2027-02-14')
+            ->set('data.work_order.details.admission.student_name', 'Samira Rahman')
+            ->set('data.work_order.details.admission.educational_institution', 'Example College')
+            ->set('data.work_order.details.admission.student_id', '00123')
+            ->set('data.work_order.details.info.class_schedule', 'Sunday and Tuesday')
+            ->set('data.work_order.details.info.class_time', '16:00')
+            ->set('data.work_order.details.start_date', '2027-01-10')
+            ->set('data.work_order.details.end_date', '2027-03-07')
+            ->set('data.work_order.details.info.duration', '8 weeks')
+            ->set('data.work_order.details.info.weekly_classes', 2)
+            ->call('create')->assertHasNoErrors();
+
+        $proposal = Proposal::sole();
+        $this->assertEquals($request->id, $proposal->consultancy_request_id);
+        $item = $proposal->items()->sole();
+        $this->assertEquals($course->id, $item->service_id);
+        $this->assertSame(125000, Money::toMinor($item->unit_price));
+
+        $workOrder = WorkOrder::sole();
+        $this->assertSame('00123', $workOrder->detail('admission.student_id'));
+        $this->assertSame($request->phone, $workOrder->detail('admission.phone'));
+        $this->assertSame($request->email, $workOrder->detail('admission.email'));
+        $this->assertSame('Sunday and Tuesday', $workOrder->detail('info.class_schedule'));
+        $this->assertStringStartsWith('16:00', $workOrder->detail('info.class_time'));
+        $this->assertSame('2027-01-10', $workOrder->detail('start_date'));
+        $this->assertSame('2027-03-07', $workOrder->detail('end_date'));
+        $this->assertSame('8 weeks', $workOrder->detail('info.duration'));
+        $this->assertEquals(2, $workOrder->detail('info.weekly_classes'));
+        $this->assertSame('Speaking assessment', $workOrder->detail('milestones.0.title'));
+        Livewire::test(EditProposal::class, ['record' => $workOrder->proposal_id])
+            ->assertSee('Course admission')
+            ->assertSet('data.work_order.details.admission.educational_institution', 'Example College')
+            ->set('data.work_order.details.admission.student_id', '00124')
+            ->call('save')->assertHasNoErrors();
+
+        $this->assertSame('00124', $workOrder->fresh()->detail('admission.student_id'));
+
+        $course->replicate()->fill(['name' => 'Business English', 'slug' => 'business-english'])->save();
+
+        Livewire::withQueryParams(['work_order' => 1, 'request' => $request->id])->test(CreateProposal::class)
+            ->assertSet('data.work_order.details.course_service_id', null);
     }
 
     public function test_shared_form_saves_linked_drafts_from_one_set_of_details(): void

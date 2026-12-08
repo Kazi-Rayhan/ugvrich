@@ -24,6 +24,7 @@ class Service extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'course_type' => 'boolean',
         'highlights' => 'array',
         'highlights_bn' => 'array',
         'proposal_conditions' => 'array',

@@ -7,7 +7,19 @@ use Illuminate\Support\Facades\Storage;
 
 class Signature extends Model
 {
+    public const DEPUTY_DIRECTOR_CONSULTANCY = 'deputy_direactor_consultancy';
+
     protected $fillable = ['key', 'title', 'title_bn', 'image'];
+
+    public function imageDataUri(): ?string
+    {
+        $image = Storage::disk('local')->get($this->image);
+        $mime = $image ? (new \finfo(FILEINFO_MIME_TYPE))->buffer($image) : null;
+
+        return in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)
+            ? 'data:'.$mime.';base64,'.base64_encode($image)
+            : null;
+    }
 
     protected static function booted(): void
     {

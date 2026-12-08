@@ -162,6 +162,7 @@
 
         .signs td { width: 50%; background: var(--tint-2); padding: 5px 10px; }
         .signs .head-row td { padding: 7px 10px; }
+        .signs .signature-image { max-width: 150px; max-height: 42px; vertical-align: middle; }
 
         .foot { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; text-align: center; color: var(--muted); font-size: 12px; font-family: "Noto Serif", "Noto Sans Bengali", serif; }
         .foot b { color: var(--ink); }
@@ -446,9 +447,19 @@
         <div style="margin-bottom:6px">স্বাক্ষরের মাধ্যমে উভয় পক্ষ এই কার্যাদেশে উল্লিখিত কাজ, হস্তান্তর, সময়সীমা, গ্রহণযোগ্যতার শর্ত ও মূল্য অনুমোদন করছেন; স্বাক্ষরিত চুক্তি ও সংযুক্তি প্রযোজ্য।</div>
         <table class="signs">
             <tr class="head-row"><td>গ্রাহকের পক্ষে / অনুমোদিত স্বাক্ষরকারী</td><td><b style="font-family:'Noto Serif',serif">UGV RICH</b>-এর পক্ষে / অনুমোদিত স্বাক্ষরকারী</td></tr>
-            <tr><td>স্বাক্ষর: <span class="blank w-xxl" style="width:190px"></span></td><td>স্বাক্ষর: <span class="blank" style="width:190px"></span></td></tr>
-            @if (filled($get('client_signatory')) || filled($get('rich_signatory')))
-                <tr><td>@if (filled($get('client_signatory')))নাম / পদবি: {!! $fill($get('client_signatory'), 'xl') !!}@endif</td><td>@if (filled($get('rich_signatory')))নাম / পদবি: {!! $fill($get('rich_signatory'), 'xl') !!}@endif</td></tr>
+            <tr>
+                <td>স্বাক্ষর: <span class="blank w-xxl" style="width:190px"></span></td>
+                <td>
+                    স্বাক্ষর:
+                    @if ($signatureImage)
+                        <img class="signature-image" src="{{ $signatureImage }}" alt="অনুমোদিত স্বাক্ষর">
+                    @else
+                        <span class="blank" style="width:190px"></span>
+                    @endif
+                </td>
+            </tr>
+            @if (filled($get('client_signatory')) || filled($signatureTitle))
+                <tr><td>@if (filled($get('client_signatory')))নাম / পদবি: {!! $fill($get('client_signatory'), 'xl') !!}@endif</td><td>@if (filled($signatureTitle))নাম / পদবি: {!! $fill($signatureTitle, 'xl') !!}@endif</td></tr>
             @endif
             <tr>
                 <td>তারিখ: {!! filled($get('client_sign_date')) ? $date($get('client_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; সিল: <span class="blank w-md"></span></td>

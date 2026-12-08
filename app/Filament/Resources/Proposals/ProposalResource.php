@@ -101,9 +101,9 @@ class ProposalResource extends Resource
             ->columns(3)
             ->schema([
                 TextInput::make('title')
-                    ->label('Proposal title')
-                    ->placeholder('e.g. E-commerce website for ABC Traders')
-                    ->helperText('Printed at the top of the proposal.')
+                    ->label($includeDates ? 'Proposal title' : 'Work order title')
+                    ->placeholder($includeDates ? 'e.g. E-commerce website for ABC Traders' : 'e.g. English Spoken Course enrollment')
+                    ->helperText('Used as the title of the linked proposal.')
                     ->required()
                     ->maxLength(200)
                     ->columnSpanFull(),
@@ -115,9 +115,19 @@ class ProposalResource extends Resource
                     ->relationship('consultancyRequest', 'name')
                     ->getOptionLabelFromRecordUsing(fn (ConsultancyRequest $record) => "#{$record->id} · {$record->name} · ".$record->created_at?->format('j M Y'))
                     ->searchable(['name', 'email', 'phone'])
+                    ->live(! $includeDates)
                     ->placeholder('None')
                     ->helperText('Optional: the website request this proposal answers.')
                     ->columnSpanFull(),
+
+                ...($includeDates ? [] : [
+                    TextEntry::make('request_requirement')
+                        ->label('Requested work')
+                        ->state(fn (Get $get) => ConsultancyRequest::find($get('consultancy_request_id'))?->requirement)
+                        ->visible(fn (Get $get) => filled($get('consultancy_request_id')))
+                        ->placeholder('No requirement was submitted.')
+                        ->columnSpanFull(),
+                ]),
             ]);
     }
 
@@ -293,7 +303,7 @@ class ProposalResource extends Resource
             Callout::make('Choose the client this proposal is for')
                 ->description('Search by name, organization, phone or email. For someone new, choose "New client". If their email or phone is already on file, that client is used rather than a duplicate being made.')
                 ->info()
-                ->visibleOn('create'),
+                ->visible(fn (string $operation) => ! $autoFillWorkOrder && $operation === 'create'),
 
             ToggleButtons::make('client_mode')
                 ->hiddenLabel()
@@ -352,8 +362,9 @@ class ProposalResource extends Resource
         unset($part);
 
         if ($creating) {
-            $parts[0]['schema'][] = self::documentDetails('Document details', includeDates: false);
-            $parts[1]['schema'][] = WorkOrderForm::schedule(self::proposalDateFields(automaticDelivery: true));
+            array_unshift($parts[0]['schema'], self::documentDetails('Request & title', includeDates: false));
+            $parts[1]['schema'][] = WorkOrderForm::schedule(self::proposalDateFields(automaticDelivery: true))
+                ->visible(fn (Get $get) => blank($get('work_order.details.course_service_id')));
 
             return $parts;
         }
