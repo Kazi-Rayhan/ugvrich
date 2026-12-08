@@ -38,7 +38,7 @@ class InnovatorTest extends TestCase
             ->assertSee('Dear Sample Innovator,')
             ->assertSee('Congratulations on completing your Innovator registration with UGV RICH!')
             ->assertSee('Open your Innovator Dashboard')
-            ->assertSeeInOrder(['Regards,', 'UGV RICH Deputy Director(Innovation Wing)']);
+            ->assertSeeInOrder(['Regards,<br>', 'Deputy Director(Innovation Wing)<br>', 'UGV RICH'], escape: false);
 
         $this->get(route('test.email', ['lang' => 'bn']))->assertOk()
             ->assertSee('ইউজিভি রিচে ইনোভেটর নিবন্ধন সম্পন্ন করার জন্য অভিনন্দন!');

@@ -20,6 +20,6 @@ class InnovatorWelcome extends Notification
             ->line(__('innovator.registration_welcome.confirmation'))
             ->line(__('innovator.registration_welcome.next_steps'))
             ->action(__('innovator.registration_welcome.dashboard'), route('innovator.dashboard'))
-            ->salutation("Regards,  \nDeputy Director(Innovation Wing) \nUGV RICH");
+            ->salutation("Regards,  \nDeputy Director(Innovation Wing)  \nUGV RICH");
     }
 }
