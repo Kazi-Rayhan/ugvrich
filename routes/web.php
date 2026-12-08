@@ -90,8 +90,7 @@ Route::prefix('en')->name('en.')->group(function () {
 });
 
 Route::get('/test/email', function () {
-    abort_unless(app()->environment('local', 'testing'), 404);
-
+   
     $submission = new IdeaSubmission([
         'id' => 123,
         'name' => 'Team Innovation',
