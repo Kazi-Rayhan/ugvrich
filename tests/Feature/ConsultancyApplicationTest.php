@@ -362,6 +362,7 @@ class ConsultancyApplicationTest extends TestCase
                 ->assertSeeInOrder(['Example Expert', 'Showcase Innovator 4', 'Showcase Innovator 3', 'Showcase Innovator 2', 'Showcase Innovator 1'])
                 ->assertSee('Engineering Lecturer')
                 ->assertSee('home-expertise-profiles')
+                ->assertSee('x-data="expertShowcase(2)"', false)
                 ->assertDontSee($innovator->email)
                 ->assertDontSee('Unsigned Showcase Profile')
                 ->assertDontSee('solar-car-new.mp4');
