@@ -13,7 +13,8 @@ class FindInnovatorConsultancyPhotos extends Command
 {
     protected $signature = 'consultancy:find-innovator-photos
         {--name= : Filter the report by the innovator’s full name}
-        {--email= : Filter the report by the innovator’s account email}';
+        {--email= : Filter the report by the innovator’s account email}
+        {--show-path : Show the stored and resolved application photo paths}';
 
     protected $description = 'Find registered innovators with portraits in consultancy applications, regardless of agreement status';
 
@@ -27,6 +28,11 @@ class FindInnovatorConsultancyPhotos extends Command
         $name = Str::lower(Str::squish((string) $this->option('name')));
         $email = Str::lower(trim((string) $this->option('email')));
         $disk = Storage::disk('local');
+        $showPath = $this->option('show-path');
+        $headers = ['Innovator', 'Application ID', 'Application photo', 'Directory status'];
+        if ($showPath) {
+            $headers = [...$headers, 'Stored photo path', 'Resolved disk path'];
+        }
         $rows = [];
 
         foreach ($innovators as $innovator) {
@@ -38,7 +44,7 @@ class FindInnovatorConsultancyPhotos extends Command
             $application = $matches->get($innovator->id);
             $photo = $application?->profile_photo_path;
             $expert = $application?->expert;
-            $rows[] = [
+            $row = [
                 $innovator->name,
                 $application?->id ?? 'No unique match',
                 match (true) {
@@ -56,9 +62,13 @@ class FindInnovatorConsultancyPhotos extends Command
                     default => 'Visible signed profile',
                 },
             ];
+            if ($showPath) {
+                $row = [...$row, $photo ?? '—', filled($photo) ? $disk->path($photo) : '—'];
+            }
+            $rows[] = $row;
         }
 
-        $this->table(['Innovator', 'Application ID', 'Application photo', 'Directory status'], $rows);
+        $this->table($headers, $rows);
 
         return self::SUCCESS;
     }

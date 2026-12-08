@@ -506,9 +506,9 @@ class ConsultancyApplicationTest extends TestCase
         $application->expert()->update(['is_active' => false]);
         $this->get($portraitUrl)->assertNotFound();
         $application->update(['signed_at' => null]);
-        $this->artisan('consultancy:find-innovator-photos', ['--email' => 'restored@EXAMPLE.ORG'])
-            ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status'], [
-                ['Different Display Name', $application->id, 'Found', 'Unsigned'],
+        $this->artisan('consultancy:find-innovator-photos', ['--email' => 'restored@EXAMPLE.ORG', '--show-path' => true])
+            ->expectsTable(['Innovator', 'Application ID', 'Application photo', 'Directory status', 'Stored photo path', 'Resolved disk path'], [
+                ['Different Display Name', $application->id, 'Found', 'Unsigned', $photo, Storage::disk('local')->path($photo)],
             ])->assertSuccessful();
         $matchedUser->update(['email' => 'changed@example.org']);
         $application->update(['user_id' => $matchedUser->id]);
