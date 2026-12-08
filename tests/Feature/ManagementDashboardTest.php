@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\ConsultancyApplication;
 use App\Models\Expert;
 use App\Models\Facility;
+use App\Models\ServiceCategory;
 use App\Models\StudentTeam;
 use App\Models\User;
 use Database\Seeders\RichContentSeeder;
@@ -80,14 +82,28 @@ class ManagementDashboardTest extends TestCase
 
     public function test_consultancy_experts_menu_opens_the_expert_list(): void
     {
-        Expert::create(['name' => 'Directory Expert', 'slug' => 'directory-expert', 'type' => 'expert', 'sort_order' => -2]);
-        Expert::create(['name' => 'Directory Administrator', 'slug' => 'directory-administrator', 'type' => 'administration', 'sort_order' => -1]);
+        $category = ServiceCategory::firstOrFail();
+        $expert = Expert::create(['name' => 'Signed Directory Expert', 'slug' => 'signed-directory-expert', 'type' => 'expert']);
+        Expert::create(['name' => 'Unsigned Directory Expert', 'slug' => 'unsigned-directory-expert', 'type' => 'expert', 'sort_order' => -2]);
+        ConsultancyApplication::create([
+            'expert_id' => $expert->id,
+            'service_category_id' => $category->id,
+            'name' => $expert->name,
+            'email' => 'signed@example.org',
+            'phone' => '1234567',
+            'location' => 'Barishal',
+            'occupation' => 'Consultant',
+            'education' => [],
+            'skills' => [],
+            'status' => ConsultancyApplication::APPROVED,
+            'signed_at' => now(),
+        ]);
 
         $this->actingAs(User::factory()->create())
-            ->get('/admin/experts?filters[type][value]=expert')
+            ->get('/admin/experts?filters[type][value]=expert&filters[signed_agreement][isActive]=1')
             ->assertOk()
-            ->assertSee('Directory Expert')
-            ->assertDontSee('Directory Administrator');
+            ->assertSee('Signed Directory Expert')
+            ->assertDontSee('Unsigned Directory Expert');
     }
 
     public function test_reports_page_renders(): void

@@ -136,7 +136,13 @@ class AdminNavigation
                         ->badge(fn () => ($n = ConsultancyRequest::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
                     $this->filtered('Consultancy Projects', null, ProjectResource::class, 'type', 'consultancy'),
                     $this->resource('Consultancy Expert Applications', null, ConsultancyApplicationResource::class),
-                    $this->filtered('Experts', null, ExpertResource::class, 'type', 'expert'),
+                    $this->resource('Experts', null, ExpertResource::class)
+                        ->url(fn () => ExpertResource::getUrl('index', ['filters' => [
+                            'type' => ['value' => 'expert'],
+                            'signed_agreement' => ['isActive' => true],
+                        ]]))
+                        ->isActiveWhen(fn () => request()->routeIs(ExpertResource::getRouteBaseName().'.*')
+                            && request()->boolean('filters.signed_agreement.isActive')),
                     $this->resource(__('consultancy_engagement.expert_agreements'), null, ConsultancyEngagementResource::class),
                     $this->resource(__('consultancy_engagement.policies'), null, ConsultancyEngagementPolicyResource::class),
                     $this->resource(__('expert_wallet.wallet_admin'), null, ExpertWalletResource::class),
@@ -206,7 +212,7 @@ class AdminNavigation
                 ->items([
                     $this->resource('Experts & Administration', null, ExpertResource::class)
                         ->isActiveWhen(fn () => request()->routeIs(ExpertResource::getRouteBaseName().'.*')
-                            && request()->input('filters.type.value') !== 'expert'),
+                            && ! request()->boolean('filters.signed_agreement.isActive')),
                     $this->resource('Industry Partners', null, PartnerResource::class),
                     $this->resource('Labs & Equipment', null, FacilityResource::class),
                     $this->filtered('News', null, PostResource::class, 'type', 'news'),

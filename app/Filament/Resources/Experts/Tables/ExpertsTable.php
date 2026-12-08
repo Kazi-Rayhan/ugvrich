@@ -8,6 +8,7 @@ use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -60,6 +61,10 @@ class ExpertsTable
             ->filters([
                 SelectFilter::make('type')
                     ->options(['expert' => 'Expert', 'administration' => 'Administration']),
+
+                Filter::make('signed_agreement')
+                    ->label('Signed consultancy agreement')
+                    ->query(fn ($query) => $query->whereHas('consultancyApplication', fn ($application) => $application->whereNotNull('signed_at'))),
 
                 SelectFilter::make('service_category_id')
                     ->label('Area of consultancy')
