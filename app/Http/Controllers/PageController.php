@@ -12,6 +12,7 @@ use App\Models\ServiceCategory;
 use App\Models\Stat;
 use App\Models\StudentTeam;
 use App\Models\User;
+use App\Support\InnovatorConsultancyPortraits;
 use App\Support\MeetingSlots;
 use App\Support\ResearchFramework;
 use Illuminate\Http\Request;
@@ -29,12 +30,7 @@ class PageController extends Controller
             ->with('innovatorMembership:user_id,designation,member_type')
             ->orderByDesc('id')->get(['id', 'name']);
 
-        $nameKey = fn (string $name): string => Str::lower(Str::squish($name));
-        $consultantsByUser = $consultants->filter(fn (Expert $expert) => $expert->consultancyApplication?->user_id !== null)
-            ->keyBy('consultancyApplication.user_id');
-        $consultantsByName = $consultants->groupBy(fn (Expert $expert) => $nameKey($expert->consultancyApplication?->name ?? $expert->name));
-        $innovatorsByName = $innovators->countBy(fn (User $user) => $nameKey($user->name));
-        $innovatorIds = array_fill_keys($innovators->modelKeys(), true);
+        $portraitMatches = InnovatorConsultancyPortraits::matches($innovators, $consultants);
         $portraitUrls = $consultants->mapWithKeys(fn (Expert $expert) => [
             $expert->id => match (true) {
                 filled($expert->photo) && Storage::disk('public')->exists($expert->photo) => Storage::disk('public')->url($expert->photo),
@@ -53,29 +49,17 @@ class PageController extends Controller
             'group' => __('site.home.consultancy_experts'),
             'url' => route('experts.show', $expert),
         ]);
-        $innovationProfiles = $innovators->map(function (User $user) use ($nameKey, $consultantsByUser, $consultantsByName, $innovatorsByName, $innovatorIds, $portraitUrls) {
-            $match = $consultantsByUser->get($user->id);
-            $name = $nameKey($user->name);
-            $candidates = $consultantsByName->get($name);
-            if ($match === null && $innovatorsByName->get($name) === 1 && $candidates?->count() === 1) {
-                $candidate = $candidates->first();
-                if (! isset($innovatorIds[$candidate->consultancyApplication?->user_id])) {
-                    $match = $candidate;
-                }
-            }
-
-            return [
-                'name' => $user->name,
-                'role' => $user->innovatorMembership->designation
-                    ?: __('site.home.innovator_'.$user->innovatorMembership->member_type),
-                'area' => null,
-                'initials' => Str::of($user->name)->squish()->explode(' ')->take(2)
-                    ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))->implode(''),
-                'photo' => $portraitUrls->get($match?->id),
-                'group' => __('site.home.innovation_experts'),
-                'url' => null,
-            ];
-        });
+        $innovationProfiles = $innovators->map(fn (User $user) => [
+            'name' => $user->name,
+            'role' => $user->innovatorMembership->designation
+                ?: __('site.home.innovator_'.$user->innovatorMembership->member_type),
+            'area' => null,
+            'initials' => Str::of($user->name)->squish()->explode(' ')->take(2)
+                ->map(fn (string $word) => Str::upper(Str::substr($word, 0, 1)))->implode(''),
+            'photo' => $portraitUrls->get($portraitMatches->get($user->id)?->id),
+            'group' => __('site.home.innovation_experts'),
+            'url' => null,
+        ]);
 
         return view('pages.home', [
             'showcaseProfiles' => $consultancyProfiles->zip($innovationProfiles)->collapse()->filter()->values(),

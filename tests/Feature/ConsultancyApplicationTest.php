@@ -492,6 +492,10 @@ class ConsultancyApplicationTest extends TestCase
         $matchedUser = User::whereHas('innovatorMembership', fn ($query) => $query->where('member_code', 'PHOTO-1'))->sole();
         $application->update(['user_id' => $matchedUser->id]);
         $application->expert()->update(['photo' => null]);
+        $this->artisan($command, ['--innovators-only' => true, '--dry-run' => true])
+            ->expectsOutput('Matched signed consultancy profiles: 1.')
+            ->expectsOutput('Photos eligible to copy: 1. Failed: 0.')->assertSuccessful();
+        $this->assertNull($application->expert()->value('photo'));
         $portraitUrl = route('en.experts.portrait', $application->expert);
         $this->get('/en')->assertOk()->assertViewHas('showcaseProfiles', fn ($profiles) =>
             $profiles->where('group', 'Innovation experts')->pluck('photo')->values()->all() === [null, $portraitUrl]
