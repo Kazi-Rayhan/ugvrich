@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Expert;
 use App\Models\Facility;
 use App\Models\StudentTeam;
 use App\Models\User;
@@ -68,12 +69,25 @@ class ManagementDashboardTest extends TestCase
             'Research Deputy Director', 'Research Projects', 'Research Ideas', 'Research Proposals', 'Funding Opportunities',
             'Innovation Deputy Director', 'Idea Submissions', 'Innovation Projects', 'Students / Teams', 'Patent &amp; IP',
             'Consultancy Deputy Director', 'Consultancy Requests', 'Consultancy Projects', 'Consultancy Expert Applications',
+            'filters%5Btype%5D%5Bvalue%5D=expert', 'Expert Agreements',
             'Research Frontend', 'Publications', 'Funding &amp; Grants',
             'Innovation Frontend', 'Innovation Areas',
             'Consultancy Frontend', 'Service Categories',
             'Shared Website Content', 'Experts &amp; Administration', 'Industry Partners', 'Labs &amp; Equipment', 'Events &amp; Training',
             'Users &amp; Permissions', 'Settings', 'Inbox',
         ], false);
+    }
+
+    public function test_consultancy_experts_menu_opens_the_expert_list(): void
+    {
+        Expert::create(['name' => 'Directory Expert', 'slug' => 'directory-expert', 'type' => 'expert', 'sort_order' => -2]);
+        Expert::create(['name' => 'Directory Administrator', 'slug' => 'directory-administrator', 'type' => 'administration', 'sort_order' => -1]);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/admin/experts?filters[type][value]=expert')
+            ->assertOk()
+            ->assertSee('Directory Expert')
+            ->assertDontSee('Directory Administrator');
     }
 
     public function test_reports_page_renders(): void

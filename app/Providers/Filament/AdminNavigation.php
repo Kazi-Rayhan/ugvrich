@@ -136,6 +136,7 @@ class AdminNavigation
                         ->badge(fn () => ($n = ConsultancyRequest::where('status', 'new')->count()) ? (string) $n : null, 'warning'),
                     $this->filtered('Consultancy Projects', null, ProjectResource::class, 'type', 'consultancy'),
                     $this->resource('Consultancy Expert Applications', null, ConsultancyApplicationResource::class),
+                    $this->filtered('Experts', null, ExpertResource::class, 'type', 'expert'),
                     $this->resource(__('consultancy_engagement.expert_agreements'), null, ConsultancyEngagementResource::class),
                     $this->resource(__('consultancy_engagement.policies'), null, ConsultancyEngagementPolicyResource::class),
                     $this->resource(__('expert_wallet.wallet_admin'), null, ExpertWalletResource::class),
@@ -203,7 +204,9 @@ class AdminNavigation
                 ->collapsible()
                 ->collapsed()
                 ->items([
-                    $this->resource('Experts & Administration', null, ExpertResource::class),
+                    $this->resource('Experts & Administration', null, ExpertResource::class)
+                        ->isActiveWhen(fn () => request()->routeIs(ExpertResource::getRouteBaseName().'.*')
+                            && request()->input('filters.type.value') !== 'expert'),
                     $this->resource('Industry Partners', null, PartnerResource::class),
                     $this->resource('Labs & Equipment', null, FacilityResource::class),
                     $this->filtered('News', null, PostResource::class, 'type', 'news'),
