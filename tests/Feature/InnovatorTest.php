@@ -32,6 +32,32 @@ class InnovatorTest extends TestCase
         Notification::fake();
     }
 
+    public function test_bulk_welcome_email_targets_registered_innovators(): void
+    {
+        $members = User::factory()->count(2)->create();
+        foreach ($members as $member) {
+            $member->innovatorMembership()->create([
+                'member_code' => 'INV-TEST-'.$member->id,
+                'member_type' => 'student',
+                'affiliation' => 'ugv',
+                'team_role' => 'member',
+            ]);
+        }
+        $unregistered = User::factory()->create();
+
+        $this->artisan('innovator:send-welcome-email')->assertFailed();
+        $this->artisan('innovator:send-welcome-email', ['--all' => true, '--dry-run' => true])
+            ->expectsOutput('Eligible recipients: 2')
+            ->assertSuccessful();
+        Notification::assertNothingSent();
+
+        $this->artisan('innovator:send-welcome-email', ['--all' => true])->assertSuccessful();
+        foreach ($members as $member) {
+            Notification::assertSentToTimes($member, InnovatorWelcome::class, 1);
+        }
+        Notification::assertNotSentTo($unregistered, InnovatorWelcome::class);
+    }
+
     public function test_welcome_email_preview_renders_without_sending(): void
     {
         $this->get(route('test.email'))->assertOk()
