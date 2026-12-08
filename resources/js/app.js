@@ -33,7 +33,7 @@ Alpine.data('expertShowcase', (total) => ({
             if (this.rotating && !document.hidden) {
                 this.current = (this.current + 1) % this.total;
             }
-        }, 3500);
+        }, 2500);
     },
 
     move(step) {
