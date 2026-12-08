@@ -77,6 +77,11 @@ class Expert extends Model
         return $q->where('is_active', true);
     }
 
+    public function scopeWithSignedAgreement(Builder $query): Builder
+    {
+        return $query->whereHas('consultancyApplication', fn (Builder $application) => $application->whereNotNull('signed_at'));
+    }
+
     public function scopeForServiceArea(Builder $query, ServiceCategory $category, ?string $department = null): Builder
     {
         $department ??= $category->department;

@@ -339,7 +339,13 @@ class ConsultancyApplicationTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'attachment; filename="UGV-RICH-MoU-'.$application->id.'-en.pdf"');
 
-        $this->get('/experts')->assertOk()->assertSee('Example Expert');
+        foreach (['', '/en'] as $prefix) {
+            $this->get($prefix.'/experts')->assertOk()
+                ->assertViewHas('totalExperts', 1)
+                ->assertViewHas('experts', fn ($experts) => $experts->contains($application->expert))
+                ->assertSee('Example Expert')
+                ->assertSee(url($prefix.'/experts/'.$application->expert->slug));
+        }
         $this->put(route('expert.profile'), [
             'name' => 'Updated Expert', 'occupation' => 'Consultant', 'phone' => '1234567', 'location' => 'Barishal',
             'name_bn' => 'পরীক্ষামূলক বিশেষজ্ঞ',

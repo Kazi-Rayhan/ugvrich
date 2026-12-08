@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Expert;
 use App\Models\ExpertPortfolio;
 use App\Models\ServiceCategory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -20,7 +21,11 @@ class ExpertController extends Controller
             ? ServiceCategory::active()->where('slug', $area)->first()
             : null;
 
-        $experts = Expert::active()->where('type', $type)
+        $directory = fn (Builder $query): Builder => $query->active()->where('type', $type)
+            ->when($type === 'expert', fn (Builder $query) => $query->withSignedAgreement());
+        $directoryQuery = $directory(Expert::query());
+
+        $experts = (clone $directoryQuery)
             ->with('category')
             ->when($search, function ($q, $search) use ($type) {
                 $q->where(function ($inner) use ($search, $type) {
@@ -51,7 +56,7 @@ class ExpertController extends Controller
             ->withQueryString();
 
         $categories = ServiceCategory::query()
-            ->withCount(['experts' => fn ($q) => $q->active()->where('type', $type)])
+            ->withCount(['experts' => $directory])
             ->orderBy('sort_order')
             ->get();
 
@@ -70,7 +75,7 @@ class ExpertController extends Controller
             'directoryRoute' => $type === 'administration' ? 'administrations.index' : 'experts.index',
             'translationPrefix' => $type === 'administration' ? 'site.administrations.' : 'site.experts.',
             'categories' => $categories->where('is_active', true),
-            'totalExperts' => Expert::active()->where('type', $type)->count(),
+            'totalExperts' => $directoryQuery->count(),
             'search' => $search,
             'area' => $area,
         ]);

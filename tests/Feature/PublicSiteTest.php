@@ -44,6 +44,17 @@ class PublicSiteTest extends TestCase
     public function test_expert_directory_can_be_searched_and_filtered(): void
     {
         $expert = Expert::first();
+        $expert->consultancyApplication()->create([
+            'service_category_id' => ServiceCategory::firstOrFail()->id,
+            'name' => $expert->name,
+            'email' => 'signed@example.org',
+            'phone' => '1234567',
+            'location' => 'Barishal',
+            'occupation' => 'Consultant',
+            'education' => [],
+            'skills' => [],
+            'signed_at' => now(),
+        ]);
 
         $this->get(route('experts.index', ['q' => $expert->name]))
             ->assertOk()

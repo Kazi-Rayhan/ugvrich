@@ -20,6 +20,7 @@ class ListExperts extends ListRecords
                 ->url(fn () => ExpertResource::getUrl('index', ['filters' => [
                     'type' => ['value' => 'expert'],
                     'is_active' => ['value' => '1'],
+                    'signed_agreement' => ['isActive' => true],
                 ]])),
             Action::make('signedAgreements')
                 ->label('Signed agreements')

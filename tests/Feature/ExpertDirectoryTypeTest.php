@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Expert;
+use App\Models\ServiceCategory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,9 +22,24 @@ class ExpertDirectoryTypeTest extends TestCase
         ]);
         $admin = Expert::create(['name' => 'Unique Administrator', 'slug' => 'unique-administrator', 'type' => 'administration', 'is_active' => true]);
         $hidden = Expert::create(['name' => 'Hidden Administrator', 'slug' => 'hidden-administrator', 'type' => 'administration', 'is_active' => false]);
+        $unsigned = Expert::create(['name' => 'Unsigned Expert', 'slug' => 'unsigned-expert', 'is_active' => true]);
+        $category = ServiceCategory::create(['name' => 'Advisory', 'slug' => 'advisory']);
+        $expert->consultancyApplication()->create([
+            'service_category_id' => $category->id,
+            'name' => $expert->name,
+            'email' => 'signed@example.org',
+            'phone' => '1234567',
+            'location' => 'Barishal',
+            'occupation' => 'Consultant',
+            'education' => [],
+            'skills' => [],
+            'signed_at' => now(),
+        ]);
 
         foreach (['', '/en'] as $prefix) {
-            $this->get($prefix.'/experts')->assertOk()->assertViewHas('experts', fn ($rows) => $rows->contains($expert) && ! $rows->contains($admin));
+            $this->get($prefix.'/experts')->assertOk()
+                ->assertViewHas('totalExperts', 1)
+                ->assertViewHas('experts', fn ($rows) => $rows->contains($expert) && ! $rows->contains($admin) && ! $rows->contains($unsigned));
             $this->get($prefix.'/administrations')->assertOk()->assertViewHas('experts', fn ($rows) => $rows->contains($admin) && ! $rows->contains($expert) && ! $rows->contains($hidden));
             $this->get($prefix.'/administrations?q=nomatch')->assertOk()->assertViewHas('experts', fn ($rows) => $rows->isEmpty());
         }

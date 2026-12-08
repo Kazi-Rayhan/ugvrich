@@ -70,7 +70,7 @@ class ExpertsTable
 
                 Filter::make('signed_agreement')
                     ->label('Signed consultancy agreement')
-                    ->query(fn ($query) => $query->whereHas('consultancyApplication', fn ($application) => $application->whereNotNull('signed_at'))),
+                    ->query(fn ($query) => $query->withSignedAgreement()),
 
                 SelectFilter::make('service_category_id')
                     ->label('Area of consultancy')
