@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Resources\ConsultancyApplications\ConsultancyApplicationResource;
+use App\Filament\Resources\Experts\ExpertResource;
 use App\Models\ConsultancyApplication as Application;
 use App\Models\Expert;
 use App\Models\ExpertPortfolio;
@@ -276,6 +277,20 @@ class ConsultancyExpertController extends Controller
         ]);
     }
 
+    public function printAdminContract(Request $request, Expert $expert)
+    {
+        $user = $request->user();
+        abort_unless($user->can('view', $expert) && $user->can('viewEngagement', Application::class), 403);
+        abort_unless($expert->type === 'expert', 404);
+
+        $application = $expert->consultancyApplication()->whereNotNull('signed_at')->firstOrFail();
+
+        return response()->view('consultancy.contract-print', [
+            ...$this->signedContractData($application),
+            'backUrl' => ExpertResource::getUrl('view', ['record' => $expert], panel: 'admin'),
+        ], headers: ['Cache-Control' => 'private, no-store']);
+    }
+
     public function downloadContract(Request $request, ExpertMouPdf $pdf)
     {
         $data = $this->contractData($request);
@@ -301,7 +316,12 @@ class ConsultancyExpertController extends Controller
 
     private function contractData(Request $request): array
     {
-        $application = $this->application($request, signed: true)->load('expert', 'category', 'expertiseServices');
+        return $this->signedContractData($this->application($request, signed: true));
+    }
+
+    private function signedContractData(Application $application): array
+    {
+        $application->load('expert', 'category', 'expertiseServices');
         $disk = Storage::disk('local');
         $signature = $application->signature_path ? $disk->get($application->signature_path) : null;
         $representative = Signature::where('key', 'deputy_direactor_consultancy')->first();

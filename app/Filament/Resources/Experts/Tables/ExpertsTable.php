@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Experts\Tables;
 
+use App\Filament\Resources\Experts\ExpertResource;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -18,6 +20,7 @@ class ExpertsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn ($query) => $query->with('consultancyApplication:id,expert_id,signed_at'))
             ->reorderable('sort_order')
             ->defaultSort('sort_order')
             ->columns([
@@ -75,6 +78,8 @@ class ExpertsTable
                 TernaryFilter::make('is_active')->label('Visible on site'),
             ])
             ->recordActions([
+                ViewAction::make(),
+                ExpertResource::agreementAction(),
                 EditAction::make(),
             ])
             ->toolbarActions([

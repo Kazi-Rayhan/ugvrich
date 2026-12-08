@@ -15,7 +15,7 @@
 <body class="mou-print-page">
     @unless ($forPdf ?? false)
         <div class="mou-tools">
-            <a href="{{ route(app()->isLocale('en') ? 'en.expert.contract.show' : 'expert.contract.show') }}">{{ __('expert_mou.back') }}</a>
+            <a href="{{ $backUrl ?? route(app()->isLocale('en') ? 'en.expert.contract.show' : 'expert.contract.show') }}">{{ __('expert_mou.back') }}</a>
             <button class="mou-download" type="button" onclick="document.fonts.ready.then(() => window.print())">{{ __('expert_mou.print_pdf') }}</button>
         </div>
     @endunless

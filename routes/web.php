@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\SendIdeaOwnerMessageController;
 use App\Http\Controllers\Admin\SignatureImageController;
 use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
 use App\Http\Controllers\Admin\UpdateIdeaOwnerShareController;
+use App\Http\Controllers\ConsultancyExpertController;
 use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use App\Notifications\InnovatorWelcome;
@@ -84,6 +85,9 @@ Route::middleware('auth')->post('/admin/idea-submissions/{idea}/agreement/signed
 
 Route::middleware('auth')->get('/admin/signatures/{signature}/image', SignatureImageController::class)
     ->name('admin.signatures.image');
+
+Route::middleware('auth')->get('/admin/experts/{expert:id}/agreement', [ConsultancyExpertController::class, 'printAdminContract'])
+    ->whereNumber('expert')->name('admin.experts.agreement');
 
 Route::prefix('en')->name('en.')->group(function () {
     Route::get('/impersonate', [ImpersonationController::class, 'stop'])->name('impersonate.stop');

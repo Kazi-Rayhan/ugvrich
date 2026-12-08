@@ -7,6 +7,7 @@ use App\Filament\Resources\ConsultancyApplications\Pages\ViewConsultancyApplicat
 use App\Filament\Resources\ConsultancyApplications\Pages\ViewConsultancyChain;
 use App\Filament\Resources\ConsultancyEngagementPolicies\Pages\ListConsultancyEngagementPolicies;
 use App\Filament\Resources\ConsultancyEngagements\Pages\ListConsultancyEngagements;
+use App\Filament\Resources\Experts\ExpertResource;
 use App\Models\ConsultancyApplication as Application;
 use App\Models\ConsultancyEngagementPolicy;
 use App\Models\ConsultancyReviewStage;
@@ -277,7 +278,15 @@ class ConsultancyApplicationTest extends TestCase
             ->assertTableColumnStateSet('agreement_status', 'signed', $application)
             ->filterTable('agreement_status', 'pending')->assertCanNotSeeTableRecords([$application])
             ->filterTable('agreement_status', 'signed')->assertCanSeeTableRecords([$application]);
+        $profileUrl = ExpertResource::getUrl('view', ['record' => $application->expert], panel: 'admin');
+        $agreementUrl = route('admin.experts.agreement', $application->expert_id);
+        $this->actingAs(User::factory()->create());
+        $this->get($profileUrl)->assertOk()->assertSee('Example Expert')->assertSee('View agreement')
+            ->assertSee($agreementUrl);
+        $this->get($agreementUrl)->assertOk()->assertSee('UGV-RICH/CONS/MOU/'.$application->id)
+            ->assertSee('Example Expert')->assertSee($profileUrl);
         $this->actingAs($user);
+        $this->get($agreementUrl)->assertForbidden();
         $this->assertSame($policyVersion, $application->policy_version);
         Storage::disk('local')->assertExists($application->signature_path);
         Storage::disk('public')->assertExists($application->expert->photo);
