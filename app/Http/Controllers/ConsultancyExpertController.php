@@ -456,19 +456,7 @@ class ConsultancyExpertController extends Controller
                     }
                 }
 
-                $expert = Expert::create([
-                    'name' => $application->name,
-                    'slug' => (Str::slug($application->name) ?: 'expert').'-consultancy-'.Str::lower(Str::random(10)),
-                    'designation' => $application->current_designation ?? $application->occupation,
-                    'affiliation_type' => $application->affiliation_type,
-                    'current_job' => $application->current_job,
-                    'photo' => $publicPhoto,
-                    'service_category_id' => $application->service_category_id,
-                    'expertise' => array_column($application->skills, 'name'),
-                    'professional_skills' => array_column($application->skills, 'name'),
-                    'bio' => $application->bio,
-                    'is_active' => true,
-                ]);
+                $expert = $application->createExpertProfile($publicPhoto);
 
                 $application->update([
                     'expert_id' => $expert->id,

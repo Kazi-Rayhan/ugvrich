@@ -23,6 +23,20 @@ class ConsultancyEngagement
 
     public const MAX_TERM_YEARS = 4294967295;
 
+    public function restoreExpertProfile(Application $record, User $user): void
+    {
+        abort_unless(self::canAssign($user), 403);
+
+        DB::transaction(function () use ($record): void {
+            $application = Application::query()->lockForUpdate()->findOrFail($record->id);
+            abort_unless($application->status === Application::APPROVED && $application->signed_at !== null, 409);
+
+            if ($application->expert_id === null) {
+                $application->update(['expert_id' => $application->createExpertProfile()->id]);
+            }
+        });
+    }
+
     public function assign(Application $record, User $assigner, string $contract, ?string $percentage, mixed $termYears): void
     {
         abort_unless(self::canAssign($assigner), 403);

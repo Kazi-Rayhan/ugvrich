@@ -408,6 +408,37 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertFalse((new Application(['status' => Application::WING]))->canReview($backup));
     }
 
+    public function test_signed_agreement_can_restore_a_missing_directory_profile(): void
+    {
+        $category = ServiceCategory::create(['name' => 'Advisory', 'slug' => 'advisory']);
+        $application = Application::create([
+            'name' => 'Restored Expert',
+            'email' => 'restored@example.org',
+            'phone' => '1234567',
+            'location' => 'Barishal',
+            'occupation' => 'Consultant',
+            'service_category_id' => $category->id,
+            'education' => [],
+            'skills' => [],
+            'status' => Application::APPROVED,
+            'signed_at' => now(),
+        ]);
+        $signedAt = $application->signed_at->toDateTimeString();
+
+        $this->actingAs($director = $this->reviewer(Application::DIRECTOR));
+        Livewire::test(ListConsultancyEngagements::class)
+            ->assertTableColumnStateSet('directory_status', 'Profile missing', $application)
+            ->callTableAction('restoreExpertProfile', $application)
+            ->assertHasNoErrors();
+
+        $application->refresh();
+        $this->assertNotNull($application->expert_id);
+        $this->assertSame($signedAt, $application->signed_at->toDateTimeString());
+        app(\App\Services\ConsultancyEngagement::class)->restoreExpertProfile($application, $director);
+        $this->assertSame(1, Expert::count());
+        $this->get('/experts')->assertOk()->assertSee('Restored Expert');
+    }
+
     public function test_legacy_reviewer_role_does_not_grant_consultancy_access(): void
     {
         $user = User::factory()->create([

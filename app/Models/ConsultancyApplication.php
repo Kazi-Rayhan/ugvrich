@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class ConsultancyApplication extends Model
 {
@@ -190,6 +191,23 @@ class ConsultancyApplication extends Model
     public function expert()
     {
         return $this->belongsTo(Expert::class);
+    }
+
+    public function createExpertProfile(?string $photo = null): Expert
+    {
+        return Expert::create([
+            'name' => $this->name,
+            'slug' => (Str::slug($this->name) ?: 'expert').'-consultancy-'.Str::lower(Str::random(10)),
+            'designation' => $this->current_designation ?? $this->occupation,
+            'affiliation_type' => $this->affiliation_type,
+            'current_job' => $this->current_job,
+            'photo' => $photo,
+            'service_category_id' => $this->service_category_id,
+            'expertise' => array_column($this->skills, 'name'),
+            'professional_skills' => array_column($this->skills, 'name'),
+            'bio' => $this->bio,
+            'is_active' => true,
+        ]);
     }
 
     public function expertiseServices()
