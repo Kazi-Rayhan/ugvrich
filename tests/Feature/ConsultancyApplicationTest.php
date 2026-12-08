@@ -339,14 +339,17 @@ class ConsultancyApplicationTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Content-Disposition', 'attachment; filename="UGV-RICH-MoU-'.$application->id.'-en.pdf"');
 
-        $innovator = User::factory()->create(['name' => 'Showcase Innovator']);
-        $innovator->innovatorMembership()->create([
-            'member_code' => 'SHOW-001',
-            'member_type' => 'lecturer',
-            'affiliation' => 'internal',
-            'team_role' => 'member',
-            'designation' => 'Engineering Lecturer',
-        ]);
+        foreach (range(1, 4) as $number) {
+            $innovator = User::factory()->create(['name' => 'Showcase Innovator '.$number]);
+            $innovator->innovatorMembership()->create([
+                'member_code' => 'SHOW-'.$number,
+                'member_type' => 'lecturer',
+                'affiliation' => 'internal',
+                'team_role' => 'member',
+                'designation' => 'Engineering Lecturer',
+            ]);
+        }
+        Expert::create(['name' => 'Unsigned Showcase Profile', 'slug' => 'unsigned-showcase-profile', 'is_active' => true]);
 
         foreach (['', '/en'] as $prefix) {
             $this->get($prefix.'/experts')->assertOk()
@@ -356,10 +359,11 @@ class ConsultancyApplicationTest extends TestCase
                 ->assertSee(url($prefix.'/experts/'.$application->expert->slug));
 
             $this->get($prefix ?: '/')->assertOk()
-                ->assertSeeInOrder(['Example Expert', 'Showcase Innovator'])
+                ->assertSeeInOrder(['Example Expert', 'Showcase Innovator 4', 'Showcase Innovator 3', 'Showcase Innovator 2', 'Showcase Innovator 1'])
                 ->assertSee('Engineering Lecturer')
                 ->assertSee('home-expertise-profiles')
                 ->assertDontSee($innovator->email)
+                ->assertDontSee('Unsigned Showcase Profile')
                 ->assertDontSee('solar-car-new.mp4');
         }
         $this->put(route('expert.profile'), [

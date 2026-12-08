@@ -24,7 +24,7 @@ class PageController extends Controller
     public function home()
     {
         $consultants = Expert::query()->active()->where('type', 'expert')->withSignedAgreement()
-            ->with('category')->orderBy('sort_order')->orderBy('id')->limit(3)->get()
+            ->with('category')->orderBy('sort_order')->orderBy('id')->get()
             ->map(fn (Expert $expert) => [
                 'name' => $expert->name,
                 'role' => $expert->designation,
@@ -36,7 +36,7 @@ class PageController extends Controller
             ]);
         $innovators = User::query()->whereHas('innovatorMembership')
             ->with('innovatorMembership:user_id,designation,member_type')
-            ->orderByDesc('id')->limit(3)->get(['id', 'name'])
+            ->orderByDesc('id')->get(['id', 'name'])
             ->map(fn (User $user) => [
                 'name' => $user->name,
                 'role' => $user->innovatorMembership->designation
@@ -50,9 +50,7 @@ class PageController extends Controller
             ]);
 
         return view('pages.home', [
-            'showcaseProfiles' => collect([0, 1, 2])
-                ->flatMap(fn (int $index) => [$consultants->get($index), $innovators->get($index)])
-                ->filter()->take(3)->values(),
+            'showcaseProfiles' => $consultants->zip($innovators)->collapse()->filter()->values(),
             'stats' => Stat::active()->orderBy('sort_order')->get(),
             'partners' => Partner::active()->orderBy('sort_order')->get(),
         ]);
