@@ -60,26 +60,29 @@
             </div>
 
             @if ($showcaseProfiles->isNotEmpty())
-                <div id="home-expertise-profiles" class="grid overflow-hidden" @if ($showcaseProfiles->count() > 1) :aria-live="rotating ? 'off' : 'polite'" @endif>
+                <div id="home-expertise-profiles" class="grid isolate overflow-hidden bg-[#e8efe8]" @if ($showcaseProfiles->count() > 1) :aria-live="rotating ? 'off' : 'polite'" @endif>
                     @foreach ($showcaseProfiles as $profile)
-                        <article class="min-w-0 bg-white text-navy-900 [grid-area:1/1]"
+                        <article class="expert-showcase-slide relative grid min-h-80 min-w-0 grid-cols-[1fr_4fr_1fr] grid-rows-[1fr_auto] items-end px-4 pt-5 pb-5 text-navy-900 [grid-area:1/1] sm:min-h-96 sm:px-7"
                                  @if ($showcaseProfiles->count() > 1)
                                      x-show="current === {{ $loop->index }}"
-                                     x-transition:enter="motion-safe:transition motion-safe:duration-300 motion-safe:ease-out"
-                                     x-transition:enter-start="motion-safe:translate-x-3 motion-safe:opacity-0"
-                                     x-transition:enter-end="motion-safe:translate-x-0 motion-safe:opacity-100"
+                                     :class="{ 'expert-showcase-active': current === {{ $loop->index }} }"
+                                     :aria-hidden="current !== {{ $loop->index }}"
+                                     :inert="current !== {{ $loop->index }}"
+                                     x-transition:leave="motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-in"
+                                     x-transition:leave-start="opacity-100"
+                                     x-transition:leave-end="motion-safe:opacity-0"
                                      @unless ($loop->first) x-cloak @endunless
                                  @endif>
-                            <div class="relative grid h-56 place-items-center overflow-hidden bg-[#cbdacb] sm:h-64">
+                            <div class="expert-showcase-portrait relative col-start-2 row-span-2 row-start-1 grid h-full min-h-64 place-items-center overflow-hidden rounded-[1.75rem] bg-[#cbdacb] sm:min-h-80">
                                 @if ($profile['photo'])
-                                    <img src="{{ $profile['photo'] }}" alt="" class="h-full w-full max-w-sm object-cover object-top" @unless ($loop->first) loading="lazy" @endunless>
+                                    <img src="{{ $profile['photo'] }}" alt="" class="absolute inset-0 size-full object-cover object-top" @unless ($loop->first) loading="lazy" @endunless>
                                 @else
                                     <span class="grid aspect-square w-3/4 max-w-36 place-items-center rounded-full border border-navy-900/30 font-display text-3xl font-bold tracking-tight text-navy-900 sm:text-5xl" aria-hidden="true">{{ $profile['initials'] }}</span>
                                 @endif
                             </div>
-                            <div class="relative -mt-4 flex min-h-40 min-w-0 flex-col rounded-t-3xl bg-white px-5 py-5 sm:px-7">
-                                <p class="mb-2 flex items-center gap-2 text-xs font-bold text-brand-700"><span class="size-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true"></span>{{ $profile['group'] }}</p>
-                                <h3 class="break-words font-display text-2xl font-bold leading-tight !text-navy-900 sm:text-3xl">{{ $profile['name'] }}</h3>
+                            <p class="expert-showcase-category z-10 col-span-2 col-start-1 row-start-1 mb-4 w-fit max-w-full self-end rounded-full bg-navy-900 px-3 py-2 text-xs font-bold text-white shadow-md sm:px-4">{{ $profile['group'] }}</p>
+                            <div class="expert-showcase-details z-10 col-span-3 col-start-1 row-start-2 mb-1 ml-auto w-[85%] min-w-0 rounded-2xl border border-navy-100 bg-white px-4 py-3 shadow-lg sm:w-[72%] sm:px-5 sm:py-4">
+                                <h3 class="break-words font-display text-xl font-bold leading-tight !text-navy-900 sm:text-2xl">{{ $profile['name'] }}</h3>
                                 @if ($profile['role'])
                                     <p class="mt-2 break-words text-sm leading-snug sm:text-base">{{ $profile['role'] }}</p>
                                 @endif
