@@ -371,6 +371,8 @@ return [
     ],
 
     'innovation' => [
+        'prototype_phase' => 'প্রোটোটাইপ পর্যায়',
+        'agreement_signed' => 'চুক্তি স্বাক্ষরিত',
         'catalogue_eyebrow' => 'উদ্ভাবনের ক্ষেত্র',
         'catalogue_heading' => 'আমাদের <span class="text-highlight-ink">উদ্ভাবন</span>',
         'funding_sources' => 'উৎস',

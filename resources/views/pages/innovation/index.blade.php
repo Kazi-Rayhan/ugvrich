@@ -46,7 +46,7 @@
         $fieldIcons = ['concept' => 'lightbulb', 'how' => 'cog', 'why' => 'chart'];
         $focusIcons = ['target', 'compass', 'users', 'chart', 'globe'];
 
-        $sections = ['focus', 'process', 'areas', 'funding'];
+        $sections = [...($prototypes->isNotEmpty() ? ['prototypes'] : []), 'focus', 'process', 'areas', 'funding'];
     @endphp
 
     @php
@@ -103,16 +103,37 @@
                 @foreach ($sections as $anchor)
                     <a href="#{{ $anchor }}"
                        class="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-white/55 transition hover:bg-white/10 hover:text-white">
-                        {{ $anchor === 'areas' ? __('site.innovation.catalogue_eyebrow') : $title($anchor) }}
+                        {{ match ($anchor) {
+                            'areas' => __('site.innovation.catalogue_eyebrow'),
+                            'prototypes' => __('site.innovation.prototype_phase'),
+                            default => $title($anchor),
+                        } }}
                     </a>
                 @endforeach
             </div>
         </nav>
     </section>
 
-    {{-- ---------------- Vision, Mission & Focus ----------------
-         Straight after the hero: the vision and the mission. (The document's
-         culture, development path and impact lines are not shown here.) --}}
+    @if ($prototypes->isNotEmpty())
+        <section id="prototypes" aria-labelledby="prototypes-heading" class="scroll-mt-28 bg-white py-12 sm:py-16">
+            <div class="container-rich">
+                <h2 id="prototypes-heading" class="{{ $h2 }}">{{ __('site.innovation.prototype_phase') }}</h2>
+                <ul class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($prototypes as $prototype)
+                        <li class="rounded-2xl border border-ink-200 p-5">
+                            <h3 class="font-display text-xl font-semibold text-ink-950">{{ $prototype }}</h3>
+                            <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-sm font-semibold text-brand-800">
+                                <x-ui-icon name="check" class="size-4" aria-hidden="true" />
+                                {{ __('site.innovation.agreement_signed') }}
+                            </p>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+    @endif
+
+    {{-- Vision, Mission & Focus --}}
     @php
         $focusItems = collect($doc['focus'])->values();
         $isArrowPath = function (string $text) {

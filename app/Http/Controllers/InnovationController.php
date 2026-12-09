@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\IdeaSubmission;
 use App\Models\Innovation;
 use App\Models\InnovationArea;
 use App\Models\Project;
@@ -21,6 +22,15 @@ class InnovationController extends Controller
 
         return view('pages.innovation.index', [
             'doc' => $doc,
+            'prototypes' => IdeaSubmission::query()
+                ->whereIn('status', IdeaSubmission::APPROVED_STATUSES)
+                ->whereNotNull('details->agreement_signed_at')
+                ->latest('id')
+                ->cursor()
+                ->filter(fn (IdeaSubmission $idea) => $idea->hasTimelineAccess()
+                    && ($idea->stage === 'prototype' || preg_match('/\b(?:prototypes?|prototyping)\b|প্রোটোটাইপ/iu', $idea->currentPhase()['title'] ?? '')))
+                ->map(fn (IdeaSubmission $idea) => $idea->title)
+                ->collect(),
             'areas' => InnovationArea::active()
                 ->with(['innovations' => fn ($q) => $q->active()])
                 ->withCount(['projects' => fn ($q) => $q->public()->where('type', 'innovation')])

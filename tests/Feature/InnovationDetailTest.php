@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\IdeaSubmission;
 use App\Models\Innovation;
 use App\Models\User;
 use App\Support\InnovationFramework;
@@ -18,6 +19,38 @@ use Tests\TestCase;
 class InnovationDetailTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_innovation_page_shows_signed_prototypes_immediately_after_the_hero(): void
+    {
+        $submission = [
+            'name' => 'Private owner name',
+            'email' => 'private-owner@example.com',
+            'phone' => '01700000000',
+            'status' => 'final_selected',
+            'stage' => 'deal_agreement',
+        ];
+        $signed = [
+            'agreement_signed_at' => '2026-12-01 10:00:00',
+            'timeline_phases' => [['title' => 'Prototype development']],
+        ];
+
+        IdeaSubmission::create($submission + ['title' => 'Unsigned prototype', 'details' => ['timeline_phases' => $signed['timeline_phases']]]);
+        $this->get('/en/innovation')->assertOk()->assertDontSee('id="prototypes"', false);
+
+        IdeaSubmission::create($submission + ['title' => 'Signed prototype', 'details' => $signed]);
+        IdeaSubmission::create($submission + ['title' => 'Finished prototype', 'details' => $signed + ['timeline_completed_count' => 1]]);
+        IdeaSubmission::create(array_replace($submission, ['stage' => 'prototype', 'title' => 'Legacy prototype', 'details' => [
+            'agreement_signed_at' => $signed['agreement_signed_at'],
+        ]]));
+
+        $this->get('/en/innovation')->assertOk()
+            ->assertSeeInOrder(['id="prototypes"', 'Signed prototype', 'Agreement signed', 'id="focus"'], false)
+            ->assertSee('Legacy prototype')
+            ->assertDontSee('Unsigned prototype')
+            ->assertDontSee('Finished prototype')
+            ->assertDontSee('Private owner name')
+            ->assertDontSee('private-owner@example.com');
+    }
 
     public function test_every_proposal_has_a_page_before_anything_is_seeded(): void
     {
