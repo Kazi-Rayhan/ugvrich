@@ -25,7 +25,7 @@
         main { background: white; padding: 14mm 16mm; margin-bottom: 20px; }
         header { display: flex; justify-content: space-between; align-items: start; gap: 20px; border-bottom: 3px solid var(--brand); padding-bottom: 16px; }
         .issuer { display: flex; align-items: flex-start; gap: 12px; max-width: 65%; }
-        .issuer svg { flex: 0 0 36px; color: var(--brand); }
+        .issuer-logo { flex: none; width: clamp(42px, 10vw, 64px); height: auto; }
         .issuer strong { display: block; }
         .muted { color: var(--muted); }
         h1 { color: var(--brand); font-size: 32px; line-height: 1; margin: 0 0 8px; }
@@ -71,10 +71,7 @@
 <main>
     <header>
         <div class="issuer">
-            <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
-                <rect x="1" y="1" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"/>
-                <path d="M11 9h10l4 4v14H11zM21 9v5h4M14 18h8m-8 4h8" fill="none" stroke="currentColor" stroke-width="1.5"/>
-            </svg>
+            <img class="issuer-logo" src="{{ asset('media/logo-mark.png') }}" alt="UGV RICH logo" width="256" height="249">
             <div>
                 <strong>{{ config('work_order_admin.provider.name') }}</strong>
                 <div>{{ config('work_order_admin.provider.university') }}</div>

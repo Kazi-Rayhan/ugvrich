@@ -205,7 +205,7 @@ class SalesDocumentCreationTest extends TestCase
             ->assertDontSee('PENDING-TEST-10')
             ->assertSee(Money::format($order->amount_outstanding))
             ->assertSee('Balance due')
-            ->assertSee('<svg', escape: false);
+            ->assertSee(asset('media/logo-mark.png'), escape: false);
 
         $pending = $order->payments()->where('status', Payment::PENDING)->sole();
         PaymentRecorder::confirm($pending, $user);
