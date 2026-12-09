@@ -215,7 +215,7 @@ class ConsultancyApplicationTest extends TestCase
 
         $this->actingAs($director)->get('/admin/consultancy-engagements')->assertOk()
             ->assertSee('Expert Agreements')->assertSee('Awaiting assignment')
-            ->assertSee('Public Expert Directory')->assertSee(route('experts.index'));
+            ->assertDontSeeText('Public Expert Directory');
         $this->get('/admin/consultancy-engagement-policies')->assertForbidden();
         Livewire::test(ListConsultancyEngagements::class)
             ->callTableAction('assign', $application, ['contract' => 'long_term', 'percentage' => '101', 'term_years' => '1.5'])
@@ -225,7 +225,6 @@ class ConsultancyApplicationTest extends TestCase
             ->assertHasNoErrors();
         $this->assertSame($director->id, $application->refresh()->engagement_assigned_by);
         Livewire::test(ListConsultancyEngagements::class)
-            ->assertTableColumnStateSet('agreement_status', 'pending', $application)
             ->filterTable('agreement_status', 'signed')->assertCanNotSeeTableRecords([$application])
             ->filterTable('agreement_status', 'pending')->assertCanSeeTableRecords([$application]);
         $this->get('/experts')->assertOk()->assertDontSee('Example Expert');
@@ -275,7 +274,6 @@ class ConsultancyApplicationTest extends TestCase
         $this->assertNotNull($application->signed_at);
         $this->actingAs($director);
         Livewire::test(ListConsultancyEngagements::class)
-            ->assertTableColumnStateSet('agreement_status', 'signed', $application)
             ->filterTable('agreement_status', 'pending')->assertCanNotSeeTableRecords([$application])
             ->filterTable('agreement_status', 'signed')->assertCanSeeTableRecords([$application]);
         $profileUrl = ExpertResource::getUrl('view', ['record' => $application->expert], panel: 'admin');
@@ -457,7 +455,6 @@ class ConsultancyApplicationTest extends TestCase
 
         $this->actingAs($director = $this->reviewer(Application::DIRECTOR));
         Livewire::test(ListConsultancyEngagements::class)
-            ->assertTableColumnStateSet('directory_status', 'Profile missing', $application)
             ->callTableAction('restoreExpertProfile', $application)
             ->assertHasNoErrors();
 

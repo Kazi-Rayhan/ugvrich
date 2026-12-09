@@ -8,6 +8,7 @@ use App\Filament\Resources\Experts\ExpertResource;
 use App\Models\ConsultancyApplication as Application;
 use App\Services\ConsultancyEngagement;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -34,7 +35,7 @@ class ConsultancyEngagementResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('status', Application::APPROVED)->with('expert');
+        return parent::getEloquentQuery()->where('status', Application::APPROVED)->with(['category', 'expert']);
     }
 
     public static function table(Table $table): Table
@@ -42,36 +43,14 @@ class ConsultancyEngagementResource extends Resource
         return $table
             ->defaultSort('id', 'desc')
             ->columns([
-                TextColumn::make('name')->label(__('consultancy_engagement.expert'))->searchable(),
-                TextColumn::make('category.name')->label(__('consultancy_engagement.category')),
+                TextColumn::make('name')->label(__('consultancy_engagement.expert'))->weight('semibold')->searchable()->sortable()->wrap(),
+                TextColumn::make('category.name')->label(__('consultancy_engagement.category'))->sortable()->wrap(),
                 TextColumn::make('contract_type')->label(__('consultancy_engagement.engagement_type'))
                     ->badge()->placeholder(__('consultancy_engagement.awaiting'))
                     ->formatStateUsing(fn (string $state) => Application::contractLabel($state)),
-                TextColumn::make('agreement_status')->label(__('consultancy_engagement.agreement_status'))
-                    ->state(fn (Application $record) => match (true) {
-                        $record->signed_at !== null => 'signed',
-                        $record->contract_type !== null => 'pending',
-                        default => 'unassigned',
-                    })
-                    ->badge()
-                    ->color(fn (string $state) => match ($state) {
-                        'signed' => 'success',
-                        'pending' => 'warning',
-                        default => 'gray',
-                    })
-                    ->formatStateUsing(fn (string $state) => __('consultancy_engagement.agreement_statuses.'.$state)),
-                TextColumn::make('signed_at')->label(__('consultancy_engagement.signed_at'))->dateTime()->sortable(),
-                TextColumn::make('directory_status')->label('Expert directory')
-                    ->state(fn (Application $record): ?string => match (true) {
-                        $record->signed_at === null => null,
-                        $record->expert === null => 'Profile missing',
-                        $record->expert->type !== 'expert' => 'Profile type: Administration',
-                        $record->expert->is_active => 'Visible',
-                        default => 'Hidden',
-                    }),
-                TextColumn::make('engagement_percentage')->label(__('consultancy_engagement.percentage'))->suffix('%')->placeholder(__('consultancy_engagement.not_set')),
+                TextColumn::make('engagement_percentage')->label(__('consultancy_engagement.percentage'))->suffix('%')->placeholder(__('consultancy_engagement.not_set'))->alignEnd()->sortable(),
                 TextColumn::make('engagement_term_years')->label(__('consultancy_engagement.term_years'))
-                    ->placeholder(__('consultancy_engagement.not_set'))->sortable(),
+                    ->placeholder(__('consultancy_engagement.not_set'))->alignEnd()->sortable(),
             ])
             ->filters([
                 SelectFilter::make('agreement_status')->label(__('consultancy_engagement.agreement_status'))
@@ -84,24 +63,6 @@ class ConsultancyEngagementResource extends Resource
                     }),
             ])
             ->recordActions([
-                Action::make('application')->label(__('consultancy_engagement.view_application'))->color('gray')
-                    ->visible(fn (Application $record) => auth()->user()->can('view', $record))
-                    ->url(fn (Application $record) => ConsultancyApplicationResource::getUrl('view', ['record' => $record])),
-                Action::make('expertProfile')->label('View expert profile')
-                    ->visible(fn (Application $record): bool => $record->expert !== null && ExpertResource::canView($record->expert))
-                    ->url(fn (Application $record): ?string => $record->expert
-                        ? ExpertResource::getUrl('view', ['record' => $record->expert])
-                        : null),
-                Action::make('restoreExpertProfile')->label('Restore expert profile')
-                    ->authorize(fn () => ConsultancyEngagement::canAssign(auth()->user()))
-                    ->visible(fn (Application $record): bool => $record->signed_at !== null && $record->expert_id === null)
-                    ->requiresConfirmation()
-                    ->modalDescription('Create a public expert profile using the signed application.')
-                    ->action(function (Application $record): void {
-                        app(ConsultancyEngagement::class)->restoreExpertProfile($record, auth()->user());
-                        $record->refresh();
-                    })
-                    ->successNotificationTitle('Expert profile restored'),
                 Action::make('assign')
                     ->label(__('consultancy_engagement.assign'))->icon('heroicon-o-briefcase')
                     ->modalHeading(fn (Application $record) => __('consultancy_engagement.assign_heading', ['name' => $record->name]))
@@ -122,7 +83,27 @@ class ConsultancyEngagementResource extends Resource
                         $record->refresh();
                     })
                     ->successNotificationTitle(__('consultancy_engagement.assigned')),
-                ConsultancyApplicationResource::deleteAction(),
+                ActionGroup::make([
+                    Action::make('application')->label(__('consultancy_engagement.view_application'))->color('gray')
+                        ->visible(fn (Application $record) => auth()->user()->can('view', $record))
+                        ->url(fn (Application $record) => ConsultancyApplicationResource::getUrl('view', ['record' => $record])),
+                    Action::make('expertProfile')->label('View expert profile')
+                        ->visible(fn (Application $record): bool => $record->expert !== null && ExpertResource::canView($record->expert))
+                        ->url(fn (Application $record): ?string => $record->expert
+                            ? ExpertResource::getUrl('view', ['record' => $record->expert])
+                            : null),
+                    Action::make('restoreExpertProfile')->label('Restore expert profile')
+                        ->authorize(fn () => ConsultancyEngagement::canAssign(auth()->user()))
+                        ->visible(fn (Application $record): bool => $record->signed_at !== null && $record->expert_id === null)
+                        ->requiresConfirmation()
+                        ->modalDescription('Create a public expert profile using the signed application.')
+                        ->action(function (Application $record): void {
+                            app(ConsultancyEngagement::class)->restoreExpertProfile($record, auth()->user());
+                            $record->refresh();
+                        })
+                        ->successNotificationTitle('Expert profile restored'),
+                    ConsultancyApplicationResource::deleteAction(),
+                ]),
             ])
             ->toolbarActions([
                 DeleteBulkAction::make()
