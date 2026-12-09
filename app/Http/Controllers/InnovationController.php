@@ -32,7 +32,7 @@ class InnovationController extends Controller
                 ->filter(fn (IdeaSubmission $idea) => $idea->isPublicPrototype())
                 ->flatMap(function (IdeaSubmission $idea): array {
                     $images = array_map(
-                        fn (string $path) => route('innovation.prototype-photo', [$idea, basename($path)]),
+                        fn (string $path) => route('innovation.prototype-photo', ['idea' => $idea, 'file' => basename($path)]),
                         $idea->prototype_photos ?? [],
                     );
                     $attachment = $idea->document;
@@ -66,8 +66,11 @@ class InnovationController extends Controller
         ]);
     }
 
-    public function prototypePhoto(IdeaSubmission $idea, string $filename)
+    public function prototypePhoto(Request $request, IdeaSubmission $idea)
     {
+        $filename = $request->query('file');
+        abort_unless(is_string($filename) && preg_match('/\A[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)\z/i', $filename), 404);
+
         $path = 'prototype-photos/'.$idea->getKey().'/'.$filename;
         $disk = Storage::disk('local');
         abort_unless($idea->isPublicPrototype()

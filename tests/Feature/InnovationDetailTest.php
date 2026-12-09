@@ -54,7 +54,11 @@ class InnovationDetailTest extends TestCase
         $this->assertCount(2, $photos);
         Storage::disk('local')->assertExists($photos);
 
-        [$front, $side] = array_map(fn ($path) => route('innovation.prototype-photo', [$idea, basename($path)]), $photos);
+        [$front, $side] = array_map(
+            fn ($path) => route('en.innovation.prototype-photo', ['idea' => $idea, 'file' => basename($path)]),
+            $photos,
+        );
+        $this->assertSame('/en/innovation/prototypes/'.$idea->id.'/photos', parse_url($front, PHP_URL_PATH));
         $this->get('/en/innovation')->assertOk()->assertSeeInOrder([$front, $side], false);
         $attachedPhoto = 'idea-submissions/original.png';
         $public->put($attachedPhoto, $png);
