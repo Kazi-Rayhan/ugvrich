@@ -14,10 +14,10 @@ class AffiliateEnrolment extends Model
     /** Refer prospective students to the University. */
     public const AMBASSADOR = 'ambassador';
 
-    /** Every programme key, in page order, from config/affiliate.php. */
+    /** The slug of every live programme, in page order: the ones a partner may join. */
     public static function programmes(): array
     {
-        return array_keys(config('affiliate.programmes', []));
+        return AffiliateProgramme::live()->pluck('slug')->all();
     }
 
     public const PENDING = 'pending';
@@ -31,5 +31,11 @@ class AffiliateEnrolment extends Model
     public function affiliate(): BelongsTo
     {
         return $this->belongsTo(Affiliate::class);
+    }
+
+    /** The programme row; the programme column holds its slug. */
+    public function programmeRecord(): BelongsTo
+    {
+        return $this->belongsTo(AffiliateProgramme::class, 'programme', 'slug');
     }
 }

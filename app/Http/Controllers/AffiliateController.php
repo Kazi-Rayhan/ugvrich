@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Affiliate;
 use App\Models\AffiliateEnrolment;
+use App\Models\AffiliateProgramme;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,22 +32,19 @@ class AffiliateController extends Controller
 
     public function landing()
     {
-        return view('affiliate.landing', ['programmes' => config('affiliate.programmes')]);
+        return view('affiliate.landing', ['programmes' => AffiliateProgramme::live()->get()]);
     }
 
     public function programme(Request $request, string $programme)
     {
-        $programmes = config('affiliate.programmes');
-        abort_unless(isset($programmes[$programme]), 404);
-
+        $programme = AffiliateProgramme::live()->where('slug', $programme)->firstOrFail();
         $affiliate = $request->user()?->affiliate;
 
         return view('affiliate.programme', [
-            'key' => $programme,
-            'programme' => $programmes[$programme],
-            'enrolment' => $affiliate?->enrolments()->where('programme', $programme)->first(),
+            'programme' => $programme,
+            'enrolment' => $affiliate?->enrolments()->where('programme', $programme->slug)->first(),
             'affiliate' => $affiliate,
-            'others' => collect($programmes)->except($programme)->take(3),
+            'others' => AffiliateProgramme::live()->whereKeyNot($programme->id)->take(3)->get(),
         ]);
     }
 
@@ -80,7 +78,7 @@ class AffiliateController extends Controller
 
         return view('affiliate.join', [
             'step' => $step, 'email' => $email, 'user' => $user,
-            'chosen' => $request->session()->get(self::PROGRAMME_KEY),
+            'chosen' => AffiliateProgramme::live()->where('slug', $request->session()->get(self::PROGRAMME_KEY))->first(),
         ]);
     }
 

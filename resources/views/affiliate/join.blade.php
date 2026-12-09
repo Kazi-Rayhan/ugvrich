@@ -91,7 +91,7 @@
                 <div class="earn-join__aside">
                     <a class="earn-link" href="{{ route('affiliate.landing') }}">{{ __('affiliate.join.back') }}</a>
                     @if ($chosen)
-                        <p class="mb-5 rounded-lg border border-brand-200 bg-brand-50 p-3 text-[15px] font-semibold text-brand-800">{{ __('affiliate.join.chosen', ['programme' => __("affiliate.programmes.$chosen.name")]) }}</p>
+                        <p class="mb-5 rounded-lg border border-brand-200 bg-brand-50 p-3 text-[15px] font-semibold text-brand-800">{{ __('affiliate.join.chosen', ['programme' => $chosen->title]) }}</p>
                     @endif
                     @include('affiliate.partials.path', ['current' => 1, 'compact' => true])
                     <p>{{ __('affiliate.join.note') }}</p>

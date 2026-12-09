@@ -55,7 +55,7 @@
                     <span class="grid size-10 shrink-0 place-items-center rounded-full bg-gold-100 text-[13px] font-bold text-gold-700" aria-hidden="true">{{ $lead->initials() }}</span>
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold text-ink-950">{{ $lead->name }}</p>
-                        <p class="truncate text-[13px] text-ink-600">{{ __("affiliate.programmes.{$lead->programme}.short") }}</p>
+                        <p class="truncate text-[13px] text-ink-600">{{ $lead->programmeName() }}</p>
                     </div>
                     @include('affiliate.dashboard.partials.status', ['status' => $lead->status, 'label' => __('affiliate.leads.statuses.'.$lead->status)])
                 </div>

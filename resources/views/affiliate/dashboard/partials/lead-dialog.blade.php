@@ -4,7 +4,7 @@
     form shows inline ($inline). It reopens by itself after a failed submit.
 --}}
 @php
-    $joined = collect(config('affiliate.programmes'))->filter(fn ($p, $key) => $affiliate->hasJoined($key));
+    $joined = \App\Models\AffiliateProgramme::live()->get()->filter(fn ($p) => $affiliate->hasJoined($p->slug))->keyBy('slug');
     $departments = config('rich.researcher_registration_departments', []);
     $bag = $errors->getBag('lead');
     $selected = old('programme', $preselect ?? $joined->keys()->first());
@@ -31,7 +31,7 @@
                     {{ __('affiliate.leads.programme') }}
                     <select name="programme" class="{{ $field }}" data-lead-select>
                         @foreach ($joined as $key => $programme)
-                            <option value="{{ $key }}" @selected($selected === $key) @if ($programme['courses']) data-courses @endif>{{ __("affiliate.programmes.$key.name") }}</option>
+                            <option value="{{ $key }}" @selected($selected === $key) @if ($programme->asks_course) data-courses @endif>{{ $programme->title }}</option>
                         @endforeach
                     </select>
                     @if ($bag->has('programme'))<span class="text-[13px] font-medium text-rose-700">{{ $bag->first('programme') }}</span>@endif

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Affiliate;
 use App\Models\AffiliateEnrolment;
 use App\Models\AffiliateLead;
+use App\Models\AffiliateProgramme;
 use App\Models\AffiliateWithdrawal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -46,7 +47,7 @@ class AffiliateDashboardController extends Controller
                 'confirmed' => ($counts[AffiliateLead::CONFIRMED] ?? 0) + ($counts[AffiliateLead::PAID] ?? 0),
                 'earned' => $affiliate->earnedMinor(),
             ],
-            'recent' => $affiliate->leads()->latest()->take(5)->get(),
+            'recent' => $affiliate->leads()->with('programmeRecord')->latest()->take(5)->get(),
             'earnings' => $earnings,
             'joined' => $request->session()->get('affiliate_joined'),
         ]);
@@ -56,19 +57,20 @@ class AffiliateDashboardController extends Controller
     {
         return view('affiliate.dashboard.programmes', [
             'affiliate' => $this->affiliate($request),
-            'programmes' => config('affiliate.programmes'),
+            'programmes' => AffiliateProgramme::live()->get(),
         ]);
     }
 
+    /** A live programme, or a closed one the partner had joined, so its history stays reachable. */
     public function programme(Request $request, string $programme)
     {
-        $programmes = config('affiliate.programmes');
-        abort_unless(isset($programmes[$programme]), 404);
+        $affiliate = $this->affiliate($request);
+        $programme = AffiliateProgramme::where('slug', $programme)->firstOrFail();
+        abort_unless($programme->isLive() || ($programme->status === AffiliateProgramme::CLOSED && $affiliate->hasJoined($programme->slug)), 404);
 
         return view('affiliate.dashboard.programme', [
-            'affiliate' => $this->affiliate($request),
-            'key' => $programme,
-            'programme' => $programmes[$programme],
+            'affiliate' => $affiliate,
+            'programme' => $programme,
         ]);
     }
 
@@ -85,7 +87,7 @@ class AffiliateDashboardController extends Controller
             ['status' => AffiliateEnrolment::APPROVED, 'approved_at' => now()],
         );
 
-        $name = __('affiliate.programmes.'.$programme.'.name');
+        $name = AffiliateProgramme::firstWhere('slug', $programme)->title;
 
         return back(fallback: route('affiliate.programmes.index'))
             ->with('status', __('affiliate.dashboard.joined', ['programme' => $name]));
@@ -100,7 +102,7 @@ class AffiliateDashboardController extends Controller
         return view('affiliate.dashboard.leads', [
             'affiliate' => $affiliate,
             'counts' => $affiliate->leads()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
-            'leads' => $affiliate->leads()->when($status, fn ($q) => $q->where('status', $status))->latest()->paginate(20)->withQueryString(),
+            'leads' => $affiliate->leads()->with('programmeRecord')->when($status, fn ($q) => $q->where('status', $status))->latest()->paginate(20)->withQueryString(),
             'status' => $status,
             'joinedProgrammes' => $this->joinedProgrammes($affiliate),
             'newFor' => $request->query('new'),
@@ -110,13 +112,13 @@ class AffiliateDashboardController extends Controller
     public function storeLead(Request $request)
     {
         $affiliate = $this->affiliate($request);
-        $joined = array_keys($this->joinedProgrammes($affiliate));
-        $courses = config('affiliate.programmes.'.$request->input('programme').'.courses')
+        $joined = $this->joinedProgrammes($affiliate);
+        $courses = ($joined[$request->input('programme')] ?? null)?->asks_course
             ? array_keys(config('rich.researcher_registration_departments', []))
             : null;
 
         $data = $request->validateWithBag('lead', [
-            'programme' => ['required', Rule::in($joined)],
+            'programme' => ['required', Rule::in(array_keys($joined))],
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:40', 'regex:/^[0-9০-৯+\-\s()]{6,40}$/u'],
             'course' => $courses ? ['required', Rule::in($courses)] : ['exclude'],
@@ -226,11 +228,12 @@ class AffiliateDashboardController extends Controller
         return $request->user()->affiliate->load('enrolments');
     }
 
-    /** @return array<string, array> the programmes this partner has joined, keyed by slug */
+    /** @return array<string, AffiliateProgramme> the live programmes this partner has joined, keyed by slug */
     private function joinedProgrammes(Affiliate $affiliate): array
     {
-        return collect(config('affiliate.programmes'))
-            ->filter(fn ($p, $key) => $affiliate->hasJoined($key))
+        return AffiliateProgramme::live()->get()
+            ->filter(fn (AffiliateProgramme $p) => $affiliate->hasJoined($p->slug))
+            ->keyBy('slug')
             ->all();
     }
 }

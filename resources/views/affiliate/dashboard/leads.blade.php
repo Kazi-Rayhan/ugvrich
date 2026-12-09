@@ -62,12 +62,12 @@
                                         <span class="min-w-0">
                                             <span class="block font-semibold text-ink-950">{{ $lead->name }}</span>
                                             <span class="block text-[13px] text-ink-600">{{ $lead->phone }}</span>
-                                            <span class="block text-[13px] text-ink-600 sm:hidden">{{ __("affiliate.programmes.{$lead->programme}.short") }}@if ($lead->interest), {{ $lead->interest }}@endif</span>
+                                            <span class="block text-[13px] text-ink-600 sm:hidden">{{ $lead->programmeName() }}@if ($lead->interest), {{ $lead->interest }}@endif</span>
                                         </span>
                                     </div>
                                 </td>
                                 <td class="hidden px-3 py-3 text-ink-700 sm:table-cell">
-                                    {{ __("affiliate.programmes.{$lead->programme}.short") }}
+                                    {{ $lead->programmeName() }}
                                     @if ($lead->interest)<span class="block text-[13px] text-ink-600">{{ $lead->interest }}</span>@endif
                                 </td>
                                 <td class="hidden px-3 py-3 whitespace-nowrap text-ink-700 sm:table-cell">{{ ($lead->expected_on ?? $lead->created_at)->translatedFormat('j M Y') }}</td>

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\AffiliateLeads;
 use App\Filament\Resources\AffiliateLeads\Pages\EditAffiliateLead;
 use App\Filament\Resources\AffiliateLeads\Pages\ListAffiliateLeads;
 use App\Models\AffiliateLead;
+use App\Models\AffiliateProgramme;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -59,9 +60,9 @@ class AffiliateLeadResource extends Resource
 
     public static function programmeOptions(): array
     {
-        return collect(config('affiliate.programmes', []))
-            ->mapWithKeys(fn ($p, string $key) => [$key => __('affiliate.programmes.'.$key.'.name', [], 'en')])
-            ->all();
+        return once(fn () => AffiliateProgramme::ordered()->get()
+            ->mapWithKeys(fn (AffiliateProgramme $p) => [$p->slug => $p->inLocale('title', 'en')])
+            ->all());
     }
 
     public static function statusColor(string $status): string
@@ -92,7 +93,7 @@ class AffiliateLeadResource extends Resource
                     ->afterStateUpdated(function (?string $state, Get $get, Set $set, AffiliateLead $record) {
                         // Offer the programme's fixed reward when a lead is confirmed.
                         if (in_array($state, [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true) && blank($get('reward_minor'))) {
-                            $fixed = config('affiliate.programmes.'.$record->programme.'.reward_minor');
+                            $fixed = $record->programmeRecord?->reward_minor;
                             $set('reward_minor', $fixed === null ? null : $fixed / 100);
                         }
                     }),

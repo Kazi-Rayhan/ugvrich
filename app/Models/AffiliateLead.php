@@ -44,6 +44,18 @@ class AffiliateLead extends Model
         return $this->belongsTo(Affiliate::class);
     }
 
+    /** The programme row; the programme column holds its slug. */
+    public function programmeRecord(): BelongsTo
+    {
+        return $this->belongsTo(AffiliateProgramme::class, 'programme', 'slug');
+    }
+
+    /** The programme's short name, or the stored slug if the programme is gone. */
+    public function programmeName(): string
+    {
+        return $this->programmeRecord?->shortName() ?? $this->programme;
+    }
+
     public function initials(): string
     {
         $words = preg_split('/\s+/u', trim($this->name)) ?: [];
