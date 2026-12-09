@@ -274,6 +274,7 @@ class IdeaSubmissionTest extends TestCase
                 'account_designation' => 'Lecturer',
             ];
             if ($role === 'member') {
+                unset($account['account_phone']);
                 $this->from($teamUrl)->post($accountUrl, $account)->assertSessionHasErrors('account_organization');
                 $account['account_organization'] = 'Campus Sustainability Foundation';
             }
@@ -283,7 +284,7 @@ class IdeaSubmissionTest extends TestCase
             $membership = $user->innovatorMembership;
             $this->assertSame($role, $membership->team_role);
             $this->assertSame($role === 'supervisor', $user->canSuperviseInnovatorIdea());
-            $this->assertSame('01700000000', $user->registrationProfile()['phone']);
+            $this->assertSame($account['account_phone'] ?? null, $user->registrationProfile()['phone']);
             $this->assertSame($account['account_organization'] ?? null, $user->registrationProfile()['organization']);
             $roster[$field] = $membership->member_code;
             $this->assertSame($roster, session()->getOldInput());

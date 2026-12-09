@@ -25,7 +25,7 @@
         @foreach ([
             'account_name' => ['Full name', 'text', 150],
             'account_email' => ['Email', 'email', 180],
-            'account_phone' => ['Phone', 'tel', 40],
+            'account_phone' => ['Phone (optional)', 'tel', 40],
             'account_student_id' => ['Student ID', 'text', 60],
             'account_designation' => ['Designation', 'text', 150],
             'account_organization' => ['Organization name', 'text', 150],

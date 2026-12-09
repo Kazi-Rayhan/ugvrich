@@ -23,7 +23,7 @@ class CreateIdeaTeamAccountController
             'account_role' => ['required', Rule::in(['leader', 'supervisor', 'member'])],
             'account_name' => ['required', 'string', 'max:150'],
             'account_email' => ['required', 'email:rfc', 'max:180'],
-            'account_phone' => ['required', 'string', 'max:40'],
+            'account_phone' => ['nullable', 'string', 'max:40'],
             'account_member_type' => ['required', Rule::in($request->input('account_role') === 'supervisor' ? ['lecturer'] : ['student', 'lecturer', 'partner'])],
             'account_affiliation' => ['required', Rule::in(['ugv', 'external'])],
             'account_student_id' => ['exclude_unless:account_member_type,student', 'required', 'string', 'max:60'],
@@ -46,7 +46,7 @@ class CreateIdeaTeamAccountController
                     'role' => User::INNOVATOR,
                 ]);
                 $user->profile()->update([
-                    'phone' => $data['account_phone'],
+                    'phone' => $data['account_phone'] ?? null,
                     'organization' => $data['account_organization'] ?? null,
                 ]);
 
