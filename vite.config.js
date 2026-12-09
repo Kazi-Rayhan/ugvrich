@@ -11,7 +11,7 @@ export default defineConfig({
     },
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/css/client-portal.css', 'resources/js/app.js', 'resources/js/consultancy-registration.js', 'resources/js/summernote.js'],
+            input: ['resources/css/app.css', 'resources/css/client-portal.css', 'resources/js/app.js', 'resources/js/admin-idea-submission.js', 'resources/js/consultancy-registration.js', 'resources/js/summernote.js'],
             refresh: true,
             fonts: [
                 bunny('Plus Jakarta Sans', {

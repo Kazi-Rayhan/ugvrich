@@ -1,0 +1,1 @@
+import{n as e,t}from"./idea-team-scanner-DNi3ySgP.js";document.addEventListener(`alpine:init`,()=>{window.Alpine.data(`ideaWizard`,e),window.Alpine.data(`ideaTeamScanner`,t)});

@@ -32,7 +32,6 @@ class IdeaSubmissionController extends Controller
     {
         return view('pages.admin-idea-team', [
             'selectedIds' => $request->session()->get(self::ADMIN_TEAM.'.'.$request->user()->id, []),
-            'returnUrl' => IdeaSubmissionResource::getUrl('index', panel: 'admin'),
         ]);
     }
 
@@ -56,7 +55,7 @@ class IdeaSubmissionController extends Controller
             'team_member_ids' => $roster->where('assignment_role', 'member')->pluck('member_code')->implode(', '),
         ]);
 
-        return redirect()->route('admin.ideas.create.proposal');
+        return redirect()->route('filament.admin.resources.idea-submissions.create.proposal');
     }
 
     public function adminCreate(Request $request)
@@ -64,7 +63,7 @@ class IdeaSubmissionController extends Controller
         $team = $request->session()->get(self::ADMIN_TEAM.'.'.$request->user()->id, []);
         $leader = $this->findAdminLeader($team['leader_code'] ?? '');
         if (! $leader || $leader->id !== $team['leader_id']) {
-            return redirect()->route('admin.ideas.create.team');
+            return redirect()->route('filament.admin.resources.idea-submissions.create.team');
         }
 
         return view('pages.submit-idea', [
@@ -81,14 +80,14 @@ class IdeaSubmissionController extends Controller
         $team = $request->session()->get($key, []);
         $leader = $this->findAdminLeader($team['leader_code'] ?? '');
         if (! $leader || $leader->id !== $team['leader_id'] || $request->input('team_token') !== $team['token']) {
-            return redirect()->route('admin.ideas.create.team')
+            return redirect()->route('filament.admin.resources.idea-submissions.create.team')
                 ->withErrors(['leader_code' => 'Confirm the team before submitting the proposal.']);
         }
 
         try {
             $roster = $teams->resolveSubmissionTeam($team, $leader);
         } catch (ValidationException $exception) {
-            throw $exception->redirectTo(route('admin.ideas.create.team'));
+            throw $exception->redirectTo(route('filament.admin.resources.idea-submissions.create.team'));
         }
 
         $idea = $this->saveSubmission($request, $teams, $leader, $roster, wizard: true);

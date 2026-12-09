@@ -18,7 +18,7 @@ class ListIdeaSubmissions extends ListRecords
             Action::make('create')
                 ->label('Create Idea Submission')
                 ->icon('heroicon-o-plus')
-                ->url(route('admin.ideas.create.team'))
+                ->url(route('filament.admin.resources.idea-submissions.create.team'))
                 ->visible(fn () => IdeaSubmissionResource::canCreate()),
             PdfExport::headerAction('exports.idea-submissions'),
         ];

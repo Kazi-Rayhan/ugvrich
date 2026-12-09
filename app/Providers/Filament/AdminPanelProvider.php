@@ -4,6 +4,11 @@ namespace App\Providers\Filament;
 
 use App\Filament\Resources\Innovations\Pages\CreateInnovation;
 use App\Filament\Resources\Innovations\Pages\EditInnovation;
+use App\Http\Controllers\Admin\CreateIdeaTeamAccountController;
+use App\Http\Controllers\IdeaSubmissionController;
+use App\Models\IdeaSubmission;
+use App\Models\User;
+use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\SetEngagementAdminLocale;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -29,6 +34,16 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->id('admin')
+            ->authenticatedRoutes(function (): void {
+                Route::middleware(['can:viewAny,'.IdeaSubmission::class, 'can:create,'.IdeaSubmission::class])
+                    ->prefix('idea-submissions/create')->name('resources.idea-submissions.create.')->group(function () {
+                        Route::get('/team', [IdeaSubmissionController::class, 'adminTeam'])->name('team');
+                        Route::post('/team', [IdeaSubmissionController::class, 'saveAdminTeam'])->middleware('throttle:10,1')->name('team.store');
+                        Route::post('/account', CreateIdeaTeamAccountController::class)->middleware(['can:create,'.User::class, 'throttle:10,1'])->name('account');
+                        Route::get('/proposal', [IdeaSubmissionController::class, 'adminCreate'])->name('proposal');
+                        Route::post('/proposal', [IdeaSubmissionController::class, 'adminStore'])->middleware('throttle:10,1')->name('store');
+                    });
+            })
             ->databaseNotifications()
             ->path('admin')
             ->login()

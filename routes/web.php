@@ -8,9 +8,7 @@ use App\Http\Controllers\Admin\SignatureImageController;
 use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
 use App\Http\Controllers\Admin\UpdateIdeaOwnerShareController;
 use App\Http\Controllers\ConsultancyExpertController;
-use App\Http\Controllers\IdeaSubmissionController;
 use App\Http\Middleware\SetLocale;
-use App\Models\IdeaSubmission;
 use App\Models\User;
 use App\Notifications\InnovatorWelcome;
 use Illuminate\Support\Facades\Route;
@@ -56,14 +54,6 @@ Route::middleware('auth')->prefix('admin/print')->name('sales.')->group(function
 // "Export PDF" on the idea submissions list.
 Route::middleware('auth')->get('/admin/export/idea-submissions', IdeaSubmissionExportController::class)
     ->name('exports.idea-submissions');
-
-Route::middleware(['auth', 'can:viewAny,'.IdeaSubmission::class, 'can:create,'.IdeaSubmission::class])
-    ->prefix('admin/idea-submissions/create')->name('admin.ideas.create.')->group(function () {
-        Route::get('/team', [IdeaSubmissionController::class, 'adminTeam'])->name('team');
-        Route::post('/team', [IdeaSubmissionController::class, 'saveAdminTeam'])->middleware('throttle:10,1')->name('team.store');
-        Route::get('/proposal', [IdeaSubmissionController::class, 'adminCreate'])->name('proposal');
-        Route::post('/proposal', [IdeaSubmissionController::class, 'adminStore'])->middleware('throttle:10,1')->name('store');
-    });
 
 Route::middleware('auth')->get('/admin/idea-submissions/{idea}/attachments/{index}', [\App\Http\Controllers\IdeaSubmissionController::class, 'attachment'])
     ->where('index', '[0-4]|letter')->name('admin.ideas.attachment');

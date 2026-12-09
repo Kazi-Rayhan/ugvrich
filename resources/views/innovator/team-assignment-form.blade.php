@@ -26,5 +26,8 @@
     </div>
     <video x-ref="video" x-show="scanning" x-cloak autoplay playsinline muted class="mt-3 max-h-80 w-full max-w-md rounded-lg bg-navy-900"></video>
     <p x-show="message" x-cloak x-text="message" aria-live="polite" class="mt-2 text-sm text-ink-700"></p>
-    <button type="submit" class="btn-primary mt-3">{{ $button }}</button>
+    <button type="submit" class="btn-primary mt-3" @if ($accountForm ?? false) formnovalidate @endif>{{ $button }}</button>
+    @if ($accountForm ?? false)
+        @include('pages.partials.admin-idea-team-account')
+    @endif
 </form>
