@@ -189,6 +189,62 @@ class IdeaSubmissionTest extends TestCase
         $this->get('/innovator/ideas/create')->assertOk()->assertSeeText('প্রয়োজনীয় বাজেট');
     }
 
+    public function test_admin_can_create_a_proposal_for_an_innovator_and_assign_the_team(): void
+    {
+        $admin = User::factory()->create();
+        [$leader, $supervisor, $member] = User::factory()->count(3)->create(['role' => User::INNOVATOR])->all();
+        foreach ([[$leader, 'LEADER', 'member'], [$supervisor, 'SUPERVISOR', 'supervisor'], [$member, 'MEMBER', 'member']] as [$user, $code, $role]) {
+            $user->innovatorMembership()->create([
+                'member_code' => 'INV-'.$code,
+                'member_type' => $role === 'supervisor' ? 'lecturer' : 'student',
+                'affiliation' => 'ugv',
+                'team_role' => $role,
+            ]);
+        }
+
+        $teamUrl = route('admin.ideas.create.team');
+        $proposalUrl = route('admin.ideas.create.proposal');
+        $this->actingAs($leader)->get($teamUrl)->assertForbidden();
+        $this->post(route('admin.ideas.create.store'))->assertForbidden();
+
+        $this->actingAs($admin)->get(route('filament.admin.resources.idea-submissions.index'))
+            ->assertOk()->assertSee('Create Idea Submission');
+        $this->get($proposalUrl)->assertRedirect($teamUrl);
+        $this->get($teamUrl)->assertOk()->assertSee('Team leader membership ID');
+        $this->from($teamUrl)->post(route('admin.ideas.create.team.store'), ['leader_code' => 'INV-LEADER'])
+            ->assertSessionHasErrors('supervisor_ids');
+        $this->post(route('admin.ideas.create.team.store'), [
+            'leader_code' => 'INV-LEADER',
+            'supervisor_ids' => 'INV-SUPERVISOR',
+            'team_member_ids' => 'INV-MEMBER',
+        ])->assertRedirect($proposalUrl);
+
+        $form = $this->get($proposalUrl)->assertOk()->assertSeeText($leader->name);
+        $token = session('admin_idea_submission_team.'.$admin->id.'.token');
+        $form->assertSee('name="team_token" value="'.$token.'"', false);
+        $response = $this->from($proposalUrl)->post(route('admin.ideas.create.store'), [
+            'team_token' => $token,
+            'phone' => '01700000000',
+            'title' => 'Admin-entered proposal',
+            'area' => 'other',
+            'problem' => 'Campus waste is hard to sort.',
+            'solution' => 'A labeled sorting station.',
+            'own_idea' => '1',
+            'contact' => '1',
+            'profit_share' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $idea = IdeaSubmission::sole();
+        $response->assertRedirect(route('filament.admin.resources.idea-submissions.view', $idea));
+        $this->assertSame($leader->id, $idea->user_id);
+        $this->assertSame($leader->id, $idea->team_leader_id);
+        $this->assertSame($leader->email, $idea->email);
+        $this->assertEquals([
+            $supervisor->id => 'supervisor',
+            $member->id => 'member',
+        ], $idea->team->mapWithKeys(fn (User $user) => [$user->id => $user->pivot->team_role])->all());
+    }
+
     public function test_an_idea_is_stored_with_its_attachment(): void
     {
         Storage::fake('public');

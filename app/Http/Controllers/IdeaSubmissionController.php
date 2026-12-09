@@ -2,17 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Http\Middleware\RequireIdeaSupervisor;
 use App\Models\IdeaSubmission;
 use App\Models\InnovationArea;
+use App\Models\InnovatorMembership;
 use App\Models\User;
 use App\Services\InnovatorIdeaTeam;
 use App\Support\Money;
 use App\Support\Site;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -21,6 +26,84 @@ use Throwable;
  */
 class IdeaSubmissionController extends Controller
 {
+    private const ADMIN_TEAM = 'admin_idea_submission_team';
+
+    public function adminTeam(Request $request)
+    {
+        return view('pages.admin-idea-team', [
+            'selectedIds' => $request->session()->get(self::ADMIN_TEAM.'.'.$request->user()->id, []),
+            'returnUrl' => IdeaSubmissionResource::getUrl('index', panel: 'admin'),
+        ]);
+    }
+
+    public function saveAdminTeam(Request $request, InnovatorIdeaTeam $teams)
+    {
+        $input = $request->validate(InnovatorIdeaTeam::RULES + [
+            'leader_code' => ['required', 'string', 'max:800'],
+        ]);
+        $leader = $this->findAdminLeader($input['leader_code']);
+        if (! $leader) {
+            throw ValidationException::withMessages(['leader_code' => 'Enter a valid innovator membership ID for the team leader.']);
+        }
+
+        $roster = $teams->resolveSubmissionTeam($input, $leader);
+        $request->session()->put(self::ADMIN_TEAM.'.'.$request->user()->id, [
+            'token' => (string) Str::uuid(),
+            'leader_code' => $leader->innovatorMembership->member_code,
+            'leader_id' => $leader->id,
+            'supervisor_ids' => $roster->where('assignment_role', 'supervisor')
+                ->where('user_id', '!=', $leader->id)->first()?->member_code,
+            'team_member_ids' => $roster->where('assignment_role', 'member')->pluck('member_code')->implode(', '),
+        ]);
+
+        return redirect()->route('admin.ideas.create.proposal');
+    }
+
+    public function adminCreate(Request $request)
+    {
+        $team = $request->session()->get(self::ADMIN_TEAM.'.'.$request->user()->id, []);
+        $leader = $this->findAdminLeader($team['leader_code'] ?? '');
+        if (! $leader || $leader->id !== $team['leader_id']) {
+            return redirect()->route('admin.ideas.create.team');
+        }
+
+        return view('pages.submit-idea', [
+            'innovator' => $leader,
+            'profileFields' => $this->submissionProfile($leader),
+            'areas' => $this->submissionAreas(),
+            'adminTeamToken' => $team['token'],
+        ]);
+    }
+
+    public function adminStore(Request $request, InnovatorIdeaTeam $teams)
+    {
+        $key = self::ADMIN_TEAM.'.'.$request->user()->id;
+        $team = $request->session()->get($key, []);
+        $leader = $this->findAdminLeader($team['leader_code'] ?? '');
+        if (! $leader || $leader->id !== $team['leader_id'] || $request->input('team_token') !== $team['token']) {
+            return redirect()->route('admin.ideas.create.team')
+                ->withErrors(['leader_code' => 'Confirm the team before submitting the proposal.']);
+        }
+
+        try {
+            $roster = $teams->resolveSubmissionTeam($team, $leader);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route('admin.ideas.create.team'));
+        }
+
+        $idea = $this->saveSubmission($request, $teams, $leader, $roster, wizard: true);
+        $request->session()->forget($key);
+
+        return redirect()->to($request->user()->can('view', $idea)
+            ? IdeaSubmissionResource::getUrl('view', ['record' => $idea], panel: 'admin')
+            : IdeaSubmissionResource::getUrl('index', panel: 'admin'));
+    }
+
+    private function findAdminLeader(string $code): ?User
+    {
+        return InnovatorMembership::query()->where('member_code', Str::upper(trim($code)))->first()?->user;
+    }
+
     public function create(Request $request, Site $site)
     {
         if (! $site->ideasOpen()) {
@@ -48,10 +131,29 @@ class IdeaSubmissionController extends Controller
         if (! $site->ideasOpen()) {
             return redirect()->route('ideas.create');
         }
-        $request->merge($wizard ? $this->submissionProfile($user) : ['email' => $user->email]);
-
-        $areas = $wizard ? $this->submissionAreas() : [];
         $roster = $request->attributes->get(RequireIdeaSupervisor::class) ?? collect();
+        $idea = $this->saveSubmission($request, $teams, $user, $roster, $wizard);
+        $request->session()->forget([
+            InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id,
+            InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id,
+        ]);
+
+        return redirect()
+            ->route('ideas.thanks')
+            ->with('idea_submission', [
+                'id' => $idea->id,
+                'reference' => $idea->reference,
+                'name' => $idea->name,
+                'title' => $idea->title,
+                'email' => $idea->email,
+                'account' => 'existing',
+            ]);
+    }
+
+    private function saveSubmission(Request $request, InnovatorIdeaTeam $teams, User $user, Collection $roster, bool $wizard): IdeaSubmission
+    {
+        $request->merge($wizard ? $this->submissionProfile($user) : ['email' => $user->email]);
+        $areas = $wizard ? $this->submissionAreas() : [];
         if ($wizard && is_array($request->input('items'))) {
             $request->merge(['items' => array_filter($request->input('items'), fn ($item) => ! is_array($item) || collect($item)->contains(fn ($value) => $value !== null && $value !== '')
             )]);
@@ -158,21 +260,8 @@ class IdeaSubmissionController extends Controller
         }
 
         $teams->notify($idea, $added->where('user_id', '!=', $user->id));
-        $request->session()->forget([
-            InnovatorIdeaTeam::PENDING_SUPERVISORS.'.'.$user->id,
-            InnovatorIdeaTeam::PENDING_MEMBERS.'.'.$user->id,
-        ]);
 
-        return redirect()
-            ->route('ideas.thanks')
-            ->with('idea_submission', [
-                'id' => $idea->id,
-                'reference' => $idea->reference,
-                'name' => $idea->name,
-                'title' => $idea->title,
-                'email' => $idea->email,
-                'account' => 'existing',
-            ]);
+        return $idea;
     }
 
     private function submissionAreas(): array

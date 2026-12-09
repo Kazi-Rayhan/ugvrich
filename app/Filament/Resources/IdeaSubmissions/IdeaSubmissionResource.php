@@ -180,12 +180,6 @@ class IdeaSubmissionResource extends Resource
         return IdeaSubmissionsTable::configure($table);
     }
 
-    public static function canCreate(): bool
-    {
-        // Ideas only ever arrive through the public form.
-        return false;
-    }
-
     public static function getPages(): array
     {
         return [

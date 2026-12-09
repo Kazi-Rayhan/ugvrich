@@ -14,7 +14,7 @@ export default (initial, roles, areas, hasErrors, profileFields, userId) => ({
         if (!hasErrors) {
             try {
                 let stored = JSON.parse(sessionStorage.getItem(this.storageKey));
-                if (!stored) {
+                if (!stored && typeof userId === 'number') {
                     const previous = JSON.parse(sessionStorage.getItem('ugvrich.idea-draft'));
                     if (previous?.email === profileFields.email) {
                         stored = previous;

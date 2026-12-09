@@ -81,7 +81,9 @@ export default () => ({
 
         const input = this.$el.elements.namedItem(field);
         const existing = input.value.trim();
-        if (!existing.toUpperCase().split(/[\s,]+/).includes(code)) {
+        if (field === 'leader_code') {
+            input.value = code;
+        } else if (!existing.toUpperCase().split(/[\s,]+/).includes(code)) {
             input.value = existing ? existing + '\n' + code : code;
         }
 

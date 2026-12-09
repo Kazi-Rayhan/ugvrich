@@ -10,8 +10,8 @@
     <div class="grid gap-3 sm:grid-cols-2">
         @foreach ($fields as $field => $scanLabel)
             <label class="grid gap-1 text-sm font-semibold text-ink-700">
-                {{ __('innovator.membership.'.($fieldLabels[$field] ?? $field)) }}
-                <textarea name="{{ $field }}" rows="2" maxlength="800" spellcheck="false" class="rounded-lg border border-ink-300 p-2 font-mono text-xs" placeholder="INV-…" @required(isset($fieldLabels) && $field === 'supervisor_ids')>{{ old($field, $selectedIds[$field] ?? null) }}</textarea>
+                {{ $labelOverrides[$field] ?? __('innovator.membership.'.($fieldLabels[$field] ?? $field)) }}
+                <textarea name="{{ $field }}" rows="2" maxlength="800" spellcheck="false" class="rounded-lg border border-ink-300 p-2 font-mono text-xs" placeholder="INV-…" @required(in_array($field, $requiredFields ?? (isset($fieldLabels) ? ['supervisor_ids'] : []), true))>{{ old($field, $selectedIds[$field] ?? null) }}</textarea>
                 @error($field)
                     <span class="text-sm text-red-700">{{ $message }}</span>
                 @enderror
@@ -20,7 +20,7 @@
     </div>
     <div class="mt-3 flex flex-wrap items-center gap-3" x-cloak>
         @foreach ($fields as $field => $scanLabel)
-            <button type="button" class="btn-ghost" @click="start('{{ $field }}')" :disabled="scanning">{{ __('innovator.membership.'.$scanLabel) }}</button>
+            <button type="button" class="btn-ghost" @click="start('{{ $field }}')" :disabled="scanning">{{ $scanLabelOverrides[$field] ?? __('innovator.membership.'.$scanLabel) }}</button>
         @endforeach
         <button type="button" class="btn-ghost" x-show="scanning" @click="stop()">{{ __('innovator.membership.stop_scan') }}</button>
     </div>

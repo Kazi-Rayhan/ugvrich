@@ -13,6 +13,10 @@
         $money = fn (int $paisa) => number_format(intdiv($paisa, 100)).($paisa % 100 === 0 ? '' : '.'.str_pad((string) ($paisa % 100), 2, '0', STR_PAD_LEFT));
         $canHandle = auth()->user()->can('update', $idea);
         $owner = $idea->user;
+        $leader = $idea->team_leader_id && $idea->team_leader_id !== $idea->user_id
+            ? \App\Models\User::find($idea->team_leader_id)
+            : $owner;
+        $team = $idea->team;
         $ownerEmail = $owner?->email ?: $idea->email;
         $canEmailOwner = filter_var($ownerEmail, FILTER_VALIDATE_EMAIL);
         $canMessageOwner = $owner?->isInnovator();
@@ -315,6 +319,18 @@
                         @if ($canHandle)<button type="button" @click="logCall()">Log a phone call</button>@endif
                     </div>
                 </section>
+
+                @if ($leader || $team->isNotEmpty())
+                    <section class="idea-detail-card">
+                        <h2>Idea team</h2>
+                        @if ($leader)
+                            <p><strong>Team leader</strong> {{ $leader->name }}</p>
+                        @endif
+                        @foreach ($team as $person)
+                            <p><strong>{{ $person->pivot->team_role === 'supervisor' ? 'Supervisor' : 'Team member' }}</strong> {{ $person->name }}</p>
+                        @endforeach
+                    </section>
+                @endif
 
                 <section id="owner-share" class="idea-detail-card">
                     <div class="idea-detail-card-heading">
