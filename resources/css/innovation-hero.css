@@ -1,0 +1,184 @@
+.innovation-hero {
+    --hero-ink: #07111e;
+    --hero-lime: #d7ff81;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--hero-ink);
+    color: white;
+}
+
+.innovation-hero__visual {
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 25%;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.innovation-hero__visual video,
+.innovation-hero__visual::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.innovation-hero__visual video {
+    object-fit: cover;
+    object-position: 62% center;
+}
+
+.innovation-hero__visual::after {
+    content: '';
+    background:
+        linear-gradient(90deg, var(--hero-ink), rgb(7 17 30 / 73%) 20%, transparent 69%),
+        linear-gradient(0deg, var(--hero-ink), transparent 34%);
+}
+
+.innovation-hero__orbit {
+    position: absolute;
+    inset: 3% -6% auto auto;
+    width: min(70%, 46rem);
+    opacity: .55;
+    animation: innovation-hero-drift 14s ease-in-out infinite alternate;
+}
+
+.innovation-hero__body {
+    position: relative;
+    display: grid;
+    min-height: clamp(34rem, 72svh, 54rem);
+    align-items: center;
+    padding-block: clamp(4.25rem, 9vh, 8rem);
+}
+
+.innovation-hero__copy {
+    max-width: 45rem;
+    animation: innovation-hero-enter 750ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.innovation-hero__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    color: var(--hero-lime);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+
+.innovation-hero__eyebrow::before {
+    width: 1.25rem;
+    height: 2px;
+    background: currentColor;
+    content: '';
+}
+
+.innovation-hero__heading {
+    max-width: 13ch;
+    margin-top: 1.35rem;
+    color: white;
+    font: 800 clamp(2.8rem, 7vw, 6.8rem) / .98 var(--font-display);
+    letter-spacing: -.055em;
+    text-wrap: balance;
+}
+
+.innovation-hero__heading span {
+    color: var(--hero-lime);
+}
+
+.innovation-hero__lead {
+    max-width: 48ch;
+    margin-top: 1.5rem;
+    color: #d3dce5;
+    font-size: clamp(1rem, 1.45vw, 1.15rem);
+    line-height: 1.65;
+}
+
+.innovation-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+    margin-top: 2rem;
+}
+
+.innovation-hero__button,
+.innovation-hero__playback {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    border: 1px solid rgb(255 255 255 / 26%);
+    border-radius: 999px;
+    background: rgb(7 17 30 / 68%);
+    color: white;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+.innovation-hero__button {
+    padding: .65rem 1rem;
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.innovation-hero__button--primary,
+.innovation-hero__button:hover,
+.innovation-hero__playback:hover {
+    border-color: var(--hero-lime);
+    background: var(--hero-lime);
+    color: var(--hero-ink);
+}
+
+.innovation-hero__playback {
+    position: absolute;
+    inset: auto var(--gutter, 1.5rem) 1.5rem auto;
+    width: 2.75rem;
+}
+
+.innovation-hero :is(a, button):focus-visible {
+    outline: 2px solid var(--hero-lime);
+    outline-offset: 3px;
+}
+
+.innovation-hero__nav {
+    border-top: 1px solid rgb(255 255 255 / 14%);
+    background: rgb(7 17 30 / 82%);
+}
+
+@keyframes innovation-hero-enter {
+    from { opacity: 0; transform: translateY(1rem); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes innovation-hero-drift {
+    to { transform: translate(-1.75rem, 1rem) rotate(-5deg); }
+}
+
+@media (max-width: 48rem) {
+    .innovation-hero__visual {
+        inset: 0 0 auto;
+        height: clamp(15rem, 58vw, 26rem);
+    }
+
+    .innovation-hero__visual::after {
+        background: linear-gradient(0deg, var(--hero-ink), transparent 61%);
+    }
+
+    .innovation-hero__body {
+        min-height: auto;
+        padding-block: clamp(12rem, 49vw, 22rem) 5rem;
+    }
+
+    .innovation-hero__heading {
+        line-height: 1.04;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .innovation-hero__copy,
+    .innovation-hero__orbit {
+        animation: none;
+    }
+}

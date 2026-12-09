@@ -53,56 +53,54 @@
         $heroVideo = $site->get('innovation_video');
     @endphp
 
-    {{-- Hero, in the same voice as the Services and Research pages: navy, a
-         pill eyebrow and the highlighted phrase. A video from Site Settings
-         plays behind it. The strip at the foot jumps to each part below. --}}
-    <section class="relative isolate overflow-hidden bg-navy-700 text-white">
-        @if ($heroVideo)
-            {{-- Muted, looped and decorative. With reduced motion it stays on its first frame. --}}
-            <video class="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover"
-                   autoplay muted loop playsinline preload="auto"
-                   x-data x-init="if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $el.removeAttribute('autoplay'); $el.pause() }"
-                   aria-hidden="true" tabindex="-1">
-                <source src="{{ Storage::url($heroVideo) }}" type="{{ str_ends_with(strtolower($heroVideo), '.webm') ? 'video/webm' : 'video/mp4' }}">
+    <section class="innovation-hero" aria-labelledby="innovation-hero-heading" x-data="{ playing: false }">
+        <div class="innovation-hero__visual" aria-hidden="true">
+            <video id="innovation-hero-video" x-ref="film"
+                   x-init="if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $el.play().catch(() => {})"
+                   @play="playing = true" @pause="playing = false"
+                   poster="{{ asset('media/solar-car-poster.jpg') }}" muted loop playsinline preload="none" tabindex="-1">
+                @if ($heroVideo)
+                    <source src="{{ Storage::url($heroVideo) }}" type="{{ str_ends_with(strtolower($heroVideo), '.webm') ? 'video/webm' : 'video/mp4' }}">
+                @endif
+                <source src="{{ asset('media/solar-car.webm') }}" type="video/webm">
+                <source src="{{ asset('media/solar-car-new.mp4') }}" type="video/mp4">
             </video>
-            <div class="pointer-events-none absolute inset-0 -z-10 bg-navy-900/70" aria-hidden="true"></div>
-            <div class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-navy-900/90 via-navy-800/60 to-transparent" aria-hidden="true"></div>
-        @else
-            <div class="pointer-events-none absolute inset-0 -z-10 text-white grid-overlay opacity-[0.15]" aria-hidden="true"></div>
-            <div class="pointer-events-none absolute -right-40 -top-48 -z-10 h-[34rem] w-[34rem] rounded-full bg-brand-600/35 blur-[130px]" aria-hidden="true"></div>
-            <div class="pointer-events-none absolute -bottom-52 -left-32 -z-10 h-[30rem] w-[30rem] rounded-full border border-white/10" aria-hidden="true"></div>
-        @endif
-
-        <div class="container-rich py-16 sm:py-20">
-            <p class="reveal eyebrow-invert">{{ __('site.innovation.hero_eyebrow') }}</p>
-
-            <h1 class="reveal mt-7 max-w-4xl font-display text-[38px] font-bold leading-[1.05] tracking-[-0.03em] !text-white sm:text-[58px]">
-                {!! __('site.innovation.hero_title') !!}
-            </h1>
-
-            <p class="reveal mt-7 max-w-2xl text-[17.5px] leading-[1.8] text-white/75">{{ __('site.innovation.hero_lead') }}</p>
-
-            <div class="reveal mt-10 flex flex-wrap gap-3">
-                <a href="#areas" class="btn-invert px-7 py-4 text-[15px]">
-                    {{ __('site.innovation.explore_areas') }}
-                </a>
-                <a href="{{ route('innovation.screening') }}"
-                   class="group inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 border-brand-400 bg-transparent px-7 py-[14px] text-[15px] font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:border-brand-500 hover:bg-brand-600">
-                    {{ __('site.screening.nav') }}
-                    <x-ui-icon name="arrow-up-right" class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
-                @ideasopen
-                <x-idea-action class="btn-lead group" icon="arrow-right" icon-class="relative h-[18px] w-[18px] transition-transform duration-300 group-hover:translate-x-1" />
-                @endideasopen
-            </div>
+            <img class="innovation-hero__orbit" src="{{ asset('media/prototype-orbits.svg') }}" alt="" decoding="async">
         </div>
 
-        {{-- The sections, by name --}}
-        <nav class="border-t border-white/10" aria-label="{{ $doc['title'] }}">
-            <div class="container-rich flex gap-1 overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div class="container-rich innovation-hero__body">
+            <div class="innovation-hero__copy">
+                <p class="innovation-hero__eyebrow">{{ __('site.innovation.hero_eyebrow') }}</p>
+                <h1 id="innovation-hero-heading" class="innovation-hero__heading">{!! __('site.innovation.hero_title') !!}</h1>
+                <p class="innovation-hero__lead">{{ __('site.innovation.hero_lead') }}</p>
+
+                <div class="innovation-hero__actions">
+                    <a href="#areas" class="innovation-hero__button innovation-hero__button--primary">
+                        {{ __('site.innovation.explore_areas') }}
+                        <x-ui-icon name="arrow-right" class="size-4" aria-hidden="true" />
+                    </a>
+                    <a href="{{ route('innovation.screening') }}" class="innovation-hero__button">
+                        {{ __('site.screening.nav') }}
+                        <x-ui-icon name="arrow-up-right" class="size-4" aria-hidden="true" />
+                    </a>
+                    @ideasopen
+                    <x-idea-action class="innovation-hero__button" icon="arrow-up-right" icon-class="relative size-4" />
+                    @endideasopen
+                </div>
+            </div>
+            <button type="button" class="innovation-hero__playback" x-cloak aria-controls="innovation-hero-video"
+                    @click="if (playing) $refs.film.pause(); else $refs.film.play().catch(() => {})"
+                    :aria-label="playing ? @js(__('site.innovation.pause_video')) : @js(__('site.innovation.play_video'))">
+                <span x-show="playing"><x-ui-icon name="pause" class="size-5" aria-hidden="true" /></span>
+                <span x-show="!playing"><x-ui-icon name="play" class="size-5" aria-hidden="true" /></span>
+            </button>
+        </div>
+
+        <nav class="innovation-hero__nav" aria-label="{{ $doc['title'] }}">
+            <div class="container-rich flex gap-2 overflow-x-auto py-3">
                 @foreach ($sections as $anchor)
                     <a href="#{{ $anchor }}"
-                       class="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-white/55 transition hover:bg-white/10 hover:text-white">
+                       class="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium text-white/75 transition hover:bg-white/10 hover:text-white">
                         {{ match ($anchor) {
                             'areas' => __('site.innovation.catalogue_eyebrow'),
                             'prototypes' => __('site.innovation.prototype_phase'),

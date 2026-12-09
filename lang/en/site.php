@@ -371,6 +371,8 @@ return [
 
     'innovation' => [
         'prototype_phase' => 'Upcoming',
+        'pause_video' => 'Pause background video',
+        'play_video' => 'Play background video',
         'catalogue_eyebrow' => 'Innovation areas',
         'catalogue_heading' => 'Our <span class="text-highlight-ink">Innovations</span>',
         'funding_sources' => 'Sources',

@@ -372,6 +372,8 @@ return [
 
     'innovation' => [
         'prototype_phase' => 'আসন্ন',
+        'pause_video' => 'পটভূমির ভিডিও থামান',
+        'play_video' => 'পটভূমির ভিডিও চালান',
         'catalogue_eyebrow' => 'উদ্ভাবনের ক্ষেত্র',
         'catalogue_heading' => 'আমাদের <span class="text-highlight-ink">উদ্ভাবন</span>',
         'funding_sources' => 'উৎস',
