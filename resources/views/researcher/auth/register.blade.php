@@ -118,11 +118,11 @@
                     :disabled="affiliation !== 'ugv'"
                     @error('department') aria-invalid="true" aria-describedby="department-error" @enderror>
                     <option value="">{{ __('researcher.auth.registration_choose') }}</option>
-                    @if (filled($department) && ! in_array($department, $departments, true))
+                    @if (filled($department) && ! array_key_exists($department, $departments))
                         <option value="{{ $department }}" selected>{{ $department }}</option>
                     @endif
-                    @foreach ($departments as $option)
-                        <option value="{{ $option }}" @selected($department === $option)>{{ $option }}</option>
+                    @foreach ($departments as $value => $label)
+                        <option value="{{ $value }}" @selected($department === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
                 @error('department')<p id="department-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\ResearcherWelcome;
 use App\Support\RegistrationHistory;
-use App\Support\ResearchTaxonomy;
 use App\Support\RoleRedirector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -41,7 +40,7 @@ class AuthController extends Controller
         return view('researcher.auth.register', [
             'category' => $request->query('category'),
             'savedProfile' => $request->user()?->registrationProfile() ?? [],
-            'departments' => ResearchTaxonomy::registrationDepartments(),
+            'departments' => config('rich.researcher_registration_departments'),
         ]);
     }
 

@@ -13,6 +13,18 @@
 
 return [
 
+    'researcher_registration_departments' => [
+        'CSE' => 'Department of Computer Science & Engineering',
+        'Civil Engineering' => 'Department of Civil Engineering',
+        'EEE' => 'Department of Electrical & Electronics Engineering',
+        'Mechanical Engineering' => 'Department of Mechanical Engineering',
+        'English' => 'Department of English',
+        'BBA' => 'Department of Business Administration',
+        'Islamic Studies' => 'Department Of Islamic Studies',
+        'Public Health' => 'Public Health',
+        'GED' => 'General Education Department (GED)',
+    ],
+
     // Department names as the research plan's own tables write them.
     'research_departments' => [
         'English' => 'English',
