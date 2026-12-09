@@ -8,6 +8,7 @@ use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
@@ -85,9 +86,20 @@ class AffiliateLeadResource extends Resource
                 TextEntry::make('programme')->formatStateUsing(fn (string $state) => static::programmeOptions()[$state] ?? $state),
                 TextEntry::make('name')->label('Lead'),
                 TextEntry::make('phone'),
-                TextEntry::make('interest')->placeholder('Not given'),
-                TextEntry::make('expected_on')->label('Expected admission')->date()->placeholder('Not given'),
+                TextEntry::make('interest')->label(fn (AffiliateLead $record) => $record->programmeRecord?->asks_course ? 'Department' : 'What they need')
+                    ->visible(fn (AffiliateLead $record) => filled($record->interest)),
+                TextEntry::make('expected_on')->label('Expected date')->date()
+                    ->visible(fn (AffiliateLead $record) => filled($record->expected_on)),
             ]),
+            Section::make('Answers')->columns(2)
+                ->visible(fn (AffiliateLead $record) => filled($record->answers))
+                ->schema(fn (AffiliateLead $record) => collect($record->answerList())->map(fn (array $answer) => TextEntry::make('answer_'.$answer['id'])
+                    ->label($answer['label'])
+                    ->state($answer['text'])
+                    ->url($answer['url'], shouldOpenInNewTab: true)
+                    ->color($answer['url'] ? 'primary' : null)
+                    ->columnSpan($answer['type'] === 'textarea' ? 2 : 1)
+                )->all()),
             Section::make('Decision')->columns(2)->schema([
                 Select::make('status')->options(static::statusOptions())->required()->live()
                     ->afterStateUpdated(function (?string $state, Get $get, Set $set, AffiliateLead $record) {
@@ -102,6 +114,12 @@ class AffiliateLeadResource extends Resource
                     ->dehydrateStateUsing(fn ($state) => blank($state) ? null : (int) round(((float) $state) * 100))
                     ->required(fn (Get $get) => in_array($get('status'), [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true))
                     ->helperText('Added to the partner\'s wallet once the status is Paid.'),
+                DatePicker::make('confirmed_on')
+                    ->label(fn (AffiliateLead $record) => $record->programmeRecord?->confirmLabel() ?? 'Confirmation date')
+                    ->native(false)->displayFormat('j M Y')
+                    ->required(fn (Get $get) => in_array($get('status'), [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true))
+                    ->visible(fn (Get $get) => in_array($get('status'), [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true))
+                    ->helperText('The date that confirms this lead, such as the admission or deal closing date.'),
                 TextInput::make('reason')->label('Reason shown to the partner')->maxLength(255)->columnSpanFull()
                     ->required(fn (Get $get) => $get('status') === AffiliateLead::NOT_CONFIRMED)
                     ->visible(fn (Get $get) => $get('status') === AffiliateLead::NOT_CONFIRMED),
@@ -112,7 +130,7 @@ class AffiliateLeadResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('affiliate.user'))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['affiliate.user', 'programmeRecord']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('affiliate.user.name')->label('Partner')->searchable()
@@ -121,7 +139,7 @@ class AffiliateLeadResource extends Resource
                 TextColumn::make('name')->label('Lead')->searchable()->weight('semibold')
                     ->description(fn (AffiliateLead $record) => $record->interest),
                 TextColumn::make('phone')->searchable()->copyable(),
-                TextColumn::make('expected_on')->label('Admission')->date('j M Y')->sortable()->toggleable(),
+                TextColumn::make('confirmed_on')->label('Confirmed on')->date('j M Y')->sortable()->toggleable()->placeholder('—'),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state) => static::statusOptions()[$state] ?? $state)
                     ->color(fn (string $state) => static::statusColor($state)),

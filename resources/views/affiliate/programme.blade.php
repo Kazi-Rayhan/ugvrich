@@ -30,6 +30,8 @@
                     <p class="mt-6 max-w-[60ch] rounded-xl border border-dashed border-ink-300 bg-ink-50 p-4 text-[15px] text-ink-600">{{ __('affiliate.programmes.placeholder') }}</p>
                 @endif
 
+                @include('affiliate.partials.programme-about', ['programme' => $programme])
+
                 @if (filled($programme->instructions))
                 <section class="mt-12" aria-labelledby="how-title">
                     <h2 id="how-title" class="font-display text-[clamp(1.5rem,2vw,2rem)] font-bold text-ink-950">{{ __('affiliate.programmes.how') }}</h2>

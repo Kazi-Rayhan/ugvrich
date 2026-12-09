@@ -27,16 +27,19 @@ class AffiliateAdminTest extends TestCase
         $this->get('/admin/affiliate-withdrawals')->assertOk();
 
         Livewire::test(EditAffiliateLead::class, ['record' => $lead->id])
-            ->fillForm(['status' => AffiliateLead::PAID, 'reward_minor' => null])
+            ->assertDontSee('Admission date')
+            ->fillForm(['status' => AffiliateLead::PAID, 'reward_minor' => null, 'confirmed_on' => null])
+            ->assertSee('Admission date')
             ->call('save')
-            ->assertHasFormErrors(['reward_minor' => 'required']);
+            ->assertHasFormErrors(['reward_minor' => 'required', 'confirmed_on' => 'required']);
 
         Livewire::test(EditAffiliateLead::class, ['record' => $lead->id])
-            ->fillForm(['status' => AffiliateLead::PAID, 'reward_minor' => '5000'])
+            ->fillForm(['status' => AffiliateLead::PAID, 'reward_minor' => '5000', 'confirmed_on' => '2027-01-20'])
             ->call('save')
             ->assertHasNoFormErrors();
 
         $lead->refresh();
+        $this->assertSame('2027-01-20', $lead->confirmed_on->toDateString());
         $this->assertSame(500000, $lead->reward_minor);
         $this->assertNotNull($lead->paid_at);
         $this->assertSame(500000, $affiliate->balanceMinor());

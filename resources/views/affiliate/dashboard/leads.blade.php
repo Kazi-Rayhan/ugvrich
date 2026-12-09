@@ -63,6 +63,25 @@
                                             <span class="block font-semibold text-ink-950">{{ $lead->name }}</span>
                                             <span class="block text-[13px] text-ink-600">{{ $lead->phone }}</span>
                                             <span class="block text-[13px] text-ink-600 sm:hidden">{{ $lead->programmeName() }}@if ($lead->interest), {{ $lead->interest }}@endif</span>
+                                            @if ($answers = $lead->answerList())
+                                                <details class="mt-1 text-[13px]">
+                                                    <summary class="cursor-pointer font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600">{{ __('affiliate.leads.details') }}</summary>
+                                                    <dl class="mt-2 grid max-w-80 gap-1.5">
+                                                        @foreach ($answers as $answer)
+                                                            <div>
+                                                                <dt class="text-ink-500">{{ $answer['label'] }}</dt>
+                                                                <dd class="break-words text-ink-800">
+                                                                    @if ($answer['url'])
+                                                                        <a href="{{ $answer['url'] }}" target="_blank" rel="noopener" class="font-semibold text-brand-700 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-brand-600">{{ $answer['text'] }}</a>
+                                                                    @else
+                                                                        <span class="whitespace-pre-line">{{ $answer['text'] }}</span>
+                                                                    @endif
+                                                                </dd>
+                                                            </div>
+                                                        @endforeach
+                                                    </dl>
+                                                </details>
+                                            @endif
                                         </span>
                                     </div>
                                 </td>
@@ -73,6 +92,9 @@
                                 <td class="hidden px-3 py-3 whitespace-nowrap text-ink-700 sm:table-cell">{{ ($lead->expected_on ?? $lead->created_at)->translatedFormat('j M Y') }}</td>
                                 <td class="py-3 pr-4 pl-2 sm:px-5">
                                     @include('affiliate.dashboard.partials.status', ['status' => $lead->status, 'label' => __('affiliate.leads.statuses.'.$lead->status)])
+                                    @if ($lead->confirmed_on && in_array($lead->status, ['confirmed', 'paid'], true))
+                                        <span class="mt-1 block text-[13px] text-ink-600">{{ $lead->programmeRecord?->confirmLabel() ?? __('affiliate.leads.confirmed_on') }}: {{ $lead->confirmed_on->translatedFormat('j M Y') }}</span>
+                                    @endif
                                     @if ($lead->reason)<span class="mt-1 block max-w-40 sm:max-w-60 text-[13px] text-ink-600">{{ $lead->reason }}</span>@endif
                                 </td>
                             </tr>

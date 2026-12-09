@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AffiliateController;
+use App\Http\Controllers\AffiliateLeadFileController;
 use App\Http\Controllers\AffiliateDashboardController;
 use App\Http\Middleware\EnsureAffiliate;
 use App\Http\Controllers\Researcher\AuthController;
@@ -21,6 +22,10 @@ Route::post('/earn-with-us/join/account', [AffiliateController::class, 'joinSign
     ->middleware(['auth', 'throttle:8,1'])->name('affiliate.join.account');
 
 // The affiliate dashboard.
+/* A lead's uploaded file: for its partner, the programme's owner and administrators. */
+Route::get('/affiliate/leads/{lead}/files/{field}', AffiliateLeadFileController::class)
+    ->middleware('auth')->whereNumber(['lead', 'field'])->name('affiliate.leads.file');
+
 Route::middleware(['auth', EnsureAffiliate::class])->prefix('affiliate/dashboard')->name('affiliate.')->group(function () {
     Route::get('/', [AffiliateDashboardController::class, 'index'])->name('dashboard');
     Route::get('/programmes', [AffiliateDashboardController::class, 'programmes'])->name('programmes.index');

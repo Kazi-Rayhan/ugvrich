@@ -16,6 +16,10 @@ class EditAffiliateLead extends EditRecord
         if (($data['status'] ?? null) !== AffiliateLead::NOT_CONFIRMED) {
             $data['reason'] = null;
         }
+        // So does a confirmation date to a confirmed or paid one.
+        if (! in_array($data['status'] ?? null, [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true)) {
+            $data['confirmed_on'] = null;
+        }
 
         return $data;
     }

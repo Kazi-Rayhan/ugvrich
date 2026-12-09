@@ -48,14 +48,15 @@ class AffiliateProgramme extends Model
         'incentive',
         'eligibility',
         'conduct',
+        'confirm_label',
     ];
 
     protected $fillable = [
         'slug', 'owner_id', 'category', 'status', 'position',
         'title', 'title_bn', 'short_title', 'short_title_bn', 'summary', 'summary_bn',
         'description', 'description_bn', 'instructions', 'instructions_bn', 'incentive', 'incentive_bn',
-        'eligibility', 'eligibility_bn', 'conduct', 'conduct_bn',
-        'thumbnail', 'video_url', 'reward_minor', 'asks_course', 'is_sample', 'published_at',
+        'eligibility', 'eligibility_bn', 'conduct', 'conduct_bn', 'confirm_label', 'confirm_label_bn',
+        'thumbnail', 'video_url', 'reward_minor', 'asks_course', 'is_sample', 'published_at', 'submitted_at', 'review_note',
     ];
 
     protected $casts = [
@@ -67,6 +68,7 @@ class AffiliateProgramme extends Model
         'asks_course' => 'boolean',
         'is_sample' => 'boolean',
         'published_at' => 'datetime',
+        'submitted_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -91,6 +93,12 @@ class AffiliateProgramme extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /** The programme's own lead questions, in form order. */
+    public function fields(): HasMany
+    {
+        return $this->hasMany(AffiliateProgrammeField::class, 'programme_id')->orderBy('position')->orderBy('id');
     }
 
     public function enrolments(): HasMany
@@ -125,6 +133,82 @@ class AffiliateProgramme extends Model
         return $this->short_title ?: $this->title;
     }
 
+    /** Whether its owner may still change it: anything but a closed programme. */
+    public function isEditable(): bool
+    {
+        return $this->status !== self::CLOSED;
+    }
+
+    /**
+     * Saves the lead form from the consultant's question rows, in row order.
+     * A row with an id updates that question (or removes it when "remove" is
+     * ticked); a new row with no label is an unused blank and is skipped.
+     *
+     * @param  array<int, array{id?: int|string|null, type?: string, label?: ?string, label_bn?: ?string, help?: ?string, help_bn?: ?string, required?: mixed, remove?: mixed}>  $rows
+     */
+    public function syncFields(array $rows): void
+    {
+        $existing = $this->fields()->get()->keyBy('id');
+        $position = 0;
+
+        foreach ($rows as $row) {
+            $field = filled($row['id'] ?? null) ? $existing->get((int) $row['id']) : null;
+            if (! empty($row['remove'])) {
+                $field?->delete();
+
+                continue;
+            }
+            if (! $field && blank($row['label'] ?? null)) {
+                continue;
+            }
+
+            $values = [
+                'type' => $row['type'],
+                'label' => $row['label'],
+                'label_bn' => $row['label_bn'] ?? null,
+                'help' => $row['help'] ?? null,
+                'help_bn' => $row['help_bn'] ?? null,
+                'is_required' => ! empty($row['required']),
+                'position' => ++$position,
+            ];
+            $field ? $field->update($values) : $this->fields()->create($values);
+        }
+    }
+
+    /** The date that confirms a lead here: "Admission date", "Deal closing date". */
+    public function confirmLabel(): string
+    {
+        return $this->confirm_label ?: __('affiliate.leads.confirmed_on');
+    }
+
+    /** Validation rules for this programme's own questions, keyed answers.{id}. */
+    public function answerRules(): array
+    {
+        return $this->fields->mapWithKeys(fn (AffiliateProgrammeField $f) => [$f->ruleKey() => $f->rules()])
+            ->put('answers', ['nullable', 'array'])
+            ->all();
+    }
+
+    /** The field labels, so errors read "The Admission letter field is required". */
+    public function answerAttributes(): array
+    {
+        return $this->fields->mapWithKeys(fn (AffiliateProgrammeField $f) => [$f->ruleKey() => $f->label])->all();
+    }
+
+    /**
+     * What a new lead keeps from the validated answers, uploads stored.
+     *
+     * @param  array<int|string, mixed>  $input  answers keyed by field id
+     * @return array<string, array> keyed by field id; empty answers are left out
+     */
+    public function answersFrom(array $input, int $affiliateId): array
+    {
+        return $this->fields
+            ->mapWithKeys(fn (AffiliateProgrammeField $f) => [(string) $f->id => $f->answerFor($input[$f->id] ?? null, $affiliateId)])
+            ->filter()
+            ->all();
+    }
+
     /** The reward line: "BDT 2,000" or, before one is set, "set in the Incentive Schedule". */
     public function rewardText(): string
     {
@@ -142,11 +226,36 @@ class AffiliateProgramme extends Model
         };
     }
 
+    /** A YouTube or Vimeo link as a privacy-friendly embed URL; null for any other link. */
+    public function videoEmbedUrl(): ?string
+    {
+        $url = (string) $this->video_url;
+
+        return match (true) {
+            (bool) preg_match('~(?:youtube\.com/(?:watch\?v=|shorts/|embed/)|youtu\.be/)([\w-]{11})~', $url, $m) => 'https://www.youtube-nocookie.com/embed/'.$m[1],
+            (bool) preg_match('~vimeo\.com/(?:video/)?(\d+)~', $url, $m) => 'https://player.vimeo.com/video/'.$m[1],
+            default => null,
+        };
+    }
+
+    /** The description as paragraphs, split on blank lines. */
+    public function descriptionParagraphs(): array
+    {
+        return array_values(array_filter(array_map('trim', preg_split("/\R{2,}/", (string) $this->description))));
+    }
+
     /** A URL-safe slug that fits the 30-character programme columns. */
     public static function newSlug(string $title): string
     {
-        $base = Str::limit(Str::slug($title), 24, '') ?: 'programme';
-        $base = rtrim($base, '-');
+        // Whole words up to 26 characters, leaving room for a "-2" suffix.
+        $base = '';
+        foreach (explode('-', Str::slug($title)) as $word) {
+            if ($word === '' || strlen(ltrim($base.'-'.$word, '-')) > 26) {
+                break;
+            }
+            $base = ltrim($base.'-'.$word, '-');
+        }
+        $base = $base ?: substr(Str::slug($title), 0, 26) ?: 'programme';
         $slug = $base;
         for ($n = 2; static::where('slug', $slug)->exists(); $n++) {
             $slug = $base.'-'.$n;

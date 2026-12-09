@@ -90,6 +90,33 @@ class AffiliateProgrammeTest extends TestCase
         $this->assertNull($this->programme(['thumbnail' => null])->thumbnailUrl());
     }
 
+    public function test_a_programme_page_shows_its_description_and_video(): void
+    {
+        $programme = $this->programme([
+            'description' => "Mentors meet students monthly.\n\nRewards follow each completed term.",
+            'video_url' => 'https://youtu.be/dQw4w9WgXcQ',
+        ]);
+        $programme->fields()->create(['type' => 'file', 'label' => 'Mentor CV', 'is_required' => false]);
+
+        $this->get('/en/earn-with-us/programmes/'.$programme->slug)->assertOk()
+            ->assertSee('About this programme')
+            ->assertSee('Rewards follow each completed term.')
+            ->assertSee('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"', escape: false);
+
+        $user = $this->partner([$programme->slug]);
+        $this->actingAs($user)->get('/en/affiliate/dashboard/programmes/'.$programme->slug)->assertOk()
+            ->assertSee('Mentors meet students monthly.')
+            ->assertSee('A lead asks for')
+            ->assertSee('Mentor CV');
+
+        // Any other link is offered as a link, never framed.
+        $programme->update(['video_url' => 'https://example.org/intro.mp4']);
+        $this->get('/en/earn-with-us/programmes/'.$programme->slug)->assertOk()
+            ->assertSee('href="https://example.org/intro.mp4"', escape: false)
+            ->assertDontSee('<iframe', escape: false);
+        $this->assertSame('https://player.vimeo.com/video/76979871', $this->programme(['video_url' => 'https://vimeo.com/76979871'])->videoEmbedUrl());
+    }
+
     private function programme(array $attributes = []): AffiliateProgramme
     {
         return AffiliateProgramme::create($attributes + [

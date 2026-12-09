@@ -113,24 +113,38 @@ class AffiliateDashboardController extends Controller
     {
         $affiliate = $this->affiliate($request);
         $joined = $this->joinedProgrammes($affiliate);
-        $courses = ($joined[$request->input('programme')] ?? null)?->asks_course
-            ? array_keys(config('rich.researcher_registration_departments', []))
-            : null;
+        $programme = $joined[$request->input('programme')] ?? null;
+        $programme?->load('fields');
+        $courses = $programme?->asks_course ? array_keys(config('rich.researcher_registration_departments', [])) : null;
+
+        // Numbers may be typed in Bangla digits.
+        if ($programme && is_array($answers = $request->input('answers'))) {
+            foreach ($programme->fields->where('type', 'number') as $field) {
+                if (is_string($answers[$field->id] ?? null)) {
+                    $answers[$field->id] = str_replace([',', ' '], '', strtr($answers[$field->id], ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']));
+                }
+            }
+            $request->merge(['answers' => $answers]);
+        }
 
         $data = $request->validateWithBag('lead', [
             'programme' => ['required', Rule::in(array_keys($joined))],
             'name' => ['required', 'string', 'max:150'],
             'phone' => ['required', 'string', 'max:40', 'regex:/^[0-9০-৯+\-\s()]{6,40}$/u'],
             'course' => $courses ? ['required', Rule::in($courses)] : ['exclude'],
-            'interest' => $courses ? ['exclude'] : ['nullable', 'string', 'max:150'],
-            'expected_on' => ['nullable', 'date'],
-        ], ['programme.in' => __('affiliate.dashboard.lead_join_first')]);
-        if ($courses) {
-            $data['interest'] = $data['course'];
-            unset($data['course']);
-        }
+        ] + ($programme?->answerRules() ?? []),
+            ['programme.in' => __('affiliate.dashboard.lead_join_first')],
+            $programme?->answerAttributes() ?? [],
+        );
 
-        $affiliate->leads()->create($data + ['status' => AffiliateLead::PENDING]);
+        $affiliate->leads()->create([
+            'programme' => $programme->slug,
+            'name' => $data['name'],
+            'phone' => $data['phone'],
+            'interest' => $data['course'] ?? null,
+            'answers' => $programme->answersFrom($data['answers'] ?? [], $affiliate->id) ?: null,
+            'status' => AffiliateLead::PENDING,
+        ]);
 
         return redirect()->route('affiliate.leads.index')->with('status', __('affiliate.dashboard.lead_saved'));
     }

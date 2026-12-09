@@ -30,6 +30,7 @@
                     </div>
                 </div>
             </div>
+            @include('affiliate.partials.programme-about', ['programme' => $programme, 'compact' => true])
             @if (filled($programme->incentive) || filled($programme->eligibility) || filled($programme->conduct))
                 <section class="space-y-5 rounded-2xl border border-ink-200 bg-white p-5 sm:p-6">
                     @if (filled($programme->incentive))
@@ -65,6 +66,14 @@
                     @foreach ($programme->instructions as $line)<li>{{ $line }}</li>@endforeach
                 </ol>
             @endif
+            <h3 class="font-display text-[16px] font-bold">{{ __('affiliate.programmes.lead_asks') }}</h3>
+            <ul class="space-y-1.5 text-[15px] text-ink-700">
+                <li>{{ __('affiliate.leads.name') }}, {{ mb_strtolower(__('affiliate.leads.phone')) }}</li>
+                @if ($programme->asks_course)<li>{{ __('affiliate.leads.course') }}</li>@endif
+                @foreach ($programme->fields as $input)
+                    <li>{{ $input->label }}@unless ($input->is_required) <span class="text-ink-500">({{ __('affiliate.leads.optional') }})</span>@endunless</li>
+                @endforeach
+            </ul>
             @if ($programme->isLive())
                 @include('affiliate.dashboard.partials.programme-actions', ['key' => $key, 'wide' => true])
             @endif

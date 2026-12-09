@@ -2,9 +2,13 @@
     "Create lead", opened from any button carrying data-lead-programme.
     Without script those buttons are links to the leads page, where this same
     form shows inline ($inline). It reopens by itself after a failed submit.
+
+    Name and phone are asked on every lead; each joined programme's own
+    questions sit in a fieldset that is enabled only while that programme is
+    chosen, so a hidden form's required fields never block the one in view.
 --}}
 @php
-    $joined = \App\Models\AffiliateProgramme::live()->get()->filter(fn ($p) => $affiliate->hasJoined($p->slug))->keyBy('slug');
+    $joined = \App\Models\AffiliateProgramme::live()->with('fields')->get()->filter(fn ($p) => $affiliate->hasJoined($p->slug))->keyBy('slug');
     $departments = config('rich.researcher_registration_departments', []);
     $bag = $errors->getBag('lead');
     $selected = old('programme', $preselect ?? $joined->keys()->first());
@@ -16,7 +20,7 @@
     <{{ $inline ? 'section' : 'dialog' }} id="{{ $inline ? 'lead-form' : 'lead-dialog' }}" @if (! $inline && $bag->any()) data-reopen @endif
         @class(['aff-lead rounded-2xl border border-ink-200 bg-white p-0 text-ink-900',
             'm-auto w-[min(40rem,calc(100vw-2rem))] shadow-2xl backdrop:bg-navy-900/50' => ! $inline])>
-        <form method="POST" action="{{ route('affiliate.leads.store') }}" class="space-y-5 p-6 sm:p-7">
+        <form method="POST" action="{{ route('affiliate.leads.store') }}" enctype="multipart/form-data" class="space-y-5 p-6 sm:p-7" data-lead-form>
             @csrf
             <div class="flex items-start gap-3">
                 <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-gold-100 text-gold-700"><x-ui-icon name="document" class="size-6" /></span>
@@ -43,24 +47,27 @@
                         @if ($bag->has($name))<span class="text-[13px] font-medium text-rose-700">{{ $bag->first($name) }}</span>@endif
                     </label>
                 @endforeach
-                <label class="aff-lead-course grid gap-1.5 text-[14px] font-semibold">
-                    {{ __('affiliate.leads.course') }}
-                    <select name="course" class="{{ $field }}" @if ($bag->has('course')) aria-invalid="true" @endif>
-                        <option value="">{{ __('affiliate.leads.course_pick') }}</option>
-                        @foreach ($departments as $code => $label)
-                            <option value="{{ $code }}" @selected(old('course') === $code)>{{ $code }}</option>
+                @foreach ($joined as $key => $programme)
+                    @php($active = $selected === $key)
+                    <fieldset data-lead-fields="{{ $key }}" class="grid gap-4 sm:col-span-2 sm:grid-cols-2" @unless ($active) hidden disabled @endunless>
+                        <legend class="sr-only">{{ $programme->title }}</legend>
+                        @if ($programme->asks_course)
+                            <label class="grid gap-1.5 text-[14px] font-semibold">
+                                {{ __('affiliate.leads.course') }}
+                                <select name="course" required class="{{ $field }}" @if ($active && $bag->has('course')) aria-invalid="true" @endif>
+                                    <option value="">{{ __('affiliate.leads.course_pick') }}</option>
+                                    @foreach ($departments as $code => $label)
+                                        <option value="{{ $code }}" @selected($active && old('course') === $code)>{{ $code }}</option>
+                                    @endforeach
+                                </select>
+                                @if ($active && $bag->has('course'))<span class="text-[13px] font-medium text-rose-700">{{ $bag->first('course') }}</span>@endif
+                            </label>
+                        @endif
+                        @foreach ($programme->fields as $input)
+                            @include('affiliate.dashboard.partials.lead-field', ['input' => $input, 'error' => $active ? $bag->first($input->ruleKey()) : null, 'old' => $active ? old($input->ruleKey()) : null])
                         @endforeach
-                    </select>
-                    @if ($bag->has('course'))<span class="text-[13px] font-medium text-rose-700">{{ $bag->first('course') }}</span>@endif
-                </label>
-                <label class="aff-lead-interest grid gap-1.5 text-[14px] font-semibold">
-                    {{ __('affiliate.leads.interest') }}
-                    <input name="interest" type="text" value="{{ old('interest') }}" class="{{ $field }}">
-                </label>
-                <label class="grid gap-1.5 text-[14px] font-semibold">
-                    {{ __('affiliate.leads.expected_on') }}
-                    <input name="expected_on" type="date" value="{{ old('expected_on') }}" class="{{ $field }}">
-                </label>
+                    </fieldset>
+                @endforeach
             </div>
 
             <div class="flex flex-wrap justify-end gap-3">
@@ -72,13 +79,18 @@
         </form>
     </{{ $inline ? 'section' : 'dialog' }}>
 
-    <style>
-        /* The department list for student programmes, a free line for the rest. */
-        .aff-lead .aff-lead-course { display: none; }
-        .aff-lead:has(option[data-courses]:checked) .aff-lead-course { display: grid; }
-        .aff-lead:has(option[data-courses]:checked) .aff-lead-interest { display: none; }
-    </style>
     <script>
+        // Show and enable only the chosen programme's questions, in the dialog and the inline form.
+        document.querySelectorAll('[data-lead-form]:not([data-fields-ready])').forEach((form) => {
+            form.dataset.fieldsReady = '1';
+            const select = form.querySelector('[data-lead-select]');
+            const sync = () => form.querySelectorAll('[data-lead-fields]').forEach((set) => {
+                const on = set.dataset.leadFields === select.value;
+                set.hidden = !on;
+                set.disabled = !on;
+            });
+            select.addEventListener('change', sync);
+        });
         (() => {
             const dialog = document.getElementById('lead-dialog');
             if (!dialog || dialog.dataset.ready) return;
@@ -88,6 +100,7 @@
                 event.preventDefault();
                 const select = dialog.querySelector('[data-lead-select]');
                 if (trigger.dataset.leadProgramme) select.value = trigger.dataset.leadProgramme;
+                select.dispatchEvent(new Event('change'));
                 dialog.showModal();
                 dialog.querySelector('[name=name]').focus();
             }));
