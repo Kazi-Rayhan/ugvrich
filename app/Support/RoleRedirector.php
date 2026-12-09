@@ -19,6 +19,7 @@ class RoleRedirector
             $user->role === User::INNOVATOR => route('innovator.dashboard', absolute: false),
             $user->isResearcher() => route('researcher.dashboard', absolute: false),
             $user->isInnovator() => route('innovator.dashboard', absolute: false),
+            $user->role === User::AFFILIATE => route('affiliate.dashboard', absolute: false),
             $user->role === User::INNOVATION_EXPERT => route('home', absolute: false),
             default => '/admin',
         };

@@ -32,6 +32,9 @@ Route::prefix('en')->name('en.')->middleware(SetLocale::class)->group(base_path(
 Route::middleware(SetLocale::class)->group(base_path('routes/consultancy.php'));
 Route::prefix('en')->name('en.')->middleware(SetLocale::class)->group(base_path('routes/consultancy.php'));
 
+Route::middleware(SetLocale::class)->group(base_path('routes/affiliate.php'));
+Route::prefix('en')->name('en.')->middleware(SetLocale::class)->group(base_path('routes/affiliate.php'));
+
 Route::middleware(SetLocale::class)->group(base_path('routes/client.php'));
 Route::prefix('en')->name('en.')->middleware(SetLocale::class)->group(base_path('routes/client.php'));
 
