@@ -1,5 +1,19 @@
-.prototype-carousel {
-    background: linear-gradient(155deg, var(--color-brand-50), white 65%);
+﻿.prototype-carousel {
+    --prototype-accent: #d7ff81;
+    --prototype-night: #071425;
+    position: relative;
+    background:
+        radial-gradient(ellipse at 100% 0%, #224453 0%, transparent 56%),
+        linear-gradient(135deg, #0d2035, var(--prototype-night) 60%);
+}
+
+.prototype-carousel__heading {
+    color: white;
+    font-family: var(--font-display);
+    font-size: clamp(1.85rem, 4vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -.045em;
 }
 
 .prototype-carousel__track {
@@ -9,8 +23,8 @@
     overscroll-behavior-inline: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    border-radius: clamp(1rem, 2vw, 1.75rem);
-    box-shadow: 0 24px 48px -28px rgb(2 34 81 / 45%);
+    border-radius: clamp(1.2rem, 2.5vw, 2rem);
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 64%);
 }
 
 .prototype-carousel__card {
@@ -18,29 +32,96 @@
     isolation: isolate;
     display: grid;
     flex: 0 0 100%;
-    align-items: end;
-    min-height: clamp(21rem, 49vw, 34rem);
+    min-width: 0;
+    min-height: clamp(25rem, 49vw, 36rem);
     overflow: hidden;
+    align-items: end;
     scroll-snap-align: start;
-    background: var(--color-navy-900);
+    background: var(--prototype-night);
 }
 
-.prototype-carousel__card img,
-.prototype-carousel__card::after {
+.prototype-carousel__visual,
+.prototype-carousel__visual::after,
+.prototype-carousel__photo,
+.prototype-carousel__vector {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+}
+
+.prototype-carousel__visual {
     z-index: -1;
+    overflow: hidden;
 }
 
-.prototype-carousel__card img {
-    object-fit: cover;
-}
-
-.prototype-carousel__card::after {
+.prototype-carousel__visual::after {
     content: '';
-    background: linear-gradient(0deg, rgb(2 17 40 / 96%), rgb(2 17 40 / 32%) 49%, transparent 80%);
+    background:
+        linear-gradient(14deg, #071425 3%, rgb(7 20 37 / 78%) 24%, transparent 60%),
+        linear-gradient(90deg, #071425 1%, rgb(7 20 37 / 74%) 25%, transparent 72%);
+}
+
+.prototype-carousel__photo {
+    inset-inline-start: auto;
+    width: 84%;
+    object-fit: cover;
+    object-position: 58% 48%;
+    filter: saturate(.84) contrast(1.08) brightness(.86);
+    transform: scale(1.045);
+    transition: transform 2.4s cubic-bezier(.2, .75, .25, 1);
+}
+
+.prototype-carousel__vector {
+    z-index: 1;
+    inset-inline-start: auto;
+    width: min(84%, 46rem);
+    object-fit: contain;
+    object-position: right center;
+    opacity: .78;
+    transition: transform 1.2s cubic-bezier(.2, .75, .25, 1);
+    transform: translate3d(2rem, 1rem, 0);
+}
+
+.prototype-carousel__caption {
+    padding: clamp(1.5rem, 6vw, 5rem);
+}
+
+.prototype-carousel__caption::before {
+    display: block;
+    width: 3.25rem;
+    height: 2px;
+    margin-bottom: 1.25rem;
+    background: var(--prototype-accent);
+    box-shadow: 0 0 20px rgb(215 255 129 / 55%);
+    content: '';
+}
+
+.prototype-carousel__caption h3 {
+    max-width: 17ch;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 5.7vw, 5.25rem);
+    font-weight: 700;
+    letter-spacing: -.045em;
+    line-height: 1.02;
+    text-wrap: balance;
+}
+
+.prototype-carousel__card[data-active='true'] .prototype-carousel__photo,
+.prototype-carousel__card[data-active='true'] .prototype-carousel__vector {
+    transform: none;
+}
+
+.prototype-carousel__card[data-active='true'] .prototype-carousel__caption {
+    animation: prototype-caption-in 660ms cubic-bezier(.2, .75, .25, 1) both;
+}
+
+@keyframes prototype-caption-in {
+    from { opacity: 0; transform: translateY(1.4rem); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .prototype-carousel__control {
@@ -49,42 +130,65 @@
     width: 2.75rem;
     height: 2.75rem;
     place-items: center;
-    border: 1px solid var(--color-ink-200);
+    border: 1px solid rgb(255 255 255 / 26%);
     border-radius: 50%;
-    background: white;
-    color: var(--color-navy-800);
-    transition: background-color 180ms ease, color 180ms ease;
+    background: rgb(255 255 255 / 7%);
+    color: white;
+    transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
 .prototype-carousel__control:hover {
-    background: var(--color-navy-800);
-    color: white;
+    transform: translateY(-2px);
+    background: var(--prototype-accent);
+    color: var(--prototype-night);
+}
+
+.prototype-carousel__control:focus-visible,
+.prototype-carousel__dot:focus-visible {
+    outline: 2px solid var(--prototype-accent);
+    outline-offset: 3px;
 }
 
 .prototype-carousel__dot {
     display: grid;
-    width: 2rem;
+    width: 2.25rem;
     height: 2rem;
     place-items: center;
 }
 
 .prototype-carousel__dot::before {
-    content: '';
-    width: 0.45rem;
-    height: 0.45rem;
+    width: 1.5rem;
+    height: 3px;
     border-radius: 999px;
-    background: var(--color-ink-400);
-    transition: width 180ms ease, background-color 180ms ease;
+    background: rgb(255 255 255 / 33%);
+    content: '';
+    transition: background-color 180ms ease, transform 180ms ease;
 }
 
 .prototype-carousel__dot[aria-current='true']::before {
-    width: 1.35rem;
-    background: var(--color-brand-700);
+    background: var(--prototype-accent);
+    transform: scaleX(1.2);
+}
+
+@media (max-width: 40rem) {
+    .prototype-carousel__photo {
+        width: 100%;
+    }
+
+    .prototype-carousel__visual::after {
+        background: linear-gradient(0deg, #071425 2%, rgb(7 20 37 / 78%) 27%, transparent 82%);
+    }
+
+    .prototype-carousel__vector {
+        width: 100%;
+        inset-block-start: -2rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .prototype-carousel__control,
-    .prototype-carousel__dot::before {
-        transition: none;
+    .prototype-carousel *,
+    .prototype-carousel *::before {
+        animation: none !important;
+        transition: none !important;
     }
 }

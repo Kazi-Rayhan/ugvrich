@@ -122,7 +122,7 @@
                  @focusin="focused = true" @focusout="focused = $el.contains($event.relatedTarget)">
             <div class="container-rich">
                 <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-                    <h2 id="prototypes-heading" class="{{ $h2 }}">{{ __('site.innovation.prototype_phase') }}</h2>
+                    <h2 id="prototypes-heading" class="prototype-carousel__heading">{{ __('site.innovation.prototype_phase') }}</h2>
                     @if ($prototypes->count() > 1)
                         <div class="flex gap-2" x-cloak>
                             <button type="button" class="prototype-carousel__control" @click="move(-1)" aria-label="{{ __('site.innovation.previous') }}">
@@ -141,9 +141,14 @@
                 </div>
                 <ul class="prototype-carousel__track" x-ref="track" @scroll.debounce.150ms="sync()">
                     @foreach ($prototypes as $prototype)
-                        <li class="prototype-carousel__card p-7 sm:p-12">
-                            <img src="{{ asset($prototype['image']) }}" alt="" loading="lazy" decoding="async">
-                            <h3 class="max-w-3xl break-words font-display text-3xl font-bold leading-tight tracking-tight !text-white sm:text-5xl">{{ $prototype['title'] }}</h3>
+                        <li class="prototype-carousel__card" :data-active="current === {{ $loop->index }}">
+                            <div class="prototype-carousel__visual">
+                                <img class="prototype-carousel__photo" src="{{ asset($prototype['image']) }}" alt="" loading="lazy" decoding="async">
+                                <img class="prototype-carousel__vector" src="{{ asset('media/prototype-orbits.svg') }}" alt="" aria-hidden="true" decoding="async">
+                            </div>
+                            <div class="prototype-carousel__caption">
+                                <h3>{{ $prototype['title'] }}</h3>
+                            </div>
                         </li>
                     @endforeach
                 </ul>
