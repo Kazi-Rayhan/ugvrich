@@ -43,30 +43,6 @@
         </div>
     </section>
 
-    {{-- The positioning statement. This is the page's revenue pitch, so it is
-         set large, with the services marked and the clients called out. --}}
-    <section class="relative isolate overflow-hidden border-b border-ink-100 bg-white py-16 sm:py-20">
-        <div class="pointer-events-none absolute -left-24 top-0 -z-10 h-72 w-72 rounded-full bg-brand-100/50 blur-3xl" aria-hidden="true"></div>
-
-        <div class="container-rich">
-            <div class="reveal relative max-w-4xl border-l-4 border-brand-600 py-2 pl-7 sm:pl-10">
-                <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-600">{{ __('site.services.offer_eyebrow') }}</p>
-
-                <p class="mt-4 font-display text-[21px] font-semibold leading-[1.5] text-ink-950 sm:text-[26px] sm:leading-[1.5]">
-                    {!! __('site.services.offer_statement') !!}
-                </p>
-
-                <div class="mt-9 flex flex-wrap items-center gap-x-8 gap-y-3">
-                    @foreach ([['building', 'industries'], ['shield', 'government'], ['heart', 'ngos'], ['briefcase', 'businesses']] as [$icon, $label])
-                        <span class="inline-flex items-center gap-2 text-[13.5px] font-medium text-ink-600">
-                            <x-ui-icon :name="$icon" class="h-4 w-4 text-brand-600" /> {{ __('site.services.client_'.$label) }}
-                        </span>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-    </section>
-
     {{-- ---------------- Services by consultancy area ---------------- --}}
     <section id="services" class="scroll-mt-28 bg-white py-20 sm:py-28">
         <div class="container-rich">
