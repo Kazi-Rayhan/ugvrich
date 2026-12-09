@@ -101,9 +101,10 @@ class InnovationDetailTest extends TestCase
         ]]));
 
         $this->get('/en/innovation')->assertOk()
-            ->assertSeeInOrder(['id="prototypes"', 'prototype-carousel__track', 'Signed prototype', 'id="focus"'], false)
+            ->assertSeeInOrder(['id="prototypes"', 'prototype-carousel__track', 'Signed prototype', 'id="process"'], false)
             ->assertSee('media/pillars/innovation.jpg')
             ->assertDontSee('Agreement signed')
+            ->assertDontSee('Vision, Mission & Focus')
             ->assertSee('Legacy prototype')
             ->assertDontSee('Unsigned prototype')
             ->assertDontSee('Finished prototype')

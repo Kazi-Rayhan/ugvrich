@@ -44,9 +44,8 @@
             ->values();
 
         $fieldIcons = ['concept' => 'lightbulb', 'how' => 'cog', 'why' => 'chart'];
-        $focusIcons = ['target', 'compass', 'users', 'chart', 'globe'];
 
-        $sections = [...($prototypes->isNotEmpty() ? ['prototypes'] : []), 'focus', 'process', 'areas', 'funding'];
+        $sections = [...($prototypes->isNotEmpty() ? ['prototypes'] : []), 'process', 'areas', 'funding'];
     @endphp
 
     @php
@@ -163,97 +162,6 @@
         </section>
     @endif
 
-    {{-- Vision, Mission & Focus --}}
-    @php
-        $focusItems = collect($doc['focus'])->values();
-        $isArrowPath = function (string $text) {
-            $steps = collect(explode('→', rtrim($text, '।. ')))->map(fn ($step) => trim($step))->filter();
-
-            return $steps->count() >= 3 && $steps->max(fn ($step) => mb_strlen($step)) <= 30 ? $steps->values() : null;
-        };
-        // Bengali digits back to ASCII, so "SDG ৩,৪" reads the same as "SDG 3,4".
-        $ascii = fn (string $text) => strtr($text, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']);
-
-        [$vision, $mission] = [$focusItems->get(0), $focusItems->get(1)];
-        $rest = $focusItems->slice(2)->values();
-        $path = $rest->first(fn ($item) => $isArrowPath($item[1]));
-        $shift = $rest->first(fn ($item) => $item !== $path && str_contains($item[1], '→'));
-        $impact = $rest->first(fn ($item) => preg_match('/SDG\s*[\d০-৯]/u', $item[1]));
-        $others = $rest->reject(fn ($item) => in_array($item, [$path, $shift, $impact], true));
-    @endphp
-
-    <section id="focus" aria-labelledby="focus-heading" class="relative isolate scroll-mt-28 overflow-hidden bg-ink-50 py-20 sm:py-24">
-        <div class="pointer-events-none absolute inset-0 -z-10 text-brand-700 grid-overlay opacity-25 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden="true"></div>
-
-        <div class="container-rich">
-            <h2 id="focus-heading" class="font-display text-[28px] font-bold leading-tight tracking-tight text-ink-950 sm:text-[38px]">{{ $title('focus') }}</h2>
-
-            <div class="mt-10 grid gap-5 lg:grid-cols-12">
-                {{-- Vision and mission, drawn the same way: the statement over a target
-                     of slow-turning rings, with the word itself as an outlined watermark. --}}
-                @foreach ([[$vision, 'target', 'lg:col-span-7', 'text-[22px] sm:text-[28px]'], [$mission, 'compass', 'lg:col-span-5', 'text-[19px] sm:text-[22px]']] as $k => [$statement, $icon, $span, $size])
-                    @continue (! $statement)
-                    <article class="spotlight spotlight-invert relative isolate flex min-h-[22rem] flex-col justify-between overflow-hidden rounded-[2rem] bg-navy-900 p-8 text-white shadow-[0_40px_80px_-50px_rgba(2,22,52,0.85)] sm:p-10 {{ $span }}">
-                        {{-- Light and texture --}}
-                        <div class="pointer-events-none absolute -left-24 -top-24 -z-10 h-80 w-80 rounded-full bg-brand-500/35 blur-[90px]" aria-hidden="true"></div>
-                        <div class="pointer-events-none absolute -bottom-28 right-0 -z-10 h-72 w-72 rounded-full bg-gold-400/20 blur-[90px]" aria-hidden="true"></div>
-                        <div class="pointer-events-none absolute inset-0 -z-10 text-white grid-overlay opacity-[0.06] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" aria-hidden="true"></div>
-
-                        {{-- The target: three rings, the dashed one turning --}}
-                        <div class="pointer-events-none absolute -right-16 -top-16 -z-10 h-64 w-64" aria-hidden="true">
-                            <span class="absolute inset-0 rounded-full border border-white/10"></span>
-                            <span class="absolute inset-8 rounded-full border-2 border-dashed border-gold-300/30 motion-safe:animate-[spin_40s_linear_infinite]"></span>
-                            <span class="absolute inset-16 rounded-full border border-white/15"></span>
-                            <span class="absolute inset-[6.5rem] rounded-full bg-gold-300/80 shadow-[0_0_30px_8px_rgba(242,205,107,0.35)]"></span>
-                        </div>
-
-                        {{-- The word, outlined, as a watermark --}}
-                        <span class="pointer-events-none absolute -bottom-6 right-4 -z-10 select-none font-display text-[100px] font-extrabold uppercase leading-none tracking-tight text-transparent sm:text-[140px]"
-                              style="-webkit-text-stroke: 1.5px rgb(255 255 255 / 0.07)" aria-hidden="true">{{ $statement[0] }}</span>
-
-                        <div class="relative z-10">
-                            <span class="inline-flex items-center gap-2 rounded-full border border-gold-300/30 bg-gold-300/10 py-1.5 pl-1.5 pr-4 text-[12px] font-bold uppercase tracking-[0.18em] text-gold-300 backdrop-blur-md">
-                                <span class="flex h-7 w-7 items-center justify-center rounded-full bg-gold-300 text-navy-900">
-                                    <x-ui-icon :name="$icon" class="h-4 w-4" />
-                                </span>
-                                {{ $statement[0] }}
-                            </span>
-                        </div>
-
-                        <div class="relative z-10 mt-10 flex gap-5">
-                            <span class="w-1 shrink-0 rounded-full bg-gradient-to-b from-gold-300 via-gold-400 to-transparent" aria-hidden="true"></span>
-
-                            @if ($statement === $mission)
-                                {{-- The mission, item by item --}}
-                                <ol class="space-y-3.5">
-                                    @foreach (collect(preg_split('/;\s*/u', rtrim($statement[1], '।. ')))->map(fn ($p) => trim($p))->filter() as $point)
-                                        <li class="flex items-start gap-3.5">
-                                            <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gold-300 font-numeric text-[12px] font-bold text-navy-900">{{ $num($loop->iteration) }}</span>
-                                            <span class="font-display text-[16px] font-semibold leading-[1.5] !text-white sm:text-[17px]">{{ \Illuminate\Support\Str::ucfirst($point) }}</span>
-                                        </li>
-                                    @endforeach
-                                </ol>
-                            @else
-                                <p class="font-display font-semibold leading-[1.45] tracking-[-0.01em] !text-white {{ $size }}">{{ $statement[1] }}</p>
-                            @endif
-                        </div>
-                    </article>
-                @endforeach
-
-                {{-- Anything else the document adds later, as a plain card --}}
-                @foreach ($others as $item)
-                    <article class="rounded-[2rem] border border-ink-100 bg-white p-8 lg:col-span-6">
-                        <h3 class="font-display text-[22px] font-bold text-ink-950">{{ $item[0] }}</h3>
-                        <p class="mt-4 text-[15px] leading-[1.8] text-ink-700">{{ $item[1] }}</p>
-                    </article>
-                @endforeach
-            </div>
-        </div>
-    </section>
-
-    {{-- ---------------- Innovation Process Framework ----------------
-         Right after vision and mission: how an idea is taken from ideation to
-         market, stage by stage with its TRL, in interlocking chevrons. --}}
     <section id="process" class="scroll-mt-28 bg-white py-20 sm:py-24">
         <div class="container-rich">
             <span class="{{ $rule }}" aria-hidden="true"></span>
