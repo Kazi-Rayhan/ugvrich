@@ -29,7 +29,15 @@ class InnovationController extends Controller
                 ->cursor()
                 ->filter(fn (IdeaSubmission $idea) => $idea->hasTimelineAccess()
                     && ($idea->stage === 'prototype' || preg_match('/\b(?:prototypes?|prototyping)\b|প্রোটোটাইপ/iu', $idea->currentPhase()['title'] ?? '')))
-                ->map(fn (IdeaSubmission $idea) => $idea->title)
+                ->map(fn (IdeaSubmission $idea) => [
+                    'title' => $idea->title,
+                    'image' => match ($idea->category) {
+                        'engineering' => 'media/services/engineering-technical-consultancy.jpg',
+                        'arts' => 'media/services/social-science-humanities-consultancy.jpg',
+                        'business' => 'media/services/business-management-consultancy.jpg',
+                        default => 'media/pillars/innovation.jpg',
+                    },
+                ])
                 ->collect(),
             'areas' => InnovationArea::active()
                 ->with(['innovations' => fn ($q) => $q->active()])

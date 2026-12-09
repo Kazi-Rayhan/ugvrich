@@ -115,20 +115,46 @@
     </section>
 
     @if ($prototypes->isNotEmpty())
-        <section id="prototypes" aria-labelledby="prototypes-heading" class="scroll-mt-28 bg-white py-12 sm:py-16">
+        <section id="prototypes" aria-labelledby="prototypes-heading" class="prototype-carousel scroll-mt-28 py-12 sm:py-16"
+                 x-data="prototypeCarousel(@js($prototypes->count()))"
+                 x-intersect:enter="inView = true" x-intersect:leave="inView = false"
+                 @mouseenter="hovered = true" @mouseleave="hovered = false"
+                 @focusin="focused = true" @focusout="focused = $el.contains($event.relatedTarget)">
             <div class="container-rich">
-                <h2 id="prototypes-heading" class="{{ $h2 }}">{{ __('site.innovation.prototype_phase') }}</h2>
-                <ul class="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+                    <h2 id="prototypes-heading" class="{{ $h2 }}">{{ __('site.innovation.prototype_phase') }}</h2>
+                    @if ($prototypes->count() > 1)
+                        <div class="flex gap-2" x-cloak>
+                            <button type="button" class="prototype-carousel__control" @click="move(-1)" aria-label="{{ __('site.innovation.previous') }}">
+                                <x-ui-icon name="arrow-left" class="size-5" aria-hidden="true" />
+                            </button>
+                            <button type="button" class="prototype-carousel__control" @click="togglePlayback()"
+                                    :aria-label="paused ? @js(__('site.home.play_profiles')) : @js(__('site.home.pause_profiles'))">
+                                <span x-show="paused"><x-ui-icon name="play" class="size-5" aria-hidden="true" /></span>
+                                <span x-show="!paused"><x-ui-icon name="pause" class="size-5" aria-hidden="true" /></span>
+                            </button>
+                            <button type="button" class="prototype-carousel__control" @click="move(1)" aria-label="{{ __('site.innovation.next') }}">
+                                <x-ui-icon name="arrow-right" class="size-5" aria-hidden="true" />
+                            </button>
+                        </div>
+                    @endif
+                </div>
+                <ul class="prototype-carousel__track" x-ref="track" @scroll.debounce.150ms="sync()">
                     @foreach ($prototypes as $prototype)
-                        <li class="rounded-2xl border border-ink-200 p-5">
-                            <h3 class="font-display text-xl font-semibold text-ink-950">{{ $prototype }}</h3>
-                            <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-brand-100 px-3 py-1 text-sm font-semibold text-brand-800">
-                                <x-ui-icon name="check" class="size-4" aria-hidden="true" />
-                                {{ __('site.innovation.agreement_signed') }}
-                            </p>
+                        <li class="prototype-carousel__card p-7 sm:p-12">
+                            <img src="{{ asset($prototype['image']) }}" alt="" loading="lazy" decoding="async">
+                            <h3 class="max-w-3xl break-words font-display text-3xl font-bold leading-tight tracking-tight !text-white sm:text-5xl">{{ $prototype['title'] }}</h3>
                         </li>
                     @endforeach
                 </ul>
+                @if ($prototypes->count() > 1)
+                    <div class="mt-3 flex flex-wrap justify-center" x-cloak>
+                        @foreach ($prototypes as $prototype)
+                            <button type="button" class="prototype-carousel__dot" @click="go({{ $loop->index }})"
+                                    aria-label="{{ $prototype['title'] }}" :aria-current="current === {{ $loop->index }}"></button>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         </section>
     @endif

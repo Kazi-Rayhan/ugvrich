@@ -3,11 +3,13 @@ import collapse from '@alpinejs/collapse';
 import intersect from '@alpinejs/intersect';
 import ideaWizard from './idea-wizard';
 import ideaTeamScanner from './idea-team-scanner';
+import prototypeCarousel from './prototype-carousel';
 
 Alpine.plugin(collapse);
 Alpine.plugin(intersect);
 Alpine.data('ideaWizard', ideaWizard);
 Alpine.data('ideaTeamScanner', ideaTeamScanner);
+Alpine.data('prototypeCarousel', prototypeCarousel);
 
 Alpine.data('expertShowcase', (total) => ({
     total,
