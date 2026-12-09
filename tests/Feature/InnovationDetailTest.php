@@ -32,11 +32,11 @@ class InnovationDetailTest extends TestCase
             'name' => 'Team',
             'email' => 'team@example.com',
             'title' => 'Prototype gallery test',
-            'status' => 'final_selected',
+            'status' => 'primary_selected',
             'stage' => 'deal_agreement',
             'details' => [
-                'agreement_signed_at' => '2026-12-01 10:00:00',
-                'timeline_phases' => [['title' => 'Prototype development']],
+                'timeline_review' => ['status' => 'verified'],
+                'timeline_phases' => [['title' => 'Planning']],
             ],
         ]);
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQyoAAAAASUVORK5CYII=');

@@ -80,8 +80,11 @@ class IdeaSubmission extends Model
 
     public function isPublicPrototype(): bool
     {
-        return $this->hasTimelineAccess()
-            && ($this->stage === 'prototype' || preg_match('/\b(?:prototypes?|prototyping)\b|প্রোটোটাইপ/iu', $this->currentPhase()['title'] ?? ''));
+        return $this->isApproved() && (
+            ! empty($this->prototype_photos)
+            || ($this->hasTimelineAccess()
+                && ($this->stage === 'prototype' || preg_match('/\b(?:prototypes?|prototyping)\b|প্রোটোটাইপ/iu', $this->currentPhase()['title'] ?? '')))
+        );
     }
 
     public function timelinePhases(): array

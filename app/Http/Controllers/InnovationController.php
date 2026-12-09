@@ -25,7 +25,8 @@ class InnovationController extends Controller
             'doc' => $doc,
             'prototypes' => IdeaSubmission::query()
                 ->whereIn('status', IdeaSubmission::APPROVED_STATUSES)
-                ->whereNotNull('details->agreement_signed_at')
+                ->where(fn ($ideas) => $ideas->whereJsonLength('prototype_photos', '>', 0)
+                    ->orWhereNotNull('details->agreement_signed_at'))
                 ->latest('id')
                 ->cursor()
                 ->filter(fn (IdeaSubmission $idea) => $idea->isPublicPrototype())
