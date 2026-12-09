@@ -21,6 +21,23 @@ class FinanceLedgerTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_finance_accounts_can_record_an_opening_balance_during_creation(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Livewire::test(ListFinanceAccounts::class)
+            ->callAction('create', [
+                'name' => 'Cash on hand',
+                'type' => 'cash',
+                'is_active' => true,
+                'opening_amount' => '1250.50',
+                'opening_date' => today('Asia/Dhaka')->toDateString(),
+            ])->assertHasNoActionErrors()->assertSee('1,250.50');
+
+        $account = FinanceAccount::sole();
+        $this->assertSame(125050, $account->balance_minor);
+        $this->assertSame(125050, $account->openingEntries()->sole()->amount_minor);
+    }
+
     public function test_finance_account_details_follow_the_selected_type(): void
     {
         $this->actingAs(User::factory()->create());
@@ -74,9 +91,13 @@ class FinanceLedgerTest extends TestCase
         $cash = FinanceAccount::where('name', 'Office cash')->sole();
         $bank = FinanceAccount::create(['name' => 'Bank', 'type' => 'bank']);
 
-        Livewire::test(ListFinanceTransactions::class)
-            ->callAction('opening', $this->entry(['to_account_id' => $cash->id]))
-            ->assertHasNoErrors();
+        Livewire::test(ListFinanceAccounts::class)
+            ->callTableAction('opening', $cash, [
+                'opening_amount' => '100.25',
+                'opening_date' => today('Asia/Dhaka')->toDateString(),
+            ])
+            ->assertHasNoActionErrors()
+            ->assertTableActionHidden('opening', $cash);
 
         $opening = FinanceTransaction::sole();
         $this->assertSame(10025, $cash->refresh()->balance_minor);

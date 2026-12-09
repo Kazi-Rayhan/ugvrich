@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FinanceAccount extends Model
 {
@@ -13,6 +14,22 @@ class FinanceAccount extends Model
     protected $hidden = ['details'];
 
     protected $casts = ['is_active' => 'boolean', 'balance_minor' => 'integer', 'details' => 'encrypted:array'];
+
+    public function incomingEntries(): HasMany
+    {
+        return $this->hasMany(FinanceTransaction::class, 'to_account_id');
+    }
+
+    public function outgoingEntries(): HasMany
+    {
+        return $this->hasMany(FinanceTransaction::class, 'from_account_id');
+    }
+
+    public function openingEntries(): HasMany
+    {
+        return $this->incomingEntries()->where('kind', FinanceTransaction::OPENING)
+            ->whereNull('reversal_of_id')->whereDoesntHave('reversal');
+    }
 
     protected static function booted(): void
     {
