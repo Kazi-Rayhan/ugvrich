@@ -75,7 +75,7 @@ class IdeaSubmissionForm
                             ->visibility('private')
                             ->directory(fn (IdeaSubmission $record): string => 'prototype-photos/'.$record->getKey())
                             ->preventFilePathTampering()
-                            ->helperText('Upload and reorder up to 12 JPG, PNG, or WebP photos. Each photo gets a slide on the Innovation page while this idea qualifies for the prototype showcase.'),
+                            ->helperText('Upload and reorder up to 12 JPG, PNG, or WebP photos. If the attached file is an image, it appears first in the prototype showcase.'),
                     ]),
 
                 Section::make('Handling')

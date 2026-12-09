@@ -30,15 +30,27 @@ class InnovationController extends Controller
                 ->cursor()
                 ->filter(fn (IdeaSubmission $idea) => $idea->isPublicPrototype())
                 ->flatMap(function (IdeaSubmission $idea): array {
-                    $photos = $idea->prototype_photos ?: [];
-                    $images = $photos === []
-                        ? [asset(match ($idea->category) {
+                    $images = array_map(
+                        fn (string $path) => route('innovation.prototype-photo', [$idea, basename($path)]),
+                        $idea->prototype_photos ?? [],
+                    );
+                    $attachment = $idea->document;
+                    $disk = Storage::disk('public');
+                    if (filled($attachment)
+                        && preg_match('~^idea-submissions/[^/]+\.(?:jpe?g|png|webp)$~iD', $attachment)
+                        && $disk->exists($attachment)
+                        && in_array($disk->mimeType($attachment), ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                        array_unshift($images, $disk->url($attachment));
+                    }
+
+                    if ($images === []) {
+                        $images[] = asset(match ($idea->category) {
                             'engineering' => 'media/services/engineering-technical-consultancy.jpg',
                             'arts' => 'media/services/social-science-humanities-consultancy.jpg',
                             'business' => 'media/services/business-management-consultancy.jpg',
                             default => 'media/pillars/innovation.jpg',
-                        })]
-                        : array_map(fn (string $path) => route('innovation.prototype-photo', [$idea, basename($path)]), $photos);
+                        });
+                    }
 
                     return array_map(fn (string $image) => ['title' => $idea->title, 'image' => $image], $images);
                 })

@@ -27,6 +27,7 @@ class InnovationDetailTest extends TestCase
     public function test_admin_can_upload_multiple_prototype_photos_for_the_public_carousel(): void
     {
         Storage::fake('local');
+        $public = Storage::fake('public');
         $idea = IdeaSubmission::create([
             'name' => 'Team',
             'email' => 'team@example.com',
@@ -55,6 +56,14 @@ class InnovationDetailTest extends TestCase
 
         [$front, $side] = array_map(fn ($path) => route('innovation.prototype-photo', [$idea, basename($path)]), $photos);
         $this->get('/en/innovation')->assertOk()->assertSeeInOrder([$front, $side], false);
+        $attachedPhoto = 'idea-submissions/original.png';
+        $public->put($attachedPhoto, $png);
+        $idea->update(['document' => $attachedPhoto]);
+        $this->get('/en/innovation')->assertOk()->assertSeeInOrder([$public->url($attachedPhoto), $front, $side], false);
+        $attachedPdf = 'idea-submissions/proposal.pdf';
+        $public->put($attachedPdf, '%PDF-1.4');
+        $idea->update(['document' => $attachedPdf]);
+        $this->get('/en/innovation')->assertOk()->assertDontSee($public->url($attachedPdf), false);
         $this->get($front)->assertOk()->assertHeader('Content-Type', 'image/png');
         $idea->update(['prototype_photos' => array_reverse($photos)]);
         $this->get('/en/innovation')->assertOk()->assertSeeInOrder([$side, $front], false);
