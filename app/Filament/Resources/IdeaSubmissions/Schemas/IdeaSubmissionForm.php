@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\IdeaSubmissions\Schemas;
 
 use App\Models\IdeaSubmission;
+use App\Models\User;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -20,45 +21,58 @@ class IdeaSubmissionForm
                 Section::make('Who submitted it')
                     ->columns(3)
                     ->schema([
-                        TextInput::make('name')->disabled(),
-                        TextInput::make('phone')->disabled(),
-                        TextInput::make('email')->email()->disabled(),
+                        TextInput::make('name')->required()->maxLength(150),
+                        TextInput::make('phone')->tel()->maxLength(40),
+                        TextInput::make('email')->required()->email()->maxLength(180),
 
-                        TextInput::make('role')
-                            ->disabled()
-                            ->formatStateUsing(fn (?string $state) => config('rich.idea_roles.'.$state, $state)),
+                        Select::make('role')->required()->options(
+                            fn (IdeaSubmission $record) => self::optionsWithStoredValue(config('rich.idea_roles'), $record->role),
+                        ),
 
-                        TextInput::make('department')
-                            ->disabled()
-                            ->formatStateUsing(fn (?string $state) => config('rich.departments.'.$state, $state)),
+                        Select::make('department')->searchable()->options(
+                            fn (IdeaSubmission $record) => self::optionsWithStoredValue(config('rich.departments'), $record->department),
+                        ),
 
-                        TextInput::make('programme')->label('Programme / designation')->disabled(),
+                        TextInput::make('programme')->label('Programme / designation')->maxLength(150),
                     ]),
 
                 Section::make('The idea')
                     ->columns(2)
                     ->schema([
-                        TextInput::make('title')->disabled()->columnSpanFull(),
+                        TextInput::make('title')->required()->maxLength(200)->columnSpanFull(),
 
-                        TextInput::make('category')
-                            ->disabled()
-                            ->formatStateUsing(fn (?string $state) => config('rich.idea_categories.'.$state, $state))
+                        Select::make('category')
+                            ->options(fn (IdeaSubmission $record) => self::optionsWithStoredValue(config('rich.idea_categories'), $record->category))
                             ->placeholder('Not given'),
 
-                        TextInput::make('user_id')
+                        Select::make('user_id')
                             ->label('Innovator account')
-                            ->disabled()
-                            ->formatStateUsing(fn ($state, $record) => $record?->user?->email)
+                            ->searchable()
+                            ->exists(User::class, 'id')
+                            ->getSearchResultsUsing(fn (string $search): array => User::query()
+                                ->where(fn ($users) => $users->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%"))
+                                ->orderBy('name')->limit(30)->get()
+                                ->mapWithKeys(fn (User $user) => [$user->id => self::accountLabel($user)])->all())
+                            ->getOptionLabelUsing(fn ($value): ?string => ($user = User::find($value)) ? self::accountLabel($user) : null)
                             ->placeholder('No account'),
-                        Textarea::make('problem')->rows(5)->disabled()->columnSpanFull(),
-                        Textarea::make('solution')->rows(5)->disabled()->columnSpanFull(),
-                        Textarea::make('beneficiaries')->rows(3)->disabled()->columnSpanFull(),
-                        Textarea::make('resources_needed')->label('Support needed')->rows(3)->disabled()->columnSpanFull(),
-                        TextInput::make('team_size')->disabled(),
-                        TextInput::make('document')
+                        Textarea::make('problem')->rows(5)->maxLength(10000)->columnSpanFull(),
+                        Textarea::make('solution')->rows(5)->maxLength(10000)->columnSpanFull(),
+                        Textarea::make('beneficiaries')->rows(3)->maxLength(2000)->columnSpanFull(),
+                        Textarea::make('resources_needed')->label('Support needed')->rows(3)->maxLength(2000)->columnSpanFull(),
+                        TextInput::make('team_size')->maxLength(40),
+                        FileUpload::make('document')
                             ->label('Attached file')
-                            ->disabled()
-                            ->placeholder('No file attached'),
+                            ->disk('public')
+                            ->directory('idea-submissions')
+                            ->visibility('public')
+                            ->acceptedFileTypes([
+                                'application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                                'application/zip', 'image/jpeg', 'image/png', 'image/webp',
+                            ])
+                            ->maxSize(20480)
+                            ->preventFilePathTampering()
+                            ->openable(),
                     ]),
 
                 Section::make('Prototype gallery')
@@ -86,9 +100,10 @@ class IdeaSubmissionForm
                             ->required()
                             ->default('idea')
                             ->native(false)
-                            ->options(config('rich.idea_stages'))
-                            ->disabled()
-                            ->dehydrated(false),
+                            ->options(fn (IdeaSubmission $record) => self::optionsWithStoredValue(
+                                config('rich.idea_stages') + config('rich.startup_stages'), $record->stage,
+                            ))
+                            ->helperText('Approval, timeline verification, and agreement signing follow the Idea Board workflow.'),
 
                         Select::make('status')
                             ->required()
@@ -108,5 +123,15 @@ class IdeaSubmissionForm
                         Textarea::make('admin_notes')->label('Internal notes')->rows(4)->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    private static function optionsWithStoredValue(array $options, ?string $value): array
+    {
+        return filled($value) ? $options + [$value => $value] : $options;
+    }
+
+    private static function accountLabel(User $user): string
+    {
+        return $user->name.' ('.$user->email.')';
     }
 }

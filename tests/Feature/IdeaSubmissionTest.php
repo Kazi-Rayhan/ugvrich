@@ -179,6 +179,35 @@ class IdeaSubmissionTest extends TestCase
         $this->assertSame('new', $idea->fresh()->status);
     }
 
+    public function test_admin_can_edit_submission_details_and_replace_the_attached_file(): void
+    {
+        Storage::fake('public');
+        $this->actingAs(User::factory()->create());
+        $innovator = User::factory()->create(['role' => User::INNOVATOR]);
+        $idea = IdeaSubmission::create([
+            'name' => 'Original team', 'email' => 'original@example.com', 'title' => 'Original title',
+            'role' => 'student', 'department' => 'Former', 'stage' => 'idea', 'status' => 'new',
+        ]);
+
+        $changes = [
+            'name' => 'Updated team', 'email' => 'updated@example.com', 'phone' => '+8801700000000',
+            'role' => 'faculty', 'department' => 'CSE', 'programme' => 'Faculty',
+            'title' => 'Updated title', 'category' => 'engineering', 'user_id' => $innovator->id,
+            'problem' => 'Updated problem', 'solution' => 'Updated solution', 'beneficiaries' => 'Students',
+            'resources_needed' => 'Lab access', 'team_size' => '4', 'stage' => 'evaluation',
+            'status' => 'in_review', 'admin_notes' => 'Edited by admin',
+        ];
+        Livewire::test(EditIdeaSubmission::class, ['record' => $idea->id])
+            ->assertFormSet(['department' => 'Former'])
+            ->fillForm($changes)
+            ->set('data.document', [UploadedFile::fake()->create('proposal.pdf', 32, 'application/pdf')])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('idea_submissions', ['id' => $idea->id] + $changes);
+        Storage::disk('public')->assertExists($idea->refresh()->document);
+    }
+
     public function test_idea_form_renders(): void
     {
         $this->signInForSubmission()

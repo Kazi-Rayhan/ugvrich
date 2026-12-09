@@ -31,7 +31,7 @@ class IdeaApproval
             $idea->fill($data);
             $idea->status = 'primary_selected';
             $idea->stage = $idea->boardStage();
-            $idea->reviewed_at = now();
+            $idea->reviewed_at = $data['reviewed_at'] ?? now();
             $idea->save();
 
             $idea->messages()->create(['body' => 'Approved. Planning the project phases is the next step.', 'kind' => 'decision', 'from_team' => true]);

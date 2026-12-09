@@ -15,7 +15,6 @@ class EditIdeaSubmission extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['stage'] = $this->record->boardStage();
         $data['status'] = $data['status'] === 'accepted' ? 'primary_selected' : $data['status'];
 
         return $data;
