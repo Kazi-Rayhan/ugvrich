@@ -5,6 +5,7 @@ namespace App\Filament\Resources\IdeaSubmissions\Tables;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Filament\Support\PdfExport;
 use App\Models\IdeaSubmission;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -26,16 +27,12 @@ class IdeaSubmissionsTable
             ->paginationMode($hasIntl ? PaginationMode::Default : PaginationMode::Simple)
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('created_at')
-                    ->label('Received')
-                    ->since()
-                    ->tooltip(fn ($record) => $record->created_at?->format('j F Y, g:i A'))
-                    ->sortable(),
-
                 TextColumn::make('title')
-                    ->searchable()
+                    ->label('Idea')
+                    ->searchable(['title', 'name'])
+                    ->sortable()
                     ->weight('semibold')
-                    ->limit(45)
+                    ->wrap()
                     ->description(fn ($record) => $record->name),
 
                 TextColumn::make('category')
@@ -44,14 +41,18 @@ class IdeaSubmissionsTable
                     ->formatStateUsing(fn (?string $state) => config('rich.idea_categories.'.$state, $state))
                     ->placeholder('—'),
 
-                TextColumn::make('role')
+                TextColumn::make('stage')
+                    ->label('Journey stage')
                     ->badge()
-                    ->color('gray')
+                    ->color('info')
+                    ->formatStateUsing(fn (IdeaSubmission $record) => $record->stage_label),
+
+                TextColumn::make('role')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->formatStateUsing(fn (?string $state) => config('rich.idea_roles.'.$state, $state)),
 
                 TextColumn::make('department')
-                    ->badge()
-                    ->color('gray')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->placeholder('--')
                     ->tooltip(fn ($record) => $record->department_name),
 
@@ -60,12 +61,6 @@ class IdeaSubmissionsTable
                     ->copyable()
                     ->icon('heroicon-m-envelope')
                     ->toggleable(isToggledHiddenByDefault: true),
-
-                TextColumn::make('stage')
-                    ->label('Journey stage')
-                    ->badge()
-                    ->color('info')
-                    ->formatStateUsing(fn (IdeaSubmission $record) => $record->stage_label),
 
             ])
             ->filters([
@@ -91,8 +86,10 @@ class IdeaSubmissionsTable
             ->recordUrl(fn ($record) => IdeaSubmissionResource::getUrl('view', ['record' => $record]))
             ->recordActions([
                 ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                    DeleteAction::make(),
+                ]),
             ])
             ->toolbarActions($hasIntl ? [
                 BulkActionGroup::make([
