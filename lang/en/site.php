@@ -370,7 +370,7 @@ return [
     ],
 
     'innovation' => [
-        'prototype_phase' => 'Prototype phase',
+        'prototype_phase' => 'Upcoming',
         'catalogue_eyebrow' => 'Innovation areas',
         'catalogue_heading' => 'Our <span class="text-highlight-ink">Innovations</span>',
         'funding_sources' => 'Sources',
