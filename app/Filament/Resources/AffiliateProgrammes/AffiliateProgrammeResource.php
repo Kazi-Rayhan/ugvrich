@@ -7,7 +7,9 @@ use App\Filament\Resources\AffiliateProgrammes\Pages\EditAffiliateProgramme;
 use App\Filament\Resources\AffiliateProgrammes\Pages\ListAffiliateProgrammes;
 use App\Models\AffiliateProgramme;
 use App\Models\AffiliateProgrammeField;
+use App\Models\ConsultancyApplication;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -15,6 +17,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -48,6 +51,64 @@ class AffiliateProgrammeResource extends Resource
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isAdmin();
+    }
+
+    /** Programmes consultants have sent for review. */
+    public static function getNavigationBadge(): ?string
+    {
+        $waiting = AffiliateProgramme::where('status', AffiliateProgramme::PENDING)->count();
+
+        return $waiting ? (string) $waiting : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    /**
+     * Approve, send back, close and reopen: the review actions, shared by the
+     * table and the edit page.
+     *
+     * @return array<int, Action>
+     */
+    public static function reviewActions(): array
+    {
+        $done = fn (string $title) => Notification::make()->success()->title($title)->send();
+
+        return [
+            Action::make('approve')->label('Approve and publish')->icon(Heroicon::OutlinedCheckCircle)->color('success')
+                ->visible(fn (AffiliateProgramme $record) => $record->status === AffiliateProgramme::PENDING)
+                ->requiresConfirmation()
+                ->modalDescription('The programme goes live on the Earn with us page and partners can join it.')
+                ->action(function (AffiliateProgramme $record) use ($done) {
+                    $record->update(['status' => AffiliateProgramme::LIVE, 'review_note' => null]);
+                    $done('Published');
+                }),
+            Action::make('sendBack')->label('Send back')->icon(Heroicon::OutlinedArrowUturnLeft)->color('warning')
+                ->visible(fn (AffiliateProgramme $record) => $record->status === AffiliateProgramme::PENDING)
+                ->modalDescription('The programme returns to its owner as a draft, with your note.')
+                ->schema([Textarea::make('note')->label('What needs to change')->required()->maxLength(1000)->rows(4)])
+                ->action(function (AffiliateProgramme $record, array $data) use ($done) {
+                    $record->update(['status' => AffiliateProgramme::DRAFT, 'review_note' => $data['note']]);
+                    $done('Sent back to the owner');
+                }),
+            Action::make('close')->label('Close')->icon(Heroicon::OutlinedLockClosed)->color('danger')
+                ->visible(fn (AffiliateProgramme $record) => $record->status === AffiliateProgramme::LIVE)
+                ->requiresConfirmation()
+                ->modalDescription('Partners can no longer join it or send leads. Existing leads and rewards stay.')
+                ->action(function (AffiliateProgramme $record) use ($done) {
+                    $record->update(['status' => AffiliateProgramme::CLOSED]);
+                    $done('Closed');
+                }),
+            Action::make('reopen')->label('Reopen')->icon(Heroicon::OutlinedLockOpen)->color('gray')
+                ->visible(fn (AffiliateProgramme $record) => $record->status === AffiliateProgramme::CLOSED)
+                ->requiresConfirmation()
+                ->action(function (AffiliateProgramme $record) use ($done) {
+                    $record->update(['status' => AffiliateProgramme::LIVE]);
+                    $done('Reopened');
+                }),
+        ];
     }
 
     public static function statusOptions(): array
@@ -109,8 +170,13 @@ class AffiliateProgrammeResource extends Resource
                 ...static::pair('summary', 'One-line summary', 'textarea', 255, true),
                 Select::make('category')->options(static::categoryOptions())->required(),
                 Select::make('owner_id')->label('Run by (consultant)')
-                    ->relationship('owner', 'name')->searchable()->preload(false)
-                    ->helperText('Leave empty for programmes the Affiliate Management Cell runs.'),
+                    ->relationship('owner', 'name', fn (Builder $query) => $query->whereHas(
+                        'consultancyApplication', fn (Builder $q) => $q->where('status', ConsultancyApplication::APPROVED),
+                    ))->searchable()->preload(false)
+                    ->helperText('An approved consultant, who then manages it and its leads from the expert dashboard. Leave empty for programmes the Affiliate Management Cell runs.'),
+                TextInput::make('review_note')->label('Note to the owner')->maxLength(1000)->columnSpanFull()
+                    ->helperText('Shown to the consultant while the programme is a draft.')
+                    ->visible(fn (?AffiliateProgramme $record) => $record?->owner_id !== null),
                 Select::make('status')->options(static::statusOptions())->required()->default(AffiliateProgramme::DRAFT),
                 TextInput::make('position')->label('Order on the page')->numeric()->minValue(0)->default(0),
                 TextInput::make('reward_minor')->label('Reward per confirmed lead (BDT)')->numeric()->minValue(0)->step(0.01)
@@ -182,13 +248,14 @@ class AffiliateProgrammeResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('owner.name')->label('Run by')->placeholder('The Cell'),
+                TextColumn::make('submitted_at')->label('Sent for review')->since()->placeholder('—')->toggleable(),
                 TextColumn::make('fields_count')->label('Questions'),
                 TextColumn::make('leads_count')->label('Leads'),
             ])
             ->filters([
                 SelectFilter::make('status')->options(static::statusOptions()),
             ])
-            ->recordActions([EditAction::make()]);
+            ->recordActions([EditAction::make(), ...static::reviewActions()]);
     }
 
     public static function getPages(): array

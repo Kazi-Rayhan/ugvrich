@@ -193,6 +193,12 @@ return [
     'wallet' => 'ওয়ালেট',
     'wallet_methods' => 'টাকা গ্রহণের পদ্ধতি',
     'wallet_withdrawals' => 'উত্তোলনের আবেদনসমূহ',
+    'nav_referrals' => 'রেফারেল প্রোগ্রাম',
+    'referral_programmes' => 'রেফারেল প্রোগ্রাম',
+    'referral_programme_new' => 'নতুন রেফারেল প্রোগ্রাম',
+    'referral_programme_edit' => 'রেফারেল প্রোগ্রাম সম্পাদনা',
+    'referral_leads' => 'রেফারেল লিড',
+    'referral_lead' => 'রেফারেল লিড',
     'nav_workspace' => 'কর্মক্ষেত্র',
     'nav_engagement' => 'চুক্তি ও পেমেন্ট',
 ];

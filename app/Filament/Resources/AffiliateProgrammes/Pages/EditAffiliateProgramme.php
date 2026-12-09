@@ -9,6 +9,14 @@ class EditAffiliateProgramme extends EditRecord
 {
     protected static string $resource = AffiliateProgrammeResource::class;
 
+    protected function getHeaderActions(): array
+    {
+        return array_map(
+            fn ($action) => $action->record(fn () => $this->getRecord())->after(fn () => $this->refreshFormData(['status', 'review_note'])),
+            AffiliateProgrammeResource::reviewActions(),
+        );
+    }
+
     /**
      * The launch programmes' pictures ship in public/media rather than on the
      * upload disk, so the upload field cannot show them. Keep one until a new

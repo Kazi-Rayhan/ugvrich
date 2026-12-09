@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ConsultancyExpertController;
+use App\Http\Controllers\ConsultantAffiliateController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('consultancy/expert-registration')->name('consultancy.registration.')->group(function () {
@@ -36,4 +37,20 @@ Route::middleware('auth')->prefix('expert/dashboard')->name('expert.')->group(fu
     Route::patch('/portfolio/{portfolio}/visibility', [ConsultancyExpertController::class, 'updatePortfolioVisibility'])->name('portfolio.visibility');
     Route::get('/signature/{application}', [ConsultancyExpertController::class, 'signature'])->name('signature');
     Route::get('/application-photo/{application}', [ConsultancyExpertController::class, 'reviewPhoto'])->name('application-photo');
+
+    // Earn with us: the referral programmes this consultant runs, and their leads.
+    Route::prefix('referral-programmes')->name('affiliate.')->controller(ConsultantAffiliateController::class)->group(function () {
+        Route::get('/', 'index')->name('programmes.index');
+        Route::get('/new', 'create')->name('programmes.create');
+        Route::post('/', 'store')->middleware('throttle:20,1')->name('programmes.store');
+        Route::get('/leads', 'leads')->name('leads.index');
+        Route::get('/leads/{lead}', 'lead')->whereNumber('lead')->name('leads.show');
+        Route::post('/leads/{lead}/review', 'review')->whereNumber('lead')->name('leads.review');
+        Route::post('/leads/{lead}/confirm', 'confirm')->whereNumber('lead')->middleware('throttle:30,1')->name('leads.confirm');
+        Route::post('/leads/{lead}/reject', 'reject')->whereNumber('lead')->name('leads.reject');
+        Route::get('/{programme}/edit', 'edit')->where('programme', '[a-z0-9-]+')->name('programmes.edit');
+        Route::put('/{programme}', 'update')->where('programme', '[a-z0-9-]+')->middleware('throttle:20,1')->name('programmes.update');
+        Route::post('/{programme}/submit', 'submit')->where('programme', '[a-z0-9-]+')->name('programmes.submit');
+        Route::post('/{programme}/close', 'close')->where('programme', '[a-z0-9-]+')->name('programmes.close');
+    });
 });

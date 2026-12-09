@@ -1,7 +1,10 @@
 @php
     use App\Models\Affiliate;
     $bag = $errors->getBag('withdraw');
-    $method = old('method', 'bkash');
+    $provider = old('method', $lastMobile?->method ?? 'bkash');
+    // Which account section is open: decided by the amount sent back after an error, else both until one is typed.
+    $oldAmount = is_numeric(old('amount')) ? (int) round(old('amount') * 100) : null;
+    $mobileOpen = $oldAmount === null ? null : \App\Models\AffiliateWithdrawal::isMobileAmount($oldAmount);
     $field = 'w-full min-h-11 rounded-lg border border-ink-300 bg-white px-3 text-[15px] text-ink-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600 aria-invalid:border-rose-500 disabled:cursor-not-allowed disabled:bg-ink-50';
     $error = fn ($name) => $bag->has($name) ? '<span class="text-[13px] font-medium text-rose-700">'.e($bag->first($name)).'</span>' : '';
 @endphp
@@ -21,42 +24,66 @@
                 <p class="text-[15px] text-ink-600">{{ __('affiliate.wallet.nothing') }}</p>
             @endif
 
-            <form method="POST" action="{{ route('affiliate.wallet.withdraw') }}" class="aff-withdraw space-y-4">
+            <form method="POST" action="{{ route('affiliate.wallet.withdraw') }}" class="aff-withdraw space-y-5" data-withdraw data-mobile-max="{{ $mobileMax / 100 }}"
+                  @if ($mobileOpen !== null) data-mode="{{ $mobileOpen ? 'mobile' : 'bank' }}" @endif>
                 @csrf
                 <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                <fieldset>
-                    <legend class="mb-2 text-[14px] font-semibold">{{ __('affiliate.wallet.withdraw_to') }}</legend>
-                    <div class="grid grid-cols-2 gap-1 rounded-xl bg-ink-100 p-1">
-                        @foreach (['bkash', 'bank'] as $option)
+
+                <label class="grid gap-1.5 text-[14px] font-semibold">
+                    {{ __('affiliate.wallet.amount') }}
+                    <input name="amount" type="number" inputmode="decimal" min="{{ $minimum / 100 }}" step="1" required value="{{ old('amount') }}" class="{{ $field }}"
+                           aria-describedby="withdraw-limits" @if ($bag->has('amount')) aria-invalid="true" @endif>
+                    {!! $error('amount') !!}
+                </label>
+                <p id="withdraw-limits" class="-mt-2 text-[13px] text-ink-600">
+                    {{ __('affiliate.wallet.limits', ['minimum' => Affiliate::money($minimum), 'mobile' => Affiliate::money($mobileMax)]) }}
+                </p>
+
+                <fieldset class="aff-mobile grid gap-4 rounded-xl border border-ink-200 p-4" @disabled($mobileOpen === false)>
+                    <legend class="px-1 text-[14px] font-semibold">
+                        {{ __('affiliate.wallet.mobile_section') }}
+                        <span class="font-normal text-ink-600">{{ __('affiliate.wallet.mobile_range', ['minimum' => Affiliate::money($minimum), 'mobile' => Affiliate::money($mobileMax)]) }}</span>
+                    </legend>
+                    <div class="grid grid-cols-3 gap-1 rounded-xl bg-ink-100 p-1" role="radiogroup" aria-label="{{ __('affiliate.wallet.provider') }}">
+                        @foreach (\App\Models\AffiliateWithdrawal::MOBILE as $option)
                             <label class="relative">
-                                <input type="radio" name="method" value="{{ $option }}" id="method-{{ $option }}" class="peer absolute size-px opacity-0" @checked($method === $option)>
+                                <input type="radio" name="method" value="{{ $option }}" class="peer absolute size-px opacity-0" @checked($provider === $option)>
                                 <span class="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-[15px] font-semibold text-ink-600 peer-checked:bg-navy-800 peer-checked:text-gold-300 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600">{{ __('affiliate.wallet.'.$option) }}</span>
                             </label>
                         @endforeach
                     </div>
+                    {!! $error('method') !!}
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label class="grid gap-1.5 text-[14px] font-semibold">
+                            {{ __('affiliate.wallet.number') }}
+                            <input name="number" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" value="{{ old('number', $lastMobile?->destination['number'] ?? auth()->user()->affiliate?->phone) }}" class="{{ $field }}" @if ($bag->has('number')) aria-invalid="true" @endif>
+                            {!! $error('number') !!}
+                        </label>
+                        <label class="grid gap-1.5 text-[14px] font-semibold">
+                            {{ __('affiliate.wallet.holder') }}
+                            <input name="holder" type="text" autocomplete="name" value="{{ old('holder', $lastMobile?->destination['name'] ?? auth()->user()->name) }}" class="{{ $field }}" @if ($bag->has('holder')) aria-invalid="true" @endif>
+                            {!! $error('holder') !!}
+                        </label>
+                    </div>
                 </fieldset>
 
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <label class="grid gap-1.5 text-[14px] font-semibold">
-                        {{ __('affiliate.wallet.amount') }}
-                        <input name="amount" type="number" inputmode="decimal" min="1" step="1" required value="{{ old('amount') }}" class="{{ $field }}" @if ($bag->has('amount')) aria-invalid="true" @endif>
-                        {!! $error('amount') !!}
-                    </label>
-                    <label class="aff-bkash grid gap-1.5 text-[14px] font-semibold">
-                        {{ __('affiliate.wallet.number') }}
-                        <input name="number" type="tel" inputmode="numeric" autocomplete="tel" value="{{ old('number', auth()->user()->affiliate?->phone) }}" class="{{ $field }}" @if ($bag->has('number')) aria-invalid="true" @endif>
-                        {!! $error('number') !!}
-                    </label>
-                    @foreach (['bank' => 'bank_name', 'account_name' => 'account_name', 'account_number' => 'account_number', 'branch' => 'branch'] as $name => $label)
-                        <label class="aff-bank grid gap-1.5 text-[14px] font-semibold">
+                <fieldset class="aff-bank grid gap-4 rounded-xl border border-ink-200 p-4 sm:grid-cols-2" @disabled($mobileOpen === true)>
+                    <legend class="px-1 text-[14px] font-semibold">
+                        {{ __('affiliate.wallet.bank_section') }}
+                        <span class="font-normal text-ink-600">{{ __('affiliate.wallet.bank_range', ['mobile' => Affiliate::money($mobileMax)]) }}</span>
+                    </legend>
+                    @foreach (['bank' => ['bank_name', 'text', 'off'], 'account_name' => ['account_name', 'text', 'name'], 'account_number' => ['account_number', 'text', 'off'], 'branch' => ['branch', 'text', 'off'], 'routing_number' => ['routing_number', 'text', 'off']] as $name => [$label, $type, $auto])
+                        <label class="grid gap-1.5 text-[14px] font-semibold">
                             {{ __('affiliate.wallet.'.$label) }}
-                            <input name="{{ $name }}" type="text" value="{{ old($name) }}" class="{{ $field }}" @if ($bag->has($name)) aria-invalid="true" @endif>
+                            <input name="{{ $name }}" type="{{ $type }}" autocomplete="{{ $auto }}" @if (in_array($name, ['account_number', 'routing_number'], true)) inputmode="numeric" @endif
+                                   value="{{ old($name, $lastBank?->destination[$name] ?? null) }}" class="{{ $field }}" @if ($bag->has($name)) aria-invalid="true" @endif>
+                            @if ($name === 'routing_number')<span class="text-[13px] font-normal text-ink-600">{{ __('affiliate.wallet.routing_hint') }}</span>@endif
                             {!! $error($name) !!}
                         </label>
                     @endforeach
-                </div>
-                @if ($minimum > 0)<p class="text-[13px] text-ink-600">{{ __('affiliate.wallet.minimum', ['amount' => Affiliate::money($minimum)]) }}</p>@endif
-                <button type="submit" @disabled($balance <= 0)
+                </fieldset>
+
+                <button type="submit" @disabled($balance < $minimum)
                     class="min-h-12 w-full cursor-pointer rounded-lg bg-gold-400 px-5 text-[15px] font-bold text-navy-900 hover:bg-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-55">{{ __('affiliate.wallet.request') }}</button>
             </form>
         </section>
@@ -82,8 +109,24 @@
     </div>
 
     <style>
-        /* Only the fields for the chosen payout method; with both hidden fields excluded server-side. */
-        .aff-withdraw:has(#method-bkash:checked) .aff-bank { display: none; }
-        .aff-withdraw:has(#method-bank:checked) .aff-bkash { display: none; }
+        /* Once an amount is known, only the account section it allows is shown (and sent). */
+        .aff-withdraw[data-mode="mobile"] .aff-bank, .aff-withdraw[data-mode="bank"] .aff-mobile { display: none; }
     </style>
+    <script>
+        (() => {
+            const form = document.querySelector('[data-withdraw]');
+            if (!form) return;
+            const amount = form.querySelector('[name=amount]');
+            const max = Number(form.dataset.mobileMax);
+            const sync = () => {
+                const value = Number(amount.value);
+                const mode = amount.value === '' || Number.isNaN(value) ? null : (value <= max ? 'mobile' : 'bank');
+                if (mode) form.dataset.mode = mode; else delete form.dataset.mode;
+                form.querySelector('.aff-mobile').disabled = mode === 'bank';
+                form.querySelector('.aff-bank').disabled = mode === 'mobile';
+            };
+            amount.addEventListener('input', sync);
+            sync();
+        })();
+    </script>
 </x-affiliate-dashboard>

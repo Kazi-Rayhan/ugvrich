@@ -12,6 +12,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -42,6 +43,19 @@ class AffiliateWithdrawalResource extends Resource
         return false;
     }
 
+    /** Requests waiting to be paid. */
+    public static function getNavigationBadge(): ?string
+    {
+        $waiting = AffiliateWithdrawal::where('status', AffiliateWithdrawal::PROCESSING)->count();
+
+        return $waiting ? (string) $waiting : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
     public static function statusOptions(): array
     {
         return collect(AffiliateWithdrawal::STATUSES)
@@ -54,9 +68,12 @@ class AffiliateWithdrawalResource extends Resource
     {
         $d = $record->destination ?? [];
 
-        return $record->method === AffiliateWithdrawal::BKASH
-            ? 'bKash '.($d['number'] ?? '')
-            : collect([$d['bank'] ?? null, $d['branch'] ?? null, $d['account_name'] ?? null, $d['account_number'] ?? null])->filter()->implode(', ');
+        return $record->isMobile()
+            ? trim($record->methodLabel().' '.($d['number'] ?? '').(filled($d['name'] ?? null) ? ', '.$d['name'] : ''))
+            : collect([
+                $d['bank'] ?? null, $d['branch'] ?? null, $d['account_name'] ?? null, $d['account_number'] ?? null,
+                filled($d['routing_number'] ?? null) ? 'routing '.$d['routing_number'] : null,
+            ])->filter()->implode(', ');
     }
 
     public static function form(Schema $schema): Schema
@@ -71,10 +88,18 @@ class AffiliateWithdrawalResource extends Resource
                     ->state(fn (AffiliateWithdrawal $record) => static::destinationText($record)),
             ]),
             Section::make('Payment')->columns(2)->schema([
-                Select::make('status')->options(static::statusOptions())->required()
-                    ->helperText('Rejected returns the amount to the partner\'s balance.'),
-                TextInput::make('note')->label('Note to the partner')->maxLength(255)
-                    ->placeholder('Transaction ID or reason'),
+                Select::make('status')->options(static::statusOptions())->required()->live()
+                    // Paid and rejected are final: money has moved, or gone back to the balance.
+                    ->disabled(fn (AffiliateWithdrawal $record) => $record->status !== AffiliateWithdrawal::PROCESSING)
+                    ->helperText('Rejected returns the amount to the partner\'s balance. Paid and rejected cannot be changed afterwards.'),
+                TextInput::make('note')->maxLength(255)
+                    ->label(fn (Get $get) => match ($get('status')) {
+                        AffiliateWithdrawal::PAID => 'Transaction ID',
+                        AffiliateWithdrawal::REJECTED => 'Reason shown to the partner',
+                        default => 'Note to the partner',
+                    })
+                    ->required(fn (Get $get, AffiliateWithdrawal $record) => $record->status === AffiliateWithdrawal::PROCESSING
+                        && in_array($get('status'), [AffiliateWithdrawal::PAID, AffiliateWithdrawal::REJECTED], true)),
             ]),
         ]);
     }
@@ -89,7 +114,7 @@ class AffiliateWithdrawalResource extends Resource
                     ->description(fn (AffiliateWithdrawal $record) => $record->affiliate->code),
                 TextColumn::make('amount_minor')->label('Amount')->sortable()
                     ->formatStateUsing(fn ($state) => 'BDT '.number_format($state / 100)),
-                TextColumn::make('method')->formatStateUsing(fn (string $state) => $state === AffiliateWithdrawal::BKASH ? 'bKash' : 'Bank'),
+                TextColumn::make('method')->formatStateUsing(fn (string $state) => AffiliateWithdrawal::LABELS[$state] ?? $state),
                 TextColumn::make('account')->label('Account')
                     ->state(fn (AffiliateWithdrawal $record) => $record->destinationLabel()),
                 TextColumn::make('status')->badge()
@@ -103,7 +128,7 @@ class AffiliateWithdrawalResource extends Resource
             ])
             ->filters([
                 SelectFilter::make('status')->options(static::statusOptions()),
-                SelectFilter::make('method')->options([AffiliateWithdrawal::BKASH => 'bKash', AffiliateWithdrawal::BANK => 'Bank']),
+                SelectFilter::make('method')->options(AffiliateWithdrawal::LABELS),
             ])
             ->recordActions([EditAction::make()->label('Process')]);
     }

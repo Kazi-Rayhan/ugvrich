@@ -9,6 +9,15 @@
  */
 
 return [
-    /* The smallest withdrawal in poisha. Zero until the Cell sets one. */
-    'minimum_withdrawal_minor' => 0,
+    /*
+     | Withdrawal limits, in poisha (BDT x 100).
+     |
+     | minimum_minor      the smallest withdrawal.
+     | mobile_max_minor   up to this amount goes to mobile banking (bKash,
+     |                    Nagad, Rocket); anything larger goes to a bank account.
+     */
+    'withdrawal' => [
+        'minimum_minor' => (int) env('AFFILIATE_WITHDRAWAL_MINIMUM_MINOR', 10000),
+        'mobile_max_minor' => (int) env('AFFILIATE_WITHDRAWAL_MOBILE_MAX_MINOR', 1000000),
+    ],
 ];

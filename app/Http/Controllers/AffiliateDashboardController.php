@@ -157,44 +157,81 @@ class AffiliateDashboardController extends Controller
             'affiliate' => $affiliate,
             'balance' => $affiliate->balanceMinor(),
             'withdrawals' => $affiliate->withdrawals()->latest()->take(10)->get(),
-            'minimum' => (int) config('affiliate.minimum_withdrawal_minor', 0),
+            'minimum' => AffiliateWithdrawal::minimumMinor(),
+            'mobileMax' => AffiliateWithdrawal::mobileMaxMinor(),
+            // The last account used, to fill the form again.
+            'lastMobile' => $affiliate->withdrawals()->whereIn('method', AffiliateWithdrawal::MOBILE)->latest('id')->first(),
+            'lastBank' => $affiliate->withdrawals()->where('method', AffiliateWithdrawal::BANK)->latest('id')->first(),
         ]);
     }
 
+    /**
+     * A withdrawal request. The amount decides where the money can go: up to
+     * the mobile banking limit it goes to bKash, Nagad or Rocket; above it,
+     * only to a bank account.
+     */
     public function withdraw(Request $request)
     {
         $affiliate = $this->affiliate($request);
-        $data = $request->validateWithBag('withdraw', [
-            'method' => ['required', Rule::in([AffiliateWithdrawal::BKASH, AffiliateWithdrawal::BANK])],
-            'amount' => ['required', 'numeric', 'min:1', 'max:10000000'],
-            'number' => ['exclude_unless:method,bkash', 'required', 'string', 'regex:/^01[3-9][0-9\s-]{8,10}$/'],
-            'bank' => ['exclude_unless:method,bank', 'required', 'string', 'max:120'],
-            'account_name' => ['exclude_unless:method,bank', 'required', 'string', 'max:150'],
-            'account_number' => ['exclude_unless:method,bank', 'required', 'string', 'max:40'],
-            'branch' => ['exclude_unless:method,bank', 'nullable', 'string', 'max:120'],
-            'request_key' => ['required', 'uuid'],
+        $digits = ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9'];
+        $clean = fn ($value) => is_string($value) ? preg_replace('/[\s-]+/', '', strtr($value, $digits)) : $value;
+        $request->merge([
+            'amount' => is_string($request->input('amount')) ? str_replace(',', '', strtr($request->input('amount'), $digits)) : $request->input('amount'),
+            'number' => $clean($request->input('number')),
+            'account_number' => $clean($request->input('account_number')),
+            'routing_number' => $clean($request->input('routing_number')),
         ]);
-        $amount = (int) round($data['amount'] * 100);
-        $minimum = (int) config('affiliate.minimum_withdrawal_minor', 0);
 
-        DB::transaction(function () use ($affiliate, $data, $amount, $minimum) {
+        $minimum = AffiliateWithdrawal::minimumMinor();
+        $amountRules = ['required', 'numeric', 'min:'.($minimum / 100), 'max:10000000'];
+        $amount = is_numeric($request->input('amount')) ? (int) round($request->input('amount') * 100) : null;
+        $mobile = $amount === null || AffiliateWithdrawal::isMobileAmount($amount);
+
+        $data = $request->validateWithBag('withdraw', [
+            'amount' => $amountRules,
+            'request_key' => ['required', 'uuid'],
+        ] + ($mobile ? [
+            'method' => ['required', Rule::in(AffiliateWithdrawal::MOBILE)],
+            'number' => ['required', 'string', 'regex:/^(?:\+?88)?01[3-9][0-9]{8}$/'],
+            'holder' => ['required', 'string', 'max:150'],
+        ] : [
+            'bank' => ['required', 'string', 'max:120'],
+            'account_name' => ['required', 'string', 'max:150'],
+            'account_number' => ['required', 'string', 'regex:/^[0-9]{6,20}$/'],
+            'branch' => ['required', 'string', 'max:120'],
+            'routing_number' => ['required', 'string', 'regex:/^[0-9]{9}$/'],
+        ]), [
+            'amount.min' => __('affiliate.wallet.below_minimum', ['amount' => Affiliate::money($minimum)]),
+            'number.regex' => __('affiliate.wallet.bad_number'),
+            'routing_number.regex' => __('affiliate.wallet.bad_routing'),
+            'account_number.regex' => __('affiliate.wallet.bad_account'),
+        ], [
+            'method' => __('affiliate.wallet.provider'),
+            'number' => __('affiliate.wallet.number'),
+            'holder' => __('affiliate.wallet.holder'),
+            'bank' => __('affiliate.wallet.bank_name'),
+            'account_name' => __('affiliate.wallet.account_name'),
+            'account_number' => __('affiliate.wallet.account_number'),
+            'branch' => __('affiliate.wallet.branch'),
+            'routing_number' => __('affiliate.wallet.routing_number'),
+        ]);
+
+        DB::transaction(function () use ($affiliate, $data, $amount, $mobile) {
             // One request at a time per partner, so two tabs cannot both spend the same balance.
             $locked = Affiliate::lockForUpdate()->findOrFail($affiliate->id);
             if (AffiliateWithdrawal::where('request_key', $data['request_key'])->exists()) {
                 return;
             }
-            if ($amount < $minimum || $amount > $locked->balanceMinor()) {
+            if ($amount > $locked->balanceMinor()) {
                 throw ValidationException::withMessages(['amount' => __('affiliate.wallet.too_much')])->errorBag('withdraw');
             }
 
-            $destination = $data['method'] === AffiliateWithdrawal::BKASH
-                ? ['number' => $data['number']]
-                : collect($data)->only(['bank', 'account_name', 'account_number', 'branch'])->filter()->all();
-
             $locked->withdrawals()->create([
                 'amount_minor' => $amount,
-                'method' => $data['method'],
-                'destination' => $destination,
+                'method' => $mobile ? $data['method'] : AffiliateWithdrawal::BANK,
+                'destination' => $mobile
+                    ? ['number' => preg_replace('/^\+?88/', '', $data['number']), 'name' => $data['holder']]
+                    : collect($data)->only(['bank', 'account_name', 'account_number', 'branch', 'routing_number'])->all(),
                 'status' => AffiliateWithdrawal::PROCESSING,
                 'request_key' => $data['request_key'],
             ]);

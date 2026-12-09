@@ -175,7 +175,7 @@ class AffiliateRegistrationTest extends TestCase
         $affiliate->leads()->create(['programme' => 'ambassador', 'name' => 'B', 'phone' => '017', 'status' => AffiliateLead::CONFIRMED, 'reward_minor' => 900000]);
         $this->assertSame(500000, $affiliate->balanceMinor());
 
-        $request = ['method' => 'bkash', 'number' => '01711000000', 'request_key' => (string) Str::uuid()];
+        $request = ['method' => 'bkash', 'number' => '01711000000', 'holder' => 'Rafi Ahmed', 'request_key' => (string) Str::uuid()];
 
         $this->actingAs($user)->post('/en/affiliate/dashboard/wallet/withdrawals', ['amount' => 6000] + $request)
             ->assertSessionHasErrorsIn('withdraw', 'amount');
@@ -188,7 +188,7 @@ class AffiliateRegistrationTest extends TestCase
 
         $withdrawal = AffiliateWithdrawal::sole();
         $this->assertSame(300000, $withdrawal->amount_minor);
-        $this->assertSame(['number' => '01711000000'], $withdrawal->destination);
+        $this->assertSame(['number' => '01711000000', 'name' => 'Rafi Ahmed'], $withdrawal->destination);
         $this->assertSame(200000, $affiliate->balanceMinor());
 
         $withdrawal->update(['status' => AffiliateWithdrawal::REJECTED]);
