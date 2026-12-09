@@ -8,6 +8,7 @@ use App\Models\InnovationArea;
 use App\Models\Project;
 use App\Support\InnovationFramework;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class InnovationController extends Controller
 {
@@ -27,17 +28,20 @@ class InnovationController extends Controller
                 ->whereNotNull('details->agreement_signed_at')
                 ->latest('id')
                 ->cursor()
-                ->filter(fn (IdeaSubmission $idea) => $idea->hasTimelineAccess()
-                    && ($idea->stage === 'prototype' || preg_match('/\b(?:prototypes?|prototyping)\b|প্রোটোটাইপ/iu', $idea->currentPhase()['title'] ?? '')))
-                ->map(fn (IdeaSubmission $idea) => [
-                    'title' => $idea->title,
-                    'image' => match ($idea->category) {
-                        'engineering' => 'media/services/engineering-technical-consultancy.jpg',
-                        'arts' => 'media/services/social-science-humanities-consultancy.jpg',
-                        'business' => 'media/services/business-management-consultancy.jpg',
-                        default => 'media/pillars/innovation.jpg',
-                    },
-                ])
+                ->filter(fn (IdeaSubmission $idea) => $idea->isPublicPrototype())
+                ->flatMap(function (IdeaSubmission $idea): array {
+                    $photos = $idea->prototype_photos ?: [];
+                    $images = $photos === []
+                        ? [asset(match ($idea->category) {
+                            'engineering' => 'media/services/engineering-technical-consultancy.jpg',
+                            'arts' => 'media/services/social-science-humanities-consultancy.jpg',
+                            'business' => 'media/services/business-management-consultancy.jpg',
+                            default => 'media/pillars/innovation.jpg',
+                        })]
+                        : array_map(fn (string $path) => route('innovation.prototype-photo', [$idea, basename($path)]), $photos);
+
+                    return array_map(fn (string $image) => ['title' => $idea->title, 'image' => $image], $images);
+                })
                 ->collect(),
             'areas' => InnovationArea::active()
                 ->with(['innovations' => fn ($q) => $q->active()])
@@ -47,6 +51,17 @@ class InnovationController extends Controller
             // Where each innovation's own page is, for the links under each area.
             'innovationSlugs' => InnovationFramework::recordSlugs($doc),
         ]);
+    }
+
+    public function prototypePhoto(IdeaSubmission $idea, string $filename)
+    {
+        $path = 'prototype-photos/'.$idea->getKey().'/'.$filename;
+        $disk = Storage::disk('local');
+        abort_unless($idea->isPublicPrototype()
+            && in_array($path, $idea->prototype_photos ?? [], true)
+            && $disk->exists($path), 404);
+
+        return $disk->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
     }
 
     /** One area on a page of its own: what it covers, and the projects in it. */

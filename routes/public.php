@@ -90,6 +90,8 @@ Route::get('/services/{serviceCategory}/{service}', [ServiceController::class, '
 Route::permanentRedirect('/udbodhon', '/inaugurate');
 
 Route::get('/innovation', [InnovationController::class, 'index'])->name('innovation.index');
+Route::get('/innovation/prototypes/{idea}/photos/{filename}', [InnovationController::class, 'prototypePhoto'])
+    ->whereNumber('idea')->where('filename', '[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)')->name('innovation.prototype-photo');
 Route::get('/innovation/areas', [InnovationController::class, 'areas'])->name('innovation.areas');
 // One innovation area on a page of its own, the way a service category has one.
 Route::get('/innovation/areas/{innovationArea}', [InnovationController::class, 'area'])->name('innovation.area');

@@ -143,7 +143,7 @@
                     @foreach ($prototypes as $prototype)
                         <li class="prototype-carousel__card" :data-active="current === {{ $loop->index }}">
                             <div class="prototype-carousel__visual">
-                                <img class="prototype-carousel__photo" src="{{ asset($prototype['image']) }}" alt="" loading="lazy" decoding="async">
+                                <img class="prototype-carousel__photo" src="{{ $prototype['image'] }}" alt="" loading="lazy" decoding="async">
                                 <img class="prototype-carousel__vector" src="{{ asset('media/prototype-orbits.svg') }}" alt="" aria-hidden="true" decoding="async">
                             </div>
                             <div class="prototype-carousel__caption">
@@ -156,7 +156,8 @@
                     <div class="mt-3 flex flex-wrap justify-center" x-cloak>
                         @foreach ($prototypes as $prototype)
                             <button type="button" class="prototype-carousel__dot" @click="go({{ $loop->index }})"
-                                    aria-label="{{ $prototype['title'] }}" :aria-current="current === {{ $loop->index }}"></button>
+                                    aria-label="{{ $prototype['title'] }} ({{ $num($loop->iteration) }}/{{ $num($loop->count) }})"
+                                    :aria-current="current === {{ $loop->index }}"></button>
                         @endforeach
                     </div>
                 @endif

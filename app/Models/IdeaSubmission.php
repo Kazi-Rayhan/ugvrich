@@ -20,6 +20,7 @@ class IdeaSubmission extends Model
     protected $casts = [
         'reviewed_at' => 'datetime',
         'details' => 'array',
+        'prototype_photos' => 'array',
         'selection_notice_sent_at' => 'datetime',
         'stage_changed_at' => 'datetime',
     ];
@@ -75,6 +76,12 @@ class IdeaSubmission extends Model
     public function hasTimelineAccess(): bool
     {
         return $this->isApproved() && filled($this->details['agreement_signed_at'] ?? null);
+    }
+
+    public function isPublicPrototype(): bool
+    {
+        return $this->hasTimelineAccess()
+            && ($this->stage === 'prototype' || preg_match('/\b(?:prototypes?|prototyping)\b|প্রোটোটাইপ/iu', $this->currentPhase()['title'] ?? ''));
     }
 
     public function timelinePhases(): array

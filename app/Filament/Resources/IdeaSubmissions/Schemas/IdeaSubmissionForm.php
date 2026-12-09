@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\IdeaSubmissions\Schemas;
 
+use App\Models\IdeaSubmission;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -57,6 +59,23 @@ class IdeaSubmissionForm
                             ->label('Attached file')
                             ->disabled()
                             ->placeholder('No file attached'),
+                    ]),
+
+                Section::make('Prototype gallery')
+                    ->schema([
+                        FileUpload::make('prototype_photos')
+                            ->label('Prototype photos')
+                            ->image()
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->multiple()
+                            ->reorderable()
+                            ->maxFiles(12)
+                            ->maxSize(5120)
+                            ->disk('local')
+                            ->visibility('private')
+                            ->directory(fn (IdeaSubmission $record): string => 'prototype-photos/'.$record->getKey())
+                            ->preventFilePathTampering()
+                            ->helperText('Upload and reorder up to 12 JPG, PNG, or WebP photos. Each photo gets a slide on the Innovation page while this idea qualifies for the prototype showcase.'),
                     ]),
 
                 Section::make('Handling')

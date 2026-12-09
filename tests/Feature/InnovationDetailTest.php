@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\IdeaSubmissions\Pages\EditIdeaSubmission;
 use App\Models\IdeaSubmission;
 use App\Models\Innovation;
 use App\Models\User;
 use App\Support\InnovationFramework;
 use Database\Seeders\InnovationRecordSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -19,6 +23,46 @@ use Tests\TestCase;
 class InnovationDetailTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_admin_can_upload_multiple_prototype_photos_for_the_public_carousel(): void
+    {
+        Storage::fake('local');
+        $idea = IdeaSubmission::create([
+            'name' => 'Team',
+            'email' => 'team@example.com',
+            'title' => 'Prototype gallery test',
+            'status' => 'final_selected',
+            'stage' => 'deal_agreement',
+            'details' => [
+                'agreement_signed_at' => '2026-12-01 10:00:00',
+                'timeline_phases' => [['title' => 'Prototype development']],
+            ],
+        ]);
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jQyoAAAAASUVORK5CYII=');
+
+        $this->actingAs(User::factory()->create());
+        Livewire::test(EditIdeaSubmission::class, ['record' => $idea->id])
+            ->set('data.prototype_photos', [
+                UploadedFile::fake()->createWithContent('front.png', $png),
+                UploadedFile::fake()->createWithContent('side.png', $png),
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $photos = $idea->refresh()->prototype_photos;
+        $this->assertCount(2, $photos);
+        Storage::disk('local')->assertExists($photos);
+
+        [$front, $side] = array_map(fn ($path) => route('innovation.prototype-photo', [$idea, basename($path)]), $photos);
+        $this->get('/en/innovation')->assertOk()->assertSeeInOrder([$front, $side], false);
+        $this->get($front)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $idea->update(['prototype_photos' => array_reverse($photos)]);
+        $this->get('/en/innovation')->assertOk()->assertSeeInOrder([$side, $front], false);
+        $idea->update(['prototype_photos' => [$photos[1]]]);
+        $this->get($front)->assertNotFound();
+        $idea->update(['status' => 'declined']);
+        $this->get($side)->assertNotFound();
+    }
 
     public function test_innovation_page_shows_signed_prototypes_immediately_after_the_hero(): void
     {
