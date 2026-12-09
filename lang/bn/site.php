@@ -85,6 +85,7 @@ return [
         'innovation_experts' => 'উদ্ভাবন বিশেষজ্ঞ',
         'innovator_student' => 'শিক্ষার্থী উদ্ভাবক',
         'innovator_lecturer' => 'শিক্ষক উদ্ভাবক',
+        'innovator_partner' => 'অংশীদার প্রতিষ্ঠান',
         'previous_profile' => 'আগের প্রোফাইলগুলো',
         'next_profile' => 'পরের প্রোফাইলগুলো',
         'pause_profiles' => 'স্বয়ংক্রিয়ভাবে প্রোফাইল বদলানো বন্ধ করুন',

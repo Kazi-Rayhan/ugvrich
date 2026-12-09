@@ -24,11 +24,12 @@ class CreateIdeaTeamAccountController
             'account_name' => ['required', 'string', 'max:150'],
             'account_email' => ['required', 'email:rfc', 'max:180'],
             'account_phone' => ['required', 'string', 'max:40'],
-            'account_member_type' => ['required', Rule::in($request->input('account_role') === 'supervisor' ? ['lecturer'] : ['student', 'lecturer'])],
+            'account_member_type' => ['required', Rule::in($request->input('account_role') === 'supervisor' ? ['lecturer'] : ['student', 'lecturer', 'partner'])],
             'account_affiliation' => ['required', Rule::in(['ugv', 'external'])],
             'account_student_id' => ['exclude_unless:account_member_type,student', 'required', 'string', 'max:60'],
             'account_designation' => ['exclude_unless:account_member_type,lecturer', 'required', 'string', 'max:150'],
-        ]);
+            'account_organization' => ['exclude_unless:account_member_type,partner', 'required', 'string', 'max:150'],
+        ], [], ['account_organization' => 'organization name']);
 
         $email = Str::lower($data['account_email']);
         $existing = User::query()->whereRaw('LOWER(email) = ?', [$email]);
@@ -44,7 +45,10 @@ class CreateIdeaTeamAccountController
                     'password' => Str::random(64),
                     'role' => User::INNOVATOR,
                 ]);
-                $user->profile()->update(['phone' => $data['account_phone']]);
+                $user->profile()->update([
+                    'phone' => $data['account_phone'],
+                    'organization' => $data['account_organization'] ?? null,
+                ]);
 
                 return $user->innovatorMembership()->create([
                     'member_code' => 'INV-'.Str::upper((string) Str::ulid()),

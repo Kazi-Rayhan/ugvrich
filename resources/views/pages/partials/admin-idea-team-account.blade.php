@@ -18,7 +18,8 @@
             Member type
             <select name="account_member_type" x-model="type" class="rounded-lg border border-gray-300 p-2">
                 <option value="student" :disabled="role === 'supervisor'">Student</option>
-                <option value="lecturer">Lecturer</option>
+                <option value="lecturer">Faculty member</option>
+                <option value="partner" :disabled="role === 'supervisor'">Partner Organization</option>
             </select>
         </label>
         @foreach ([
@@ -27,10 +28,12 @@
             'account_phone' => ['Phone', 'tel', 40],
             'account_student_id' => ['Student ID', 'text', 60],
             'account_designation' => ['Designation', 'text', 150],
+            'account_organization' => ['Organization name', 'text', 150],
         ] as $field => [$label, $inputType, $maxLength])
             <label class="grid gap-1 text-sm font-semibold"
                 @if ($field === 'account_student_id') x-show="type === 'student'"
                 @elseif ($field === 'account_designation') x-show="type === 'lecturer'" x-cloak
+                @elseif ($field === 'account_organization') x-show="type === 'partner'" x-cloak
                 @endif>
                 {{ $label }}
                 <input name="{{ $field }}" type="{{ $inputType }}" maxlength="{{ $maxLength }}" value="{{ old($field) }}" class="rounded-lg border border-gray-300 p-2">

@@ -33,7 +33,11 @@ class UsersTable
                 TextColumn::make('email')->searchable()->copyable(),
                 TextColumn::make('innovatorMembership.member_code')->label('Member ID')->searchable()->visible($innovatorsOnly),
                 TextColumn::make('innovatorMembership.member_type')->label('Member type')
-                    ->formatStateUsing(fn (string $state): string => $state === 'lecturer' ? 'Faculty member' : ucfirst($state))
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'lecturer' => 'Faculty member',
+                        'partner' => 'Partner Organization',
+                        default => ucfirst($state),
+                    })
                     ->visible($innovatorsOnly),
                 TextColumn::make('innovatorMembership.designation')->label('Designation')->visible($innovatorsOnly),
                 TextColumn::make('innovatorMembership.affiliation')->label('Affiliation')->visible($innovatorsOnly),

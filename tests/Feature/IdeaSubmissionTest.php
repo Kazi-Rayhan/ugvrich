@@ -259,22 +259,32 @@ class IdeaSubmissionTest extends TestCase
         $roster = [];
         foreach (['leader' => 'leader_code', 'supervisor' => 'supervisor_ids', 'member' => 'team_member_ids'] as $role => $field) {
             $email = $role.'@example.com';
-            $this->from($teamUrl)->post($accountUrl, $roster + [
+            $account = $roster + [
                 'account_role' => $role,
                 'account_name' => ucfirst($role),
                 'account_email' => $email,
                 'account_phone' => '01700000000',
-                'account_member_type' => $role === 'supervisor' ? 'lecturer' : 'student',
+                'account_member_type' => match ($role) {
+                    'supervisor' => 'lecturer',
+                    'member' => 'partner',
+                    default => 'student',
+                },
                 'account_affiliation' => 'ugv',
                 'account_student_id' => '20260101',
                 'account_designation' => 'Lecturer',
-            ])->assertSessionHasNoErrors()->assertRedirect($teamUrl);
+            ];
+            if ($role === 'member') {
+                $this->from($teamUrl)->post($accountUrl, $account)->assertSessionHasErrors('account_organization');
+                $account['account_organization'] = 'Campus Sustainability Foundation';
+            }
+            $this->from($teamUrl)->post($accountUrl, $account)->assertSessionHasNoErrors()->assertRedirect($teamUrl);
 
             $user = User::whereEmail($email)->firstOrFail();
             $membership = $user->innovatorMembership;
             $this->assertSame($role, $membership->team_role);
             $this->assertSame($role === 'supervisor', $user->canSuperviseInnovatorIdea());
             $this->assertSame('01700000000', $user->registrationProfile()['phone']);
+            $this->assertSame($account['account_organization'] ?? null, $user->registrationProfile()['organization']);
             $roster[$field] = $membership->member_code;
             $this->assertSame($roster, session()->getOldInput());
             Notification::assertSentTo($user, ResetAccountPassword::class);

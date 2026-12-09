@@ -84,6 +84,7 @@ return [
         'innovation_experts' => 'Innovation experts',
         'innovator_student' => 'Student innovator',
         'innovator_lecturer' => 'Faculty innovator',
+        'innovator_partner' => 'Partner organization',
         'previous_profile' => 'Previous profiles',
         'next_profile' => 'Next profiles',
         'pause_profiles' => 'Pause automatic rotation',
