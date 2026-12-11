@@ -37,6 +37,12 @@ Route::middleware('guest')->group(function () {
         ->name('password.email');
     Route::get('/reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
     Route::post('/reset-password', [PasswordResetController::class, 'update'])->name('password.store');
+    Route::get('/client/set-password/{token}', [PasswordResetController::class, 'edit'])
+        ->defaults('clientSetup', true)
+        ->name('client-setup.edit');
+    Route::post('/client/set-password', [PasswordResetController::class, 'update'])
+        ->defaults('clientSetup', true)
+        ->name('client-setup.store');
 });
 
 Route::get('/about', [PageController::class, 'about'])->name('about');

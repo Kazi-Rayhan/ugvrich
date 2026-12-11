@@ -18,6 +18,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Password;
 
 #[Fillable(['name', 'email', 'password', 'role', 'role_id', 'email_notifications'])]
 #[Hidden(['password', 'remember_token'])]
@@ -25,6 +26,22 @@ class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::updated(function (self $user): void {
+            if ($user->getOriginal('role') === self::CLIENT && $user->wasChanged(['password', 'email', 'role'])) {
+                $original = new self(['email' => $user->getOriginal('email')]);
+                Password::broker('client_setup')->deleteToken($original);
+            }
+        });
+
+        static::deleted(function (self $user): void {
+            if ($user->role === self::CLIENT) {
+                Password::broker('client_setup')->deleteToken($user);
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

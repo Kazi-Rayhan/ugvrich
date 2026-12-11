@@ -100,6 +100,13 @@ return [
             'throttle' => 60,
         ],
 
+        'client_setup' => [
+            'provider' => 'users',
+            'table' => 'client_setup_tokens',
+            'expire' => 72 * 60,
+            'throttle' => 60,
+        ],
+
         // The link a new innovator is emailed to set their first password.
         // It arrives with no warning, so it stays valid for a week, not an hour.
         'innovators' => [

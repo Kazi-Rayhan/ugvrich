@@ -20,7 +20,7 @@ class ClientPortalAccess
         }
 
         $user = self::createUser($client, Str::password(48), $emailField);
-        $notification = new ClientPortalWelcome(Password::createToken($user));
+        $notification = new ClientPortalWelcome(Password::broker('client_setup')->createToken($user));
 
         DB::afterCommit(function () use ($user, $notification): void {
             try {

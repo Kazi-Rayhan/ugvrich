@@ -111,4 +111,32 @@ class PasswordResetTest extends TestCase
         $this->assertGuest();
         $this->assertFalse(Hash::check('new-secret-123', $user->fresh()->password));
     }
+
+    public function test_client_setup_links_expire_after_72_hours(): void
+    {
+        $user = User::factory()->create(['role' => User::CLIENT]);
+        $token = Password::broker('client_setup')->createToken($user);
+        $this->travel(72)->hours();
+        $this->travel(1)->seconds();
+
+        $this->post(route('en.client-setup.store'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'new-secret-123',
+            'password_confirmation' => 'new-secret-123',
+        ])->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+        $this->assertFalse(Hash::check('new-secret-123', $user->fresh()->password));
+    }
+
+    public function test_changing_a_client_password_revokes_the_setup_link(): void
+    {
+        $user = User::factory()->create(['role' => User::CLIENT]);
+        Password::broker('client_setup')->createToken($user);
+
+        $user->update(['password' => 'another-secret-123']);
+
+        $this->assertDatabaseMissing('client_setup_tokens', ['email' => $user->email]);
+    }
 }

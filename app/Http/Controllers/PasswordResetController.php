@@ -40,15 +40,16 @@ class PasswordResetController extends Controller
         return back()->with('status', __('researcher.auth.forgot_sent'));
     }
 
-    public function edit(Request $request, string $token)
+    public function edit(Request $request, string $token, bool $clientSetup = false)
     {
         return view('auth.reset-password', [
             'token' => $token,
             'email' => (string) $request->query('email', ''),
+            'submitRoute' => $clientSetup ? 'client-setup.store' : 'password.store',
         ]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request, bool $clientSetup = false)
     {
         $request->validate([
             'token' => ['required'],
@@ -56,13 +57,22 @@ class PasswordResetController extends Controller
             'password' => ['required', 'confirmed', PasswordRule::min(8)],
         ]);
 
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user, string $password) {
+        $credentials = $request->only('email', 'password', 'password_confirmation', 'token');
+        if ($clientSetup) {
+            $credentials['role'] = User::CLIENT;
+        }
+
+        $status = Password::broker($clientSetup ? 'client_setup' : null)->reset(
+            $credentials,
+            function (User $user, string $password) use ($clientSetup) {
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                if ($clientSetup) {
+                    Password::deleteToken($user);
+                }
 
                 event(new PasswordReset($user));
 

@@ -1,5 +1,5 @@
 <x-researcher-auth :title="__('researcher.auth.reset_title')" :lead="__('researcher.auth.reset_lead')">
-    <form method="POST" action="{{ route('password.store') }}" class="mt-8 space-y-5">
+    <form method="POST" action="{{ route($submitRoute) }}" class="mt-8 space-y-5">
         @csrf
         <input type="hidden" name="token" value="{{ $token }}">
 

@@ -282,15 +282,22 @@ class SalesDocumentCreationTest extends TestCase
         $this->assertSame(User::CLIENT, $user->role);
         $this->assertSame($client->email, $user->email);
         Notification::assertSentTo($user, ClientPortalWelcome::class);
-        $url = Notification::sent($user, ClientPortalWelcome::class)->sole()->toMail($user)->actionUrl;
+        $mail = Notification::sent($user, ClientPortalWelcome::class)->sole()->toMail($user);
+        $this->assertStringContainsString('expires in 72 hours', implode(' ', $mail->outroLines));
+        $url = $mail->actionUrl;
 
         auth()->logout();
-        $this->post(route('en.password.store'), [
-            'token' => basename(parse_url($url, PHP_URL_PATH)),
+        $token = basename(parse_url($url, PHP_URL_PATH));
+        $this->travel(71)->hours();
+        $this->get($url)->assertOk()->assertSee(route('en.client-setup.store'));
+        $this->post(route('en.client-setup.store'), [
+            'token' => $token,
             'email' => $user->email,
             'password' => 'initial-client-pass',
             'password_confirmation' => 'initial-client-pass',
         ])->assertRedirect('/en/client/dashboard');
+        $this->assertDatabaseMissing('client_setup_tokens', ['email' => $user->email]);
+        $this->travelBack();
         $this->assertAuthenticatedAs($user);
 
         $order = $client->orders()->create(['status' => 'confirmed', 'order_date' => now(), 'notes' => 'Private staff note']);
