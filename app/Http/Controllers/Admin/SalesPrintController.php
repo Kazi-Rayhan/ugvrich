@@ -68,6 +68,9 @@ class SalesPrintController extends Controller
             'language' => $language,
             'packageBreakdown' => $this->workOrderPackageBreakdown($workOrder),
             'signatureImage' => $signatureImage,
+            'signatureName' => $signatureImage
+                ? ($language === 'en' ? ($signature->name ?: $signature->name_bn) : ($signature->name_bn ?: $signature->name))
+                : null,
             'signatureTitle' => $signatureImage
                 ? ($language === 'en' ? ($signature->title ?: $signature->title_bn) : ($signature->title_bn ?: $signature->title))
                 : $workOrder->detail('rich_signatory'),

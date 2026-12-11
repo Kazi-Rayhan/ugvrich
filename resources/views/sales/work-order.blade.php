@@ -246,20 +246,11 @@
                 <td colspan="2"></td>
             @endif
         </tr>
-        @if (filled($get('quotation_number')) || filled($get('revision')))
+        @if (filled($get('revision')))
             <tr>
-                @if (filled($get('quotation_number')))
-                    <td class="lbl">{{ $tr('প্রস্তাব / মূল্যপ্রস্তাব নম্বর', 'Proposal / quotation number') }}</td>
-                    <td class="val">{!! $fill($get('quotation_number'), 'xl') !!}</td>
-                @else
-                    <td colspan="2"></td>
-                @endif
-                @if (filled($get('revision')))
-                    <td class="lbl">{{ $tr('সংশোধন / সংস্করণ', 'Revision / version') }}</td>
-                    <td class="val"><b>{{ $tr('সংস্করণ', 'Version') }}</b> {!! $fill($get('revision'), 'sm') !!}</td>
-                @else
-                    <td colspan="2"></td>
-                @endif
+                <td class="lbl">{{ $tr('সংশোধন / সংস্করণ', 'Revision / version') }}</td>
+                <td class="val"><b>{{ $tr('সংস্করণ', 'Version') }}</b> {!! $fill($get('revision'), 'sm') !!}</td>
+                <td colspan="2"></td>
             </tr>
         @endif
     </table>
@@ -474,8 +465,22 @@
                 @endif
             </td>
         </tr>
-        @if (filled($partySignatory) || filled($signatureTitle))
-            <tr><td>@if (filled($partySignatory)){{ $isCourse ? $studentNameLabel : $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($partySignatory, 'xl') !!}@endif</td><td>@if (filled($signatureTitle)){{ $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($signatureTitle, 'xl') !!}@endif</td></tr>
+        @if (filled($partySignatory) || filled($signatureName) || filled($signatureTitle))
+            <tr>
+                <td>
+                    @if (filled($partySignatory))
+                        {{ $isCourse ? $studentNameLabel : $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($partySignatory, 'xl') !!}
+                    @endif
+                </td>
+                <td>
+                    @if (filled($signatureName))
+                        <div>{{ $tr('নাম', 'Name') }}: {!! $fill($signatureName, 'xl') !!}</div>
+                    @endif
+                    @if (filled($signatureTitle))
+                        <div>{{ $signatureImage ? $tr('পদবি', 'Designation') : $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($signatureTitle, 'xl') !!}</div>
+                    @endif
+                </td>
+            </tr>
         @endif
         <tr>
             <td>{{ $tr('তারিখ:', 'Date:') }} {!! filled($get('client_sign_date')) ? $date($get('client_sign_date')) : '<span class="blank w-md"></span>' !!}</td>

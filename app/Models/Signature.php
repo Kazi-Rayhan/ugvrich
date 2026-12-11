@@ -9,7 +9,7 @@ class Signature extends Model
 {
     public const DEPUTY_DIRECTOR_CONSULTANCY = 'deputy_direactor_consultancy';
 
-    protected $fillable = ['key', 'title', 'title_bn', 'image'];
+    protected $fillable = ['key', 'name', 'name_bn', 'title', 'title_bn', 'image'];
 
     public function imageDataUri(): ?string
     {

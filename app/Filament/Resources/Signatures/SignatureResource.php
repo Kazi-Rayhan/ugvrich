@@ -32,6 +32,8 @@ class SignatureResource extends Resource
     {
         return $schema->components([
             TextInput::make('key')->required()->maxLength(100)->rule('alpha_dash:ascii')->unique(ignoreRecord: true),
+            TextInput::make('name')->label('Name (English)')->maxLength(180),
+            TextInput::make('name_bn')->label('Name (বাংলা)')->maxLength(180),
             TextInput::make('title')->label('Title / designation (English)')->required()->maxLength(180),
             TextInput::make('title_bn')->label('Title / designation (বাংলা)')->maxLength(180),
             FileUpload::make('image')
@@ -68,6 +70,8 @@ class SignatureResource extends Resource
                 ImageColumn::make('image_preview')->label('Signature')->imageHeight(48)
                     ->defaultImageUrl(fn (Signature $record) => route('admin.signatures.image', $record, absolute: false)),
                 TextColumn::make('key')->searchable()->sortable(),
+                TextColumn::make('name')->label('Name (English)')->searchable()->sortable(),
+                TextColumn::make('name_bn')->label('Name (বাংলা)')->searchable()->sortable(),
                 TextColumn::make('title')->label('Title / designation (English)')->searchable()->sortable(),
                 TextColumn::make('title_bn')->label('Title / designation (বাংলা)')->searchable()->sortable(),
             ])

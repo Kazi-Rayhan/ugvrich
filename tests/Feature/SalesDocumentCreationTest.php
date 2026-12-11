@@ -12,6 +12,7 @@ use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Proposals\Pages\CreateProposal;
 use App\Filament\Resources\Proposals\Pages\EditProposal;
 use App\Filament\Resources\Services\Pages\EditService;
+use App\Filament\Resources\Signatures\Pages\ManageSignatures;
 use App\Filament\Resources\WorkOrders\WorkOrderResource;
 use App\Filament\Resources\WorkOrders\Pages\CreateWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\EditWorkOrder;
@@ -338,23 +339,39 @@ class SalesDocumentCreationTest extends TestCase
         Storage::fake('local');
         $image = UploadedFile::fake()->image('signature.png', 100, 40)->getContent();
         Storage::disk('local')->put('signatures/deputy.png', $image);
-        Signature::create([
+        $signature = Signature::create([
             'key' => Signature::DEPUTY_DIRECTOR_CONSULTANCY,
             'title' => 'Deputy Director (Consultancy)',
             'title_bn' => 'উপপরিচালক (পরামর্শ)',
             'image' => 'signatures/deputy.png',
         ]);
-        $workOrder = WorkOrder::create(['sector' => 'lan']);
+        Livewire::test(ManageSignatures::class)
+            ->callAction(TestAction::make('edit')->table($signature), [
+                'name' => 'Nusrat Ahmed',
+                'name_bn' => 'নুসরাত আহমেদ',
+            ])
+            ->assertHasNoActionErrors();
+        $workOrder = WorkOrder::create([
+            'sector' => 'lan',
+            'details' => ['quotation_number' => 'QUOTE-123', 'revision' => '02'],
+        ]);
 
         $this->get(route('sales.work-orders.print', $workOrder))
             ->assertOk()
             ->assertSee('data:image/png;base64,'.base64_encode($image), escape: false)
-            ->assertSee('উপপরিচালক (পরামর্শ)');
+            ->assertSee('উপপরিচালক (পরামর্শ)')
+            ->assertSee('নুসরাত আহমেদ')
+            ->assertSee('সংশোধন / সংস্করণ')
+            ->assertDontSee('QUOTE-123');
 
         $this->get(route('sales.work-orders.print', ['workOrder' => $workOrder, 'lang' => 'en']))
             ->assertOk()
             ->assertSee('data:image/png;base64,'.base64_encode($image), escape: false)
-            ->assertSee('Deputy Director (Consultancy)');
+            ->assertSee('Deputy Director (Consultancy)')
+            ->assertSee('Nusrat Ahmed')
+            ->assertSee('Revision / version')
+            ->assertDontSee('Proposal / quotation number')
+            ->assertDontSee('QUOTE-123');
 
         $courseImage = UploadedFile::fake()->image('course-signature.png', 110, 40)->getContent();
         Storage::disk('local')->put('signatures/course.png', $courseImage);
