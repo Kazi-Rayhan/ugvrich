@@ -75,7 +75,7 @@ class OrderDeliveryTest extends TestCase
 
         $this->actingAs($admin);
         Livewire::test(ViewOrder::class, ['record' => $order->id])
-            ->assertSee('Unassigned')
+            ->assertSeeInOrder(['Responsible staff', 'Not set'])
             ->assertSee($estimate->format('j M Y'))
             ->assertSee('Work order estimate')
             ->assertActionVisible('deliveryDetails')
@@ -179,6 +179,7 @@ class OrderDeliveryTest extends TestCase
             ->assertActionVisible('assignExperts')
             ->callAction('assignExperts', data: ['experts' => [$first->id, $second->id]])
             ->assertHasNoActionErrors()
+            ->assertSeeInOrder(['Ownership and schedule', 'Responsible staff', 'Not set', 'Assigned experts', $first->name.', '.$second->name])
             ->callAction('planMilestones', data: ['milestones' => [
                 ['title' => 'Discovery', 'tasks' => [['title' => 'Review intake']]],
                 ['title' => 'Delivery', 'tasks' => [['title' => 'Prepare findings']]],

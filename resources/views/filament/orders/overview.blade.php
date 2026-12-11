@@ -1,6 +1,8 @@
 @php
     $order = $getRecord();
     $estimate = $order->expected_delivery_date === null ? $order->workOrderDeliveryDate() : null;
+    $expertNames = $order->loadMissing('expertAssignments.application')->expertAssignments
+        ->pluck('application.name')->filter()->implode(', ');
 @endphp
 
 @include('filament.orders.delivery-styles')
@@ -17,9 +19,8 @@
         <div class="order-fact">
             <x-filament::icon icon="heroicon-o-user-circle" class="order-fact-icon" />
             <div>
-                <dt>Assigned to</dt>
-                <dd>{{ $order->assignee?->name ?? 'Unassigned' }}</dd>
-                <p class="order-muted">Responsible staff</p>
+                <dt>Responsible staff</dt>
+                <dd>{{ $order->assignee?->name ?? 'Not set' }}</dd>
             </div>
         </div>
         <div class="order-fact">
@@ -32,6 +33,15 @@
                 @endif
             </div>
         </div>
+        @if (filled($expertNames))
+            <div class="order-fact order-fact-team">
+                <x-filament::icon icon="heroicon-o-user-group" class="order-fact-icon" />
+                <div>
+                    <dt>Assigned experts</dt>
+                    <dd>{{ $expertNames }}</dd>
+                </div>
+            </div>
+        @endif
     </dl>
 
     <svg class="order-overview-art" width="232" height="144" viewBox="0 0 232 144" fill="none" aria-hidden="true" focusable="false">

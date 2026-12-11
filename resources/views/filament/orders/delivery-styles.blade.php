@@ -29,6 +29,7 @@
     .order-overview h2 { font-size: 1.125rem; font-weight: 700; }
     .order-overview-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; max-width: 42rem; }
     .order-fact { display: flex; gap: .7rem; padding: .85rem; min-width: 0; background: var(--order-panel); border: 1px solid var(--order-border); border-radius: .75rem; }
+    .order-fact-team { grid-column: 1 / -1; }
     .order-fact-icon { width: 1.25rem; height: 1.25rem; flex: none; color: var(--order-accent); }
     .order-fact dt, .order-muted { font-size: .8125rem; line-height: 1.45; color: var(--order-muted); }
     .order-fact dd { font-weight: 650; overflow-wrap: anywhere; }
