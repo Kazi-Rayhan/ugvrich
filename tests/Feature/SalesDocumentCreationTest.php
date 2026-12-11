@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Clients\Pages\EditClient;
 use App\Filament\Resources\Clients\Pages\ListClients;
+use App\Filament\Resources\CourseBatches\CourseBatchResource;
+use App\Filament\Resources\CourseBatches\Pages\ManageCourseBatches;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
@@ -15,6 +17,7 @@ use App\Filament\Resources\WorkOrders\Pages\EditWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\ListWorkOrders;
 use App\Models\Client;
 use App\Models\ConsultancyRequest;
+use App\Models\CourseBatch;
 use App\Models\FinanceAccount;
 use App\Models\Order;
 use App\Models\Payment;
@@ -404,6 +407,19 @@ class SalesDocumentCreationTest extends TestCase
     public function test_course_work_order_requires_and_saves_admission_details(): void
     {
         $this->actingAs(User::factory()->create());
+        $this->get(CourseBatchResource::getUrl())->assertOk();
+        Livewire::test(ManageCourseBatches::class)
+            ->callAction('create', [
+                'name' => 'Saturday morning',
+                'slug' => 'saturday-morning',
+                'teacher_name' => 'Nusrat Ahmed',
+                'other_information' => 'Classroom 204',
+            ])
+            ->assertHasNoActionErrors()
+            ->assertSee('Nusrat Ahmed');
+        $batch = CourseBatch::sole();
+        $this->assertSame('Classroom 204', $batch->other_information);
+
         $client = Client::create(['name' => 'Ayesha Rahman', 'email' => 'ayesha@example.test']);
         $category = ServiceCategory::create(['name' => 'Language Services', 'slug' => 'language-services']);
         $course = Service::create([
@@ -452,6 +468,7 @@ class SalesDocumentCreationTest extends TestCase
             ->set('data.work_order.details.admission.student_name', 'Samira Rahman')
             ->set('data.work_order.details.admission.educational_institution', 'Example College')
             ->set('data.work_order.details.admission.student_id', '00123')
+            ->set('data.work_order.details.admission.batch', $batch->name)
             ->set('data.work_order.details.info.class_schedule', 'Sunday and Tuesday')
             ->set('data.work_order.details.info.class_time', '16:00')
             ->set('data.work_order.details.start_date', '2027-01-10')
@@ -470,6 +487,7 @@ class SalesDocumentCreationTest extends TestCase
 
         $workOrder = WorkOrder::sole();
         $this->assertSame('00123', $workOrder->detail('admission.student_id'));
+        $this->assertSame($batch->name, $workOrder->detail('admission.batch'));
         $this->assertSame($request->phone, $workOrder->detail('admission.phone'));
         $this->assertSame($request->email, $workOrder->detail('admission.email'));
         $this->assertSame('Sunday and Tuesday', $workOrder->detail('info.class_schedule'));
@@ -479,6 +497,7 @@ class SalesDocumentCreationTest extends TestCase
         $this->assertSame('8 weeks', $workOrder->detail('info.duration'));
         $this->assertEquals(2, $workOrder->detail('info.weekly_classes'));
         $this->assertSame('Speaking assessment', $workOrder->detail('milestones.0.title'));
+        $batch->update(['name' => 'Saturday afternoon']);
         Livewire::test(EditProposal::class, ['record' => $workOrder->proposal_id])
             ->assertSee('Course admission')
             ->assertSet('data.work_order.details.admission.educational_institution', 'Example College')
@@ -486,6 +505,7 @@ class SalesDocumentCreationTest extends TestCase
             ->call('save')->assertHasNoErrors();
 
         $this->assertSame('00124', $workOrder->fresh()->detail('admission.student_id'));
+        $this->assertSame('Saturday morning', $workOrder->fresh()->detail('admission.batch'));
 
         $course->replicate()->fill(['name' => 'Business English', 'slug' => 'business-english'])->save();
 

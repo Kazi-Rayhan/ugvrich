@@ -6,6 +6,7 @@ use App\Helpers\PolicyHelper;
 use App\Filament\Pages\ManageSiteSettings;
 use App\Filament\Pages\ReportsAnalytics;
 use App\Models\Client;
+use App\Models\CourseBatch;
 use App\Models\ConsultancyRequest;
 use App\Models\ConsultancyApplication;
 use App\Models\ConsultancyEngagementPolicy;
@@ -95,6 +96,7 @@ class RolePermissionSeeder extends Seeder
         Order::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Payment::class => ['viewAny', 'view', 'create', 'confirm', 'reverse'],
         WorkOrder::class => ['viewAny', 'view', 'create', 'update', 'delete'],
+        CourseBatch::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         CoreArea::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Expert::class => ['viewAny', 'view', 'create', 'update', 'delete'],
         Facility::class => ['viewAny', 'view', 'create', 'update', 'delete'],
@@ -142,6 +144,7 @@ class RolePermissionSeeder extends Seeder
         Order::class => 'Consultancy sales',
         Payment::class => 'Consultancy sales',
         WorkOrder::class => 'Consultancy sales',
+        CourseBatch::class => 'Consultancy sales',
         CoreArea::class => 'Website content',
         Expert::class => 'People',
         Facility::class => 'Website content',

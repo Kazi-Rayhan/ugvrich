@@ -2,9 +2,12 @@
 
 namespace App\Filament\Resources\WorkOrders;
 
+use App\Filament\Resources\Proposals\Pages\EditProposal;
+use App\Filament\Resources\WorkOrders\Pages\EditWorkOrder;
 use App\Filament\Support\SalesLineItems;
 use App\Models\Client;
 use App\Models\ConsultancyRequest;
+use App\Models\CourseBatch;
 use App\Models\Proposal;
 use App\Models\Service;
 use App\Models\ServiceCategory;
@@ -35,6 +38,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
+use Livewire\Component;
 use Locale;
 
 /**
@@ -297,7 +301,24 @@ class WorkOrderForm
                         TextInput::make('details.admission.educational_institution')->label('Educational institution')->required()->maxLength(200)->columnSpanFull(),
                         TextInput::make('details.admission.student_id')->label('Student ID / roll number')->maxLength(80),
                         TextInput::make('details.admission.program')->label('Class / program')->maxLength(120),
-                        TextInput::make('details.admission.batch')->label('Preferred batch')->maxLength(100),
+                        Select::make('details.admission.batch')
+                            ->label('Preferred batch')
+                            ->searchable()
+                            ->options(function (Component $livewire): array {
+                                $options = CourseBatch::orderBy('name')->pluck('name', 'name')->all();
+                                $order = match (true) {
+                                    $livewire instanceof EditProposal => $livewire->getLinkedWorkOrder(),
+                                    $livewire instanceof EditWorkOrder => $livewire->getRecord(),
+                                    default => null,
+                                };
+                                $savedBatch = $order?->detail('admission.batch');
+
+                                if (filled($savedBatch) && ! array_key_exists($savedBatch, $options)) {
+                                    $options[$savedBatch] = $savedBatch.' (previously selected)';
+                                }
+
+                                return $options;
+                            }),
                     ]),
             ]);
     }

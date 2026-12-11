@@ -13,6 +13,7 @@ use App\Filament\Resources\ConsultancyEngagements\ConsultancyEngagementResource;
 use App\Filament\Resources\ExpertWallets\ExpertWalletResource;
 use App\Filament\Resources\WalletWithdrawals\WalletWithdrawalResource;
 use App\Filament\Resources\ConsultancyRequests\ConsultancyRequestResource;
+use App\Filament\Resources\CourseBatches\CourseBatchResource;
 use App\Filament\Resources\ContactMessages\ContactMessageResource;
 use App\Filament\Resources\CoreAreas\CoreAreaResource;
 use App\Filament\Resources\Experts\ExpertResource;
@@ -161,6 +162,7 @@ class AdminNavigation
                         )),
                     $this->resource('Orders', null, OrderResource::class),
                     $this->resource('Clients', null, ClientResource::class),
+                    $this->resource('Batches', null, CourseBatchResource::class),
                 ]),
 
             NavigationGroup::make('Finance')
