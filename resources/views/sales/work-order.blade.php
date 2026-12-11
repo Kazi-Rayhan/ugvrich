@@ -478,7 +478,7 @@
             <tr><td>@if (filled($partySignatory)){{ $isCourse ? $studentNameLabel : $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($partySignatory, 'xl') !!}@endif</td><td>@if (filled($signatureTitle)){{ $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($signatureTitle, 'xl') !!}@endif</td></tr>
         @endif
         <tr>
-            <td>{{ $tr('তারিখ:', 'Date:') }} {!! filled($get('client_sign_date')) ? $date($get('client_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; {{ $tr('সিল:', 'Seal:') }} <span class="blank w-md"></span></td>
+            <td>{{ $tr('তারিখ:', 'Date:') }} {!! filled($get('client_sign_date')) ? $date($get('client_sign_date')) : '<span class="blank w-md"></span>' !!}</td>
             <td>{{ $tr('তারিখ:', 'Date:') }} {!! filled($get('rich_sign_date')) ? $date($get('rich_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; {{ $tr('সিল:', 'Seal:') }} <span class="blank w-md"></span></td>
         </tr>
     </table>

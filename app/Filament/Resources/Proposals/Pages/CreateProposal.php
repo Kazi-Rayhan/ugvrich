@@ -77,6 +77,10 @@ class CreateProposal extends CreateRecord
 
         if ($this->startsFromWorkOrders) {
             $workOrder += $client;
+            $workOrder['details'] = array_intersect_key(
+                $this->data['work_order']['details'] ?? [],
+                array_flip(['client_sign_date', 'rich_sign_date']),
+            );
             $workOrder['details']['client'] = WorkOrderForm::clientDetails($existing);
             $workOrder['details']['admission'] = [
                 'student_name' => $request->name,

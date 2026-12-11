@@ -71,7 +71,7 @@ class WorkOrderForm
     ): array {
         [$scope, $requirements] = self::scopeAndInfo();
         $deliverables = self::deliverables();
-        [$approval] = self::approval();
+        [$approval] = self::approval(defaultSignatureDates: $useCategoryLabels);
 
         $template = Section::make($useCategoryLabels ? 'Services' : 'Work order template')
             ->description($useCategoryLabels
@@ -704,8 +704,10 @@ class WorkOrderForm
 
     /* --------------------------------------------------------------- ১২ */
 
-    protected static function approval(): array
+    protected static function approval(bool $defaultSignatureDates): array
     {
+        $signatureDate = $defaultSignatureDates ? fn () => today('Asia/Dhaka')->toDateString() : null;
+
         return [
             Section::make('10 Formal acceptance and approval')
                 ->columns(2)
@@ -720,13 +722,13 @@ class WorkOrderForm
                             TextInput::make('details.client_signatory')->label('Name / designation')->maxLength(150)
                                 ->hidden(fn (Get $get) => filled($get('details.course_service_id')))
                                 ->dehydratedWhenHidden(),
-                            DatePicker::make('details.client_sign_date')->label('Date')->native(false),
+                            DatePicker::make('details.client_sign_date')->label('Date')->native(false)->default($signatureDate),
                         ]),
                     Fieldset::make('Authorized UGV RICH signatory')
                         ->columns(1)
                         ->schema([
                             TextInput::make('details.rich_signatory')->label('Name / designation')->maxLength(150),
-                            DatePicker::make('details.rich_sign_date')->label('Date')->native(false),
+                            DatePicker::make('details.rich_sign_date')->label('Date')->native(false)->default($signatureDate),
                         ]),
                     Hidden::make('details.tech_approval')->dehydrated(fn ($state) => filled($state)),
                     Radio::make('details.tech_approval_status')

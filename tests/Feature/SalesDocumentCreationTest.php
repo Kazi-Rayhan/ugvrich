@@ -383,7 +383,7 @@ class SalesDocumentCreationTest extends TestCase
             'admission' => ['student_name' => 'Samira Rahman', 'student_id' => '00123', 'email' => 'student@example.test'],
             'client' => ['name' => 'Billing Contact'],
         ]]);
-        $this->get(route('sales.work-orders.print', ['workOrder' => $workOrder, 'lang' => 'en']))
+        $print = $this->get(route('sales.work-orders.print', ['workOrder' => $workOrder, 'lang' => 'en']))
             ->assertOk()
             ->assertSee('First party (student)')
             ->assertSee('Samira Rahman')
@@ -393,6 +393,7 @@ class SalesDocumentCreationTest extends TestCase
             ->assertSee('Second-party signature (UGV RICH)')
             ->assertSee('Course Coordinator')
             ->assertSee('data:image/png;base64,'.base64_encode($courseImage), escape: false);
+        $this->assertSame(1, substr_count($print->getContent(), 'Seal:'));
     }
 
     public function test_work_order_print_omits_empty_rows_and_unselected_options(): void
@@ -486,6 +487,8 @@ class SalesDocumentCreationTest extends TestCase
 
         $form = Livewire::withQueryParams(['work_order' => 1, 'request' => $request->id])->test(CreateProposal::class)
             ->assertSee($request->requirement)
+            ->assertSet('data.work_order.details.client_sign_date', fn (string $value) => str_starts_with($value, today('Asia/Dhaka')->toDateString()))
+            ->assertSet('data.work_order.details.rich_sign_date', fn (string $value) => str_starts_with($value, today('Asia/Dhaka')->toDateString()))
             ->assertSee('Student full name')
             ->assertDontSee('First Party (Client)')
             ->assertSet('data.work_order.details.course_service_id', $course->id)
@@ -600,6 +603,8 @@ class SalesDocumentCreationTest extends TestCase
 
         $form = Livewire::withQueryParams(['work_order' => 1])->test(CreateProposal::class)
             ->assertSet('startsFromWorkOrders', true)
+            ->assertSet('data.work_order.details.client_sign_date', fn (string $value) => str_starts_with($value, today('Asia/Dhaka')->toDateString()))
+            ->assertSet('data.work_order.details.rich_sign_date', fn (string $value) => str_starts_with($value, today('Asia/Dhaka')->toDateString()))
             ->assertSet('data.work_order.client_mode', 'existing')
             ->set('data.work_order.client_id', $client->id)
             ->assertSet('data.work_order.details.client.name', 'Example Client')
