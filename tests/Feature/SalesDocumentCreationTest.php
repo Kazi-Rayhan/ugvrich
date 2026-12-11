@@ -399,6 +399,8 @@ class SalesDocumentCreationTest extends TestCase
 
         $form = Livewire::withQueryParams(['work_order' => 1, 'request' => $request->id])->test(CreateProposal::class)
             ->assertSee($request->requirement)
+            ->assertSee('Student full name')
+            ->assertDontSee('First Party (Client)')
             ->assertSet('data.work_order.details.course_service_id', $course->id)
             ->assertSet('data.work_order.client_id', $client->id)
             ->assertSet('data.work_order.details.admission.student_name', $request->name)
@@ -435,6 +437,8 @@ class SalesDocumentCreationTest extends TestCase
 
         $proposal = Proposal::sole();
         $this->assertEquals($request->id, $proposal->consultancy_request_id);
+        $this->assertEquals($client->id, $proposal->client_id);
+        $this->assertSame(1, Client::count());
         $item = $proposal->items()->sole();
         $this->assertEquals($course->id, $item->service_id);
         $this->assertSame(125000, Money::toMinor($item->unit_price));

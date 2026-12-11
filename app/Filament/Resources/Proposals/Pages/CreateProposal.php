@@ -147,7 +147,17 @@ class CreateProposal extends CreateRecord
         $mode = $client['client_mode'] ?? 'existing';
         unset($data['client_mode'], $data['new_client'], $data['create_work_order'], $data['work_order']);
 
-        if ($mode === 'new') {
+        if ($this->startsFromWorkOrders && filled($this->workOrderData['details']['course_service_id'] ?? null)) {
+            $admission = $this->workOrderData['details']['admission'];
+            $resolved = ClientResolver::resolve([
+                'name' => $admission['student_name'],
+                'phone' => $admission['phone'] ?? null,
+                'email' => $admission['email'] ?? null,
+            ], auth()->id());
+            ClientPortalAccess::inviteNewClient($resolved, 'data.work_order.details.admission.email');
+
+            $data['client_id'] = $resolved->id;
+        } elseif ($mode === 'new') {
             $resolved = ClientResolver::resolve((array) ($client['new_client'] ?? []), auth()->id());
             ClientPortalAccess::inviteNewClient($resolved, $this->startsFromWorkOrders
                 ? 'data.work_order.new_client.email'

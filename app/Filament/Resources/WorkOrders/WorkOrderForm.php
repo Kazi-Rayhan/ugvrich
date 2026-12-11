@@ -92,7 +92,7 @@ class WorkOrderForm
                 ]),
             ]);
 
-        $parties = self::contractingParties($linked, $clientFields, $canEdit, showDepartment: ! $useCategoryLabels)
+        $parties = self::contractingParties($linked, $clientFields, $canEdit, useCategoryLabels: $useCategoryLabels)
             ->heading($useCategoryLabels ? 'Client & contacts' : 'Contracting parties')
             ->icon('heroicon-o-users');
 
@@ -313,12 +313,13 @@ class WorkOrderForm
         bool $linked = false,
         array $clientFields = [],
         bool|Closure $canEdit = true,
-        bool $showDepartment = true,
+        bool $useCategoryLabels = false,
     ): Section {
         return Section::make('01 Contracting parties')
             ->columns(2)
             ->schema([
                 Fieldset::make('First Party (Client)')
+                    ->hidden(fn (Get $get) => $useCategoryLabels && filled($get('details.course_service_id')))
                     ->columns(1)
                     ->schema([
                         ...($linked ? [] : [
@@ -336,7 +337,7 @@ class WorkOrderForm
                                 ->helperText('Picking one fills the fields below.'),
                         ]),
                         ...$clientFields,
-                        ($showDepartment ? Group::make() : Section::make('Client details on work order')->compact()->collapsed())
+                        ($useCategoryLabels ? Section::make('Client details on work order')->compact()->collapsed() : Group::make())
                             ->schema([
                                 TextInput::make('details.client.name')->label('Name / organization')->maxLength(200)
                                     ->helperText($linked ? 'Leave blank to use the client from the proposal.' : null),
@@ -356,7 +357,7 @@ class WorkOrderForm
                             ->html()
                             ->state(fn (Get $get) => e(config('work_order_admin.provider.name')).'<br>'
                                 .e(config('work_order_admin.provider.university'))
-                                .($showDepartment ? '<br>Responsible department: <b>'.e(self::sectorText($get('sector'), 'department', '—')).'</b>' : '')),
+                                .(! $useCategoryLabels ? '<br>Responsible department: <b>'.e(self::sectorText($get('sector'), 'department', '—')).'</b>' : '')),
                         TextInput::make('details.coordinator')->label('Contact / coordinator')->maxLength(150),
                     ])->visible($canEdit),
             ]);
