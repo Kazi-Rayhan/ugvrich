@@ -35,6 +35,11 @@ class Service extends Model
         return $this->belongsTo(ServiceCategory::class, 'service_category_id');
     }
 
+    public function providerSignature(): BelongsTo
+    {
+        return $this->belongsTo(Signature::class, 'provider_signature_id');
+    }
+
     public function getDepartmentNameAttribute(): ?string
     {
         return Vocabulary::label('departments', $this->department);

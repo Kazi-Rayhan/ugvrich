@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Services\Schemas;
 
+use App\Filament\Resources\Signatures\SignatureResource;
 use App\Filament\Support\Bilingual;
 use App\Models\Service;
+use App\Models\Signature;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\FileUpload;
@@ -11,6 +13,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -42,7 +45,15 @@ class ServiceForm
 
                             Toggle::make('course_type')
                                 ->label('Course with admissions')
+                                ->live()
                                 ->helperText('Adds this service to the course picker on new work orders.'),
+
+                            Select::make('provider_signature_id')
+                                ->label('Second-party signature')
+                                ->options(fn () => Signature::orderBy('title')->pluck('title', 'id')->all())
+                                ->searchable()
+                                ->placeholder('Use the default consultancy signature')
+                                ->visible(fn (Get $get) => $get('course_type') && SignatureResource::canViewAny()),
 
                             Select::make('department')
                                 ->label('Delivered by')

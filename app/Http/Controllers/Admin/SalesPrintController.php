@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Proposal;
+use App\Models\Service;
 use App\Models\Signature;
 use App\Models\WorkOrder;
 
@@ -51,8 +52,13 @@ class SalesPrintController extends Controller
         $sector = WorkOrder::sector($workOrder->sector);
         abort_if($sector === [], 404, 'This work order has no sector.');
 
-        $signature = Signature::where('key', Signature::DEPUTY_DIRECTOR_CONSULTANCY)->first();
+        $courseId = $workOrder->detail('course_service_id');
+        $signature = $courseId ? Service::with('providerSignature')->find($courseId)?->providerSignature : null;
         $signatureImage = $signature?->imageDataUri();
+        if ($signatureImage === null) {
+            $signature = Signature::where('key', Signature::DEPUTY_DIRECTOR_CONSULTANCY)->first();
+            $signatureImage = $signature?->imageDataUri();
+        }
         $language = request()->query('lang') === 'en' ? 'en' : 'bn';
 
         return view('sales.work-order', [

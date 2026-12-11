@@ -11,6 +11,7 @@ use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Proposals\Pages\CreateProposal;
 use App\Filament\Resources\Proposals\Pages\EditProposal;
+use App\Filament\Resources\Services\Pages\EditService;
 use App\Filament\Resources\WorkOrders\WorkOrderResource;
 use App\Filament\Resources\WorkOrders\Pages\CreateWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\EditWorkOrder;
@@ -347,6 +348,44 @@ class SalesDocumentCreationTest extends TestCase
             ->assertOk()
             ->assertSee('data:image/png;base64,'.base64_encode($image), escape: false)
             ->assertSee('Deputy Director (Consultancy)');
+
+        $courseImage = UploadedFile::fake()->image('course-signature.png', 110, 40)->getContent();
+        Storage::disk('local')->put('signatures/course.png', $courseImage);
+        $courseSignature = Signature::create([
+            'key' => 'course_coordinator',
+            'title' => 'Course Coordinator',
+            'title_bn' => 'কোর্স সমন্বয়কারী',
+            'image' => 'signatures/course.png',
+        ]);
+        $category = ServiceCategory::create(['name' => 'Language Services', 'slug' => 'language-services']);
+        $course = Service::create([
+            'service_category_id' => $category->id,
+            'name' => 'English Spoken Course',
+            'slug' => 'english-spoken-course',
+            'course_type' => true,
+        ]);
+        Livewire::test(EditService::class, ['record' => $course->getRouteKey()])
+            ->assertSee('Second-party signature')
+            ->fillForm(['provider_signature_id' => $courseSignature->id])
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->assertEquals($courseSignature->id, $course->fresh()->provider_signature_id);
+
+        $workOrder->update(['details' => [
+            'course_service_id' => $course->id,
+            'admission' => ['student_name' => 'Samira Rahman', 'student_id' => '00123', 'email' => 'student@example.test'],
+            'client' => ['name' => 'Billing Contact'],
+        ]]);
+        $this->get(route('sales.work-orders.print', ['workOrder' => $workOrder, 'lang' => 'en']))
+            ->assertOk()
+            ->assertSee('First party (student)')
+            ->assertSee('Samira Rahman')
+            ->assertSee('00123')
+            ->assertSee('student@example.test')
+            ->assertDontSee('Billing Contact')
+            ->assertSee('Second-party signature (UGV RICH)')
+            ->assertSee('Course Coordinator')
+            ->assertSee('data:image/png;base64,'.base64_encode($courseImage), escape: false);
     }
 
     public function test_work_order_print_omits_empty_rows_and_unselected_options(): void

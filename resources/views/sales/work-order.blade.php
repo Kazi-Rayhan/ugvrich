@@ -38,6 +38,15 @@
     $attachments = collect($sectorLabels['attachments'])->only((array) $get('attachments'));
     $info = (array) $get('info');
     $isCourse = filled($get('course_service_id'));
+    $studentName = $get('admission.student_name');
+    $partyName = $isCourse ? $studentName : $get('client.name');
+    $partyContact = $isCourse ? $get('admission.student_id') : $get('client.contact');
+    $partyPhoneEmail = $isCourse
+        ? collect([$get('admission.phone'), $get('admission.email')])->filter(fn ($value) => filled($value))->implode(' / ')
+        : $get('client.phone_email');
+    $partyAddress = $isCourse ? null : $get('client.address');
+    $partySignatory = $isCourse && filled($studentName) ? $studentName : $get('client_signatory');
+    $studentNameLabel = $tr('শিক্ষার্থীর নাম', 'Student name');
     if ($isCourse && filled($get('start_date')) && filled($get('end_date'))) {
         unset($info['start_end']);
     }
@@ -255,12 +264,15 @@
 
     <div class="sec"><span class="n">{{ $num(1) }}</span> {{ $tr('চুক্তিবদ্ধ পক্ষসমূহ', 'Contracting parties') }}</div>
     <table class="parties">
-        <tr class="head-row"><td>{{ $tr('গ্রাহক / কার্যাদেশ প্রদানকারী', 'Client / work order issuer') }}</td><td>{{ $tr('সেবা প্রদানকারী / বাস্তবায়নকারী পক্ষ', 'Service provider / implementing party') }}</td></tr>
-        <tr><td>@if (filled($get('client.name'))){{ $tr('নাম / প্রতিষ্ঠান', 'Name / organization') }}: {!! $fill($get('client.name'), 'xl') !!}@endif</td><td>{{ config($printConfig.'.provider.name') }}</td></tr>
-        <tr><td>@if (filled($get('client.contact'))){{ $tr('যোগাযোগের ব্যক্তি', 'Contact person') }}: {!! $fill($get('client.contact'), 'xl') !!}@endif</td><td>{{ config($printConfig.'.provider.university') }}</td></tr>
-        <tr><td>@if (filled($get('client.phone_email'))){{ $tr('ফোন / ইমেইল', 'Phone / email') }}: {!! $fill($get('client.phone_email'), 'xl') !!}@endif</td><td>{{ $tr('দায়িত্বপ্রাপ্ত বিভাগ', 'Responsible department') }}: {{ $sector['department'] }}</td></tr>
-        @if (filled($get('client.address')) || filled($get('coordinator')))
-            <tr><td>@if (filled($get('client.address'))){{ $tr('ঠিকানা', 'Address') }}: {!! $fill($get('client.address'), 'xl') !!}@endif</td><td>@if (filled($get('coordinator'))){{ $tr('যোগাযোগ / সমন্বয়কারী', 'Contact / coordinator') }}: {!! $fill($get('coordinator'), 'lg') !!}@endif</td></tr>
+        <tr class="head-row">
+            <td>{{ $isCourse ? $tr('প্রথম পক্ষ (শিক্ষার্থী)', 'First party (student)') : $tr('গ্রাহক / কার্যাদেশ প্রদানকারী', 'Client / work order issuer') }}</td>
+            <td>{{ $isCourse ? $tr('দ্বিতীয় পক্ষ (সেবা প্রদানকারী)', 'Second party (service provider)') : $tr('সেবা প্রদানকারী / বাস্তবায়নকারী পক্ষ', 'Service provider / implementing party') }}</td>
+        </tr>
+        <tr><td>@if (filled($partyName)){{ $isCourse ? $studentNameLabel : $tr('নাম / প্রতিষ্ঠান', 'Name / organization') }}: {!! $fill($partyName, 'xl') !!}@endif</td><td>{{ config($printConfig.'.provider.name') }}</td></tr>
+        <tr><td>@if (filled($partyContact)){{ $isCourse ? $tr('শিক্ষার্থীর আইডি / রোল', 'Student ID / roll number') : $tr('যোগাযোগের ব্যক্তি', 'Contact person') }}: {!! $fill($partyContact, 'xl') !!}@endif</td><td>{{ config($printConfig.'.provider.university') }}</td></tr>
+        <tr><td>@if (filled($partyPhoneEmail)){{ $tr('ফোন / ইমেইল', 'Phone / email') }}: {!! $fill($partyPhoneEmail, 'xl') !!}@endif</td><td>{{ $tr('দায়িত্বপ্রাপ্ত বিভাগ', 'Responsible department') }}: {{ $sectorLabels['department'] }}</td></tr>
+        @if (filled($partyAddress) || filled($get('coordinator')))
+            <tr><td>@if (filled($partyAddress)){{ $tr('ঠিকানা', 'Address') }}: {!! $fill($partyAddress, 'xl') !!}@endif</td><td>@if (filled($get('coordinator'))){{ $tr('যোগাযোগ / সমন্বয়কারী', 'Contact / coordinator') }}: {!! $fill($get('coordinator'), 'lg') !!}@endif</td></tr>
         @endif
     </table>
 
@@ -430,9 +442,11 @@
     <div style="margin-bottom:6px">{{ $tr('স্বাক্ষরের মাধ্যমে উভয় পক্ষ এই কার্যাদেশে উল্লিখিত কাজ, হস্তান্তর, সময়সীমা, গ্রহণযোগ্যতার শর্ত ও মূল্য অনুমোদন করছেন; স্বাক্ষরিত চুক্তি ও সংযুক্তি প্রযোজ্য।', 'By signing, both parties approve the work, deliverables, schedule, acceptance criteria, and fees stated in this work order. The signed agreement and attachments apply.') }}</div>
     <table class="signs">
         <tr class="head-row">
-            <td>{{ $tr('গ্রাহকের পক্ষে / অনুমোদিত স্বাক্ষরকারী', 'For the client / authorized signatory') }}</td>
+            <td>{{ $isCourse ? $tr('প্রথম পক্ষের স্বাক্ষর (শিক্ষার্থী)', 'First-party signature (student)') : $tr('গ্রাহকের পক্ষে / অনুমোদিত স্বাক্ষরকারী', 'For the client / authorized signatory') }}</td>
             <td>
-                @if ($english)
+                @if ($isCourse)
+                    {{ $tr('দ্বিতীয় পক্ষের স্বাক্ষর (UGV RICH)', 'Second-party signature (UGV RICH)') }}
+                @elseif ($english)
                     For UGV RICH / authorized signatory
                 @else
                     <b style="font-family:'Noto Serif',serif">UGV RICH</b>-এর পক্ষে / অনুমোদিত স্বাক্ষরকারী
@@ -450,8 +464,8 @@
                 @endif
             </td>
         </tr>
-        @if (filled($get('client_signatory')) || filled($signatureTitle))
-            <tr><td>@if (filled($get('client_signatory'))){{ $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($get('client_signatory'), 'xl') !!}@endif</td><td>@if (filled($signatureTitle)){{ $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($signatureTitle, 'xl') !!}@endif</td></tr>
+        @if (filled($partySignatory) || filled($signatureTitle))
+            <tr><td>@if (filled($partySignatory)){{ $isCourse ? $studentNameLabel : $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($partySignatory, 'xl') !!}@endif</td><td>@if (filled($signatureTitle)){{ $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($signatureTitle, 'xl') !!}@endif</td></tr>
         @endif
         <tr>
             <td>{{ $tr('তারিখ:', 'Date:') }} {!! filled($get('client_sign_date')) ? $date($get('client_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; {{ $tr('সিল:', 'Seal:') }} <span class="blank w-md"></span></td>

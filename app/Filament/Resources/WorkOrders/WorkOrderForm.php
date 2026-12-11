@@ -710,10 +710,16 @@ class WorkOrderForm
             Section::make('10 Formal acceptance and approval')
                 ->columns(2)
                 ->schema([
-                    Fieldset::make('Authorized client signatory')
+                    Fieldset::make(fn (Get $get) => filled($get('details.course_service_id')) ? 'First party (student)' : 'Authorized client signatory')
                         ->columns(1)
                         ->schema([
-                            TextInput::make('details.client_signatory')->label('Name / designation')->maxLength(150),
+                            TextEntry::make('student_signatory_preview')
+                                ->label('Student name')
+                                ->state(fn (Get $get) => $get('details.admission.student_name'))
+                                ->visible(fn (Get $get) => filled($get('details.course_service_id'))),
+                            TextInput::make('details.client_signatory')->label('Name / designation')->maxLength(150)
+                                ->hidden(fn (Get $get) => filled($get('details.course_service_id')))
+                                ->dehydratedWhenHidden(),
                             DatePicker::make('details.client_sign_date')->label('Date')->native(false),
                         ]),
                     Fieldset::make('Authorized UGV RICH signatory')
@@ -728,7 +734,7 @@ class WorkOrderForm
                         ->options(['yes' => 'Yes', 'no' => 'No'])
                         ->inline(),
                     DatePicker::make('details.tech_approval_date')->label('Date')->native(false),
-                    Callout::make('Signatures and seals are signed by hand on the printed copy.')
+                    Callout::make('Add any remaining signatures and seals to the printed copy.')
                         ->info()
                         ->columnSpanFull(),
                 ]),
