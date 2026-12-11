@@ -521,6 +521,8 @@ class SalesDocumentCreationTest extends TestCase
             ->set('data.work_order.details.end_date', '2027-03-07')
             ->set('data.work_order.details.info.duration', '8 weeks')
             ->set('data.work_order.details.info.weekly_classes', 2)
+            ->set('data.extra_discount', '100.00')
+            ->set('data.tax_rate', '10')
             ->call('create')->assertHasNoErrors();
 
         $proposal = Proposal::sole();
@@ -532,6 +534,7 @@ class SalesDocumentCreationTest extends TestCase
         $this->assertSame(125000, Money::toMinor($item->unit_price));
 
         $workOrder = WorkOrder::sole();
+        $this->assertSame(126500, Money::toMinor($workOrder->total));
         $this->assertSame('00123', $workOrder->detail('admission.student_id'));
         $this->assertSame($batch->name, $workOrder->detail('admission.batch'));
         $this->assertSame($request->phone, $workOrder->detail('admission.phone'));
@@ -552,7 +555,15 @@ class SalesDocumentCreationTest extends TestCase
             ->assertOk()
             ->assertSee('Course duration')
             ->assertSee('Course start date')
-            ->assertSee('Course end date');
+            ->assertSee('Course end date')
+            ->assertSee('1 package')
+            ->assertSee('Discount')
+            ->assertSee('1,250.00')
+            ->assertSee('100.00')
+            ->assertSee('115.00')
+            ->assertSee('1,265.00')
+            ->assertDontSee('Work / problem summary')
+            ->assertDontSee('Included work and boundaries');
         $this->assertEquals(2, $workOrder->detail('info.weekly_classes'));
         $this->assertSame('Speaking assessment', $workOrder->detail('milestones.0.title'));
         $batch->update(['name' => 'Saturday afternoon']);

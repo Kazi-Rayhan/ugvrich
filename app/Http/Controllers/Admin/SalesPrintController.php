@@ -9,6 +9,7 @@ use App\Models\Proposal;
 use App\Models\Service;
 use App\Models\Signature;
 use App\Models\WorkOrder;
+use App\Support\Money;
 
 /**
  * Print-ready proposal and order pages, opened from the admin panel. The
@@ -65,10 +66,41 @@ class SalesPrintController extends Controller
             'order' => $workOrder,
             'sector' => $sector,
             'language' => $language,
+            'packageBreakdown' => $this->workOrderPackageBreakdown($workOrder),
             'signatureImage' => $signatureImage,
             'signatureTitle' => $signatureImage
                 ? ($language === 'en' ? ($signature->title ?: $signature->title_bn) : ($signature->title_bn ?: $signature->title))
                 : $workOrder->detail('rich_signatory'),
         ]);
+    }
+
+    /** A proposal package stores the net quote as one fee. Expand it when the quote still matches. */
+    private function workOrderPackageBreakdown(WorkOrder $order): ?array
+    {
+        $package = $order->detail('fees.0', []);
+        if (! $order->proposal_id
+            || ! in_array(mb_strtolower(trim($package['unit'] ?? '')), ['package', 'প্যাকেজ'], true)
+            || (float) ($package['qty'] ?? 0) !== 1.0
+            || Money::toMinor($order->detail('tax_amount')) !== 0
+            || Money::toMinor($order->detail('fees.1.total')) !== 0
+            || Money::toMinor($order->detail('fees.2.total')) !== 0) {
+            return null;
+        }
+
+        $proposal = $order->proposal;
+        $net = Money::toMinor($package['rate'] ?? null);
+        if (! $proposal || $net !== Money::toMinor($order->detail('grand_total'))
+            || $net !== Money::toMinor($proposal->total)) {
+            return null;
+        }
+
+        $subtotal = Money::toMinor($proposal->subtotal);
+        $discount = Money::toMinor($proposal->discount_total);
+        $tax = Money::toMinor($proposal->tax_amount);
+        if ($subtotal - $discount + $tax !== $net || ($discount === 0 && $tax === 0)) {
+            return null;
+        }
+
+        return ['subtotal' => $proposal->subtotal, 'discount' => $proposal->discount_total, 'tax' => $proposal->tax_amount];
     }
 }

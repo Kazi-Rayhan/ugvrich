@@ -29,7 +29,7 @@
         ? '<span class="fill">'.e($digits(\Illuminate\Support\Carbon::parse($value)->format('d / m / Y'))).'</span>'
         : '<span class="date-blank">___ / ___ / _____</span>';
     $box = fn (bool $on, string $label) => '<span class="opt"><i class="box'.($on ? ' on' : '').'"></i>'.e($label).'</span>';
-    $money = fn ($value) => filled($value) && Money::toMinor($value) !== 0
+    $money = fn ($value, bool $showZero = false) => filled($value) && ($showZero || Money::toMinor($value) !== 0)
         ? '<span class="fill">'.e($digits(trim(str_replace(Money::SYMBOL, '', Money::format($value))))).'</span>'
         : '<span class="blank w-sm"></span>';
     $num = fn (int $i) => $digits(sprintf('%02d', $i));
@@ -70,7 +70,9 @@
     $installments = collect(config($printConfig.'.payment_steps'))->filter(fn ($step, $i) => (
         filled($get("installments.{$i}.percent")) || filled($get("installments.{$i}.amount"))
     ));
-    $hasTax = filled($get('tax_amount')) && Money::toMinor($get('tax_amount')) !== 0;
+    $taxAmount = $packageBreakdown['tax'] ?? $get('tax_amount');
+    $hasTax = Money::toMinor($taxAmount) !== 0;
+    $discount = $packageBreakdown['discount'] ?? null;
     $grand = $get('grand_total');
     $words = $get('amount_words') ?: $get('amount_words_auto');
     if ($english && filled($grand) && Money::toMinor($grand) > 0 && blank($get('amount_words'))) {
@@ -231,7 +233,7 @@
             <b>(WORK ORDER)</b>
         @endunless
     </h1>
-    <div class="sub">{{ $english ? $sector['name'] : $sector['subtitle'] }}</div>
+    <div class="sub">{{ $isCourse && filled($get('course_name')) ? $get('course_name') : ($english ? $sector['name'] : $sector['subtitle']) }}</div>
 
     <table class="meta">
         <tr>
@@ -291,14 +293,14 @@
         <div class="note" style="border-top:1px solid var(--line);padding-top:4px">{{ $tr('নির্বাচিত সেবার চূড়ান্ত পরিধি, মূল্য ও হস্তান্তরযোগ্য কাজ অনুমোদিত প্রস্তাব ও সংযুক্তি অনুযায়ী নির্ধারিত হবে।', 'The approved proposal and attachments govern the final scope, fees, and deliverables for the selected services.') }}</div>
     @endif
 
-    @if (collect([$get('summary'), $get('included'), $get('excluded')])->contains(fn ($value) => filled($value)))
+    @if (filled($get('excluded')) || (! $isCourse && (filled($get('summary')) || filled($get('included')))))
         <div class="sec"><span class="n">{{ $num(3) }}</span> {{ $tr('অর্পিত কাজের পরিধি', 'Scope of work') }}</div>
     @endif
-    @if (filled($get('summary')))
+    @if (! $isCourse && filled($get('summary')))
         <div class="lead">{{ $tr('কাজ / সমস্যার সারসংক্ষেপ', 'Work / problem summary') }} &nbsp; <span style="font-weight:400;color:var(--ink)">{{ $sectorLabels['summary_hint'] }}</span></div>
         {!! $text($get('summary')) !!}
     @endif
-    @if (filled($get('included')))
+    @if (! $isCourse && filled($get('included')))
         <div class="lead">{{ $tr('অন্তর্ভুক্ত কাজ ও সীমানা', 'Included work and boundaries') }} &nbsp; <span style="font-weight:400">{{ $tr('সাইট, কাজ, যন্ত্রপাতি, ব্যক্তি এবং সম্মত কার্যক্রম উল্লেখ করুন।', 'Specify the site, work, equipment, personnel, and agreed activities.') }}</span></div>
         {!! $text($get('included')) !!}
     @endif
@@ -380,20 +382,28 @@
             <tr class="head-row"><td>{{ $tr('ফি / বিলযোগ্য খাত', 'Fee / billable item') }}</td><td style="width:17%;white-space:nowrap">{{ $tr('পরিমাণ / একক', 'Quantity / unit') }}</td><td style="width:14%">{{ $tr('হার (টাকা)', 'Rate (BDT)') }}</td><td style="width:15%">{{ $tr('মোট (টাকা)', 'Total (BDT)') }}</td></tr>
             @foreach ($fees as $i => $label)
                 @php
-                    $qty = trim(collect([$get("fees.{$i}.qty"), $get("fees.{$i}.unit")])->filter(fn ($value) => filled($value))->implode(' '));
+                    $unit = $get("fees.{$i}.unit");
+                    if (in_array(mb_strtolower(trim($unit ?? '')), ['package', 'প্যাকেজ'], true)) {
+                        $unit = $tr('প্যাকেজ', 'package');
+                    }
+                    $qty = trim(collect([$get("fees.{$i}.qty"), $unit])->filter(fn ($value) => filled($value))->implode(' '));
+                    $packageSubtotal = $i === 0 ? ($packageBreakdown['subtotal'] ?? null) : null;
                 @endphp
                 <tr>
                     <td>{{ $label }}</td>
                     <td>{!! $fill($qty, 'sm') !!}</td>
-                    <td>{!! $money($get("fees.{$i}.rate")) !!}</td>
-                    <td>{!! $money($get("fees.{$i}.total")) !!}</td>
+                    <td>{!! $money($packageSubtotal ?? $get("fees.{$i}.rate")) !!}</td>
+                    <td>{!! $money($packageSubtotal ?? $get("fees.{$i}.total")) !!}</td>
                 </tr>
             @endforeach
-            <tr><td colspan="3">{{ $tr('উপমোট', 'Subtotal') }}</td><td>{!! $money($get('subtotal')) !!}</td></tr>
-            @if ($hasTax)
-                <tr><td colspan="3">{{ $tr('ভ্যাট / কর / উৎসে কর্তন (প্রযোজ্য ক্ষেত্রে)', 'VAT / tax / withholding (where applicable)') }}{{ filled($get('tax_amount')) && $get('tax_mode') === 'deduct' ? ' (−)' : '' }}</td><td>{!! $money($get('tax_amount')) !!}</td></tr>
+            <tr><td colspan="3">{{ $tr('উপমোট', 'Subtotal') }}</td><td>{!! $money($packageBreakdown['subtotal'] ?? $get('subtotal')) !!}</td></tr>
+            @if (Money::toMinor($discount) > 0)
+                <tr><td colspan="3">{{ $tr('ছাড়', 'Discount') }}</td><td>−{!! $money($discount) !!}</td></tr>
             @endif
-            <tr class="total-row"><td colspan="3">{{ $tr('সর্বমোট কার্যাদেশ মূল্য (টাকা)', 'Work order total (BDT)') }}</td><td>{!! $money($grand) !!}</td></tr>
+            @if ($hasTax)
+                <tr><td colspan="3">{{ $tr('ভ্যাট / কর / উৎসে কর্তন (প্রযোজ্য ক্ষেত্রে)', 'VAT / tax / withholding (where applicable)') }}{{ $packageBreakdown === null && $get('tax_mode') === 'deduct' ? ' (−)' : '' }}</td><td>{!! $money($taxAmount) !!}</td></tr>
+            @endif
+            <tr class="total-row"><td colspan="3">{{ $tr('সর্বমোট কার্যাদেশ মূল্য (টাকা)', 'Work order total (BDT)') }}</td><td>{!! $money($grand, showZero: true) !!}</td></tr>
         </table>
     @endif
     @if (filled($words))
