@@ -495,6 +495,18 @@ class SalesDocumentCreationTest extends TestCase
         $this->assertSame('2027-01-10', $workOrder->detail('start_date'));
         $this->assertSame('2027-03-07', $workOrder->detail('end_date'));
         $this->assertSame('8 weeks', $workOrder->detail('info.duration'));
+        $this->get(route('sales.work-orders.print', $workOrder))
+            ->assertOk()
+            ->assertSee('কোর্সের মেয়াদ')
+            ->assertSee('কোর্স শুরুর তারিখ')
+            ->assertSee('কোর্স শেষের তারিখ')
+            ->assertDontSee('স্থায়িত্ব:')
+            ->assertDontSee('শুরু/শেষ:');
+        $this->get(route('sales.work-orders.print', ['workOrder' => $workOrder, 'lang' => 'en']))
+            ->assertOk()
+            ->assertSee('Course duration')
+            ->assertSee('Course start date')
+            ->assertSee('Course end date');
         $this->assertEquals(2, $workOrder->detail('info.weekly_classes'));
         $this->assertSame('Speaking assessment', $workOrder->detail('milestones.0.title'));
         $batch->update(['name' => 'Saturday afternoon']);

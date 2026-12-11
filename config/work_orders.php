@@ -12,6 +12,7 @@
 | Section 04 rows are made of parts:
 |   ['text', 'সাইটের ঠিকানা:']        printed as is
 |   ['field', 'site_address', 'xl']   a value written in (blank line when empty)
+|   ['field', 'duration', 'xs', 'কোর্সের মেয়াদ']   a value with its own caption
 |   ['check', 'cloud', 'ক্লাউড']      a tick box
 |
 | `categories` maps each sector to the service category slugs it covers, so
@@ -312,7 +313,11 @@ return [
                 ['কোর্স / ব্যাচ', [['text', 'কোর্স বা প্রশিক্ষণের নাম:'], ['field', 'course', 'sm'], ['text', 'ব্যাচ:'], ['field', 'batch', 'sm']]],
                 ['অংশগ্রহণকারী', [['text', 'শিক্ষার্থী:'], ['field', 'learners', 'xs'], ['text', 'প্রশিক্ষক:'], ['field', 'trainers', 'xs'], ['text', 'বয়স / স্তর:'], ['field', 'level', 'xs']]],
                 ['পাঠদানের মাধ্যম', [['check', 'live', 'লাইভ অনলাইন'], ['check', 'recorded', 'রেকর্ডেড'], ['check', 'hybrid', 'হাইব্রিড'], ['text', 'প্ল্যাটফর্ম:'], ['field', 'platform', 'xs']]],
-                ['ক্লাসের সময়সূচি', [['text', 'সাপ্তাহিক ক্লাস:'], ['field', 'weekly_classes', 'xs'], ['text', 'স্থায়িত্ব:'], ['field', 'duration', 'xs'], ['text', 'শুরু/শেষ:'], ['field', 'start_end', 'sm']]],
+                ['ক্লাসের সময়সূচি', [
+                    ['field', 'weekly_classes', 'xs', 'সাপ্তাহিক ক্লাস'],
+                    ['field', 'duration', 'xs', 'কোর্সের মেয়াদ'],
+                    ['field', 'start_end', 'sm', 'কোর্সের শুরুর ও শেষের তারিখ'],
+                ]],
                 ['বিষয়বস্তু ও লক্ষ্য', [
                     ['check', 'content_syllabus', 'সিলেবাস'], ['check', 'content_cefr', 'CEFR'],
                     ['check', 'content_local', 'স্থানীয় কাঠামো'], ['check', 'content_outcomes', 'শিখনফল'],

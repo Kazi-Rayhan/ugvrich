@@ -37,6 +37,10 @@
     $services = collect($sectorLabels['services'])->only((array) $get('services'));
     $attachments = collect($sectorLabels['attachments'])->only((array) $get('attachments'));
     $info = (array) $get('info');
+    $isCourse = filled($get('course_service_id'));
+    if ($isCourse && filled($get('start_date')) && filled($get('end_date'))) {
+        unset($info['start_end']);
+    }
     $infoRows = collect($sector['info'])->filter(fn ($row) => collect($row[1])->contains(
         fn ($part) => match ($part[0]) {
             'field' => filled($info[$part[1]] ?? null),
@@ -302,8 +306,11 @@
                             @if ($part[0] === 'text' && ! $english)
                                 {{ $part[1] }}
                             @elseif ($part[0] === 'field' && filled($info[$part[1]] ?? null))
-                                @if ($english)
-                                    {{ $sectorLabels['info_labels'][$part[1]] }}:
+                                @php
+                                    $fieldLabel = $english ? $sectorLabels['info_labels'][$part[1]] : ($part[3] ?? null);
+                                @endphp
+                                @if (filled($fieldLabel))
+                                    {{ $fieldLabel }}:
                                 @endif
                                 {!! $fill($info[$part[1]], $part[2] ?? 'md') !!}
                             @elseif ($part[0] === 'check' && ! empty($info[$part[1]]))
@@ -341,10 +348,10 @@
     @if (filled($get('start_date')) || filled($get('end_date')) || filled($get('mode')))
         <div style="margin-top:6px">
             @if (filled($get('start_date')))
-                {{ $tr('কাজ শুরুর তারিখ', 'Start date') }}: {!! $date($get('start_date')) !!} &nbsp;&nbsp;
+                {{ $isCourse ? $tr('কোর্স শুরুর তারিখ', 'Course start date') : $tr('কাজ শুরুর তারিখ', 'Start date') }}: {!! $date($get('start_date')) !!} &nbsp;&nbsp;
             @endif
             @if (filled($get('end_date')))
-                {{ $tr('সম্ভাব্য সমাপ্তি', 'Expected completion') }}: {!! $date($get('end_date')) !!} &nbsp;&nbsp;
+                {{ $isCourse ? $tr('কোর্স শেষের তারিখ', 'Course end date') : $tr('সম্ভাব্য সমাপ্তি', 'Expected completion') }}: {!! $date($get('end_date')) !!} &nbsp;&nbsp;
             @endif
             @if (filled($get('mode')))
                 {{ $tr('মাধ্যম', 'Delivery mode') }}:

@@ -178,7 +178,7 @@ return [
             'info_labels' => [
                 'course' => 'Course or training name', 'batch' => 'Cohort', 'learners' => 'Learners', 'trainers' => 'Instructors',
                 'level' => 'Age / level', 'live' => 'Live online', 'recorded' => 'Recorded', 'hybrid' => 'Hybrid',
-                'platform' => 'Platform', 'weekly_classes' => 'Classes per week', 'duration' => 'Duration', 'start_end' => 'Start / end',
+                'platform' => 'Platform', 'weekly_classes' => 'Classes per week', 'duration' => 'Course duration', 'start_end' => 'Course start and end dates',
                 'content_syllabus' => 'Syllabus', 'content_cefr' => 'CEFR', 'content_local' => 'Local framework',
                 'content_outcomes' => 'Learning outcomes', 'syllabus' => 'Content and objective details', 'quiz' => 'Quiz',
                 'oral' => 'Oral', 'written' => 'Written', 'attendance' => 'Attendance / progress',
