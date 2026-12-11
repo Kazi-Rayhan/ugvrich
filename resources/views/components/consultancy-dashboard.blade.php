@@ -17,6 +17,12 @@
     $walletActive = request()->routeIs('expert.wallet.*', 'en.expert.wallet.*');
     $contractActive = request()->routeIs('expert.contract.show', 'en.expert.contract.show');
     $portfolioActive = request()->routeIs('expert.portfolio.index', 'en.expert.portfolio.index');
+    // Earn with us: the referral programmes this consultant runs, and their leads.
+    $referralLinks = [
+        'programmes' => ['sparkles', 'expert.affiliate.programmes.index', request()->routeIs('expert.affiliate.programmes.*', 'en.expert.affiliate.programmes.*')],
+        'leads' => ['users', 'expert.affiliate.leads.index', request()->routeIs('expert.affiliate.leads.*', 'en.expert.affiliate.leads.*')],
+    ];
+    $referralActive = collect($referralLinks)->contains(fn ($link) => $link[2]);
     $isCurrent = fn ($routeName) => request()->routeIs($routeName, 'en.'.$routeName)
         || ($routeName === 'expert.orders.index' && request()->routeIs('expert.orders.*', 'en.expert.orders.*'));
     $walletLinks = ['show' => __('expert_wallet.overview'), 'methods' => __('consultancy_engagement.wallet_methods'), 'withdrawals' => __('expert_wallet.withdrawals')];
@@ -106,6 +112,18 @@
                             <a href="{{ route($routeName) }}" @if ($isCurrent($routeName)) aria-current="page" @endif class="{{ $linkClasses }}">
                                 <x-ui-icon :name="$icon" class="size-[18px] shrink-0 text-ink-500 group-aria-[current=page]:text-teal-700" />
                                 {{ __('consultancy_engagement.'.$label) }}
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="space-y-1 border-t border-ink-100 pt-3 lg:pt-4">
+                    <h2 class="px-3 text-[12px] font-semibold text-ink-600">{{ __('consultancy_engagement.nav_referrals') }}</h2>
+                    <div class="flex flex-wrap gap-1 lg:flex-col">
+                        @foreach ($referralLinks as $label => [$icon, $routeName, $active])
+                            <a href="{{ route($routeName) }}" @if ($active) aria-current="page" @endif class="{{ $linkClasses }}">
+                                <x-ui-icon :name="$icon" class="size-[18px] shrink-0 text-ink-500 group-aria-[current=page]:text-teal-700" />
+                                {{ __('affiliate_manage.nav.'.$label) }}
                             </a>
                         @endforeach
                     </div>
@@ -212,7 +230,7 @@
                     <span>{{ __('consultancy_engagement.mobile_nav.'.$label) }}</span>
                 </a>
             @endforeach
-            <button type="button" @class(['expert-nav-item expert-nav-toggle', 'is-active' => $walletActive || $contractActive || $portfolioActive]) popovertarget="expert-mobile-menu">
+            <button type="button" @class(['expert-nav-item expert-nav-toggle', 'is-active' => $walletActive || $contractActive || $portfolioActive || $referralActive]) popovertarget="expert-mobile-menu">
                 <span class="expert-nav-icon"><x-ui-icon name="menu" /></span>
                 <span>{{ __('consultancy_engagement.mobile_nav.menu') }}</span>
             </button>
@@ -225,6 +243,11 @@
                     </button>
                 </div>
                 <div class="expert-mobile-menu-links">
+                    @foreach ($referralLinks as $label => [$icon, $routeName, $active])
+                        <a href="{{ route($routeName) }}" @if ($active) aria-current="page" @endif class="{{ $linkClasses }}">
+                            <x-ui-icon :name="$icon" class="size-5 shrink-0" /> {{ __('affiliate_manage.nav.'.$label) }}
+                        </a>
+                    @endforeach
                     @if ($application->signed_at)
                         <a href="{{ route('expert.portfolio.index') }}" @if ($portfolioActive) aria-current="page" @endif class="{{ $linkClasses }}">
                             <x-ui-icon name="document" class="size-5 shrink-0" /> {{ __('consultancy_engagement.portfolio') }}

@@ -64,6 +64,9 @@ class User extends Authenticatable implements FilamentUser
 
     public const CLIENT = 'client';
 
+    /** Partners who earn by referring clients or students (the Earn with us page). */
+    public const AFFILIATE = 'affiliate';
+
     public const ACCOUNT_TYPES = [
         self::ADMIN => 'Staff',
         self::RESEARCHER => 'Researcher',
@@ -71,11 +74,23 @@ class User extends Authenticatable implements FilamentUser
         self::EXPERT => 'Consultancy expert',
         self::INNOVATION_EXPERT => 'Innovation expert',
         self::CLIENT => 'Client',
+        self::AFFILIATE => 'Affiliate partner',
     ];
 
     public function client(): HasOne
     {
         return $this->hasOne(Client::class);
+    }
+
+    public function affiliate(): HasOne
+    {
+        return $this->hasOne(Affiliate::class);
+    }
+
+    /** By the primary role, or by an affiliate row added to another account. */
+    public function isAffiliate(): bool
+    {
+        return $this->affiliate !== null;
     }
 
     public function consultancyApplication(): HasOne

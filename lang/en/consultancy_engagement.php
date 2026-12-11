@@ -193,6 +193,12 @@ return [
     'wallet' => 'Wallet',
     'wallet_methods' => 'Payment methods',
     'wallet_withdrawals' => 'Withdrawal requests',
+    'nav_referrals' => 'Referral programmes',
+    'referral_programmes' => 'Referral programmes',
+    'referral_programme_new' => 'New referral programme',
+    'referral_programme_edit' => 'Edit referral programme',
+    'referral_leads' => 'Referral leads',
+    'referral_lead' => 'Referral lead',
     'nav_workspace' => 'Workspace',
     'nav_engagement' => 'Engagement and payments',
 ];

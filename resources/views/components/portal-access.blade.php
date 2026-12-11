@@ -10,12 +10,14 @@
             'researcher' => $account->isResearcher() ? 'researcher.dashboard' : null,
             'innovator' => $account->isInnovator() ? 'innovator.dashboard' : null,
             'expert' => $application?->status === \App\Models\ConsultancyApplication::APPROVED ? 'expert.dashboard' : null,
+            'affiliate' => $account->isAffiliate() ? 'affiliate.dashboard' : null,
         ]);
         $offers = array_filter([
             'join_researcher' => $account->isResearcher() ? null : 'researcher.register.account',
             'join_innovator' => $account->isInnovator() ? null : 'innovator.register',
             'join_supervisor' => $membership ? null : 'innovator.register',
             'join_expert' => $application ? null : 'consultancy.registration.register',
+            'join_affiliate' => $account->isAffiliate() ? null : 'affiliate.join',
         ]);
         $extraRole = $membership && ! $account->canSuperviseInnovatorIdea()
             ? ['supervisor', 'join_supervisor']
@@ -32,6 +34,7 @@
             'join_supervisor' => 'shield',
             'lead_ideas' => 'lightbulb',
             'join_expert' => 'briefcase',
+            'join_affiliate' => 'handshake',
         ];
     @endphp
 

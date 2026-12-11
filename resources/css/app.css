@@ -4,6 +4,7 @@
 @import './innovation-hero.css';
 @import './innovator-workspace.css';
 @import './innovator-registration.css';
+@import './earn-with-us.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -1214,7 +1215,7 @@
     75% { transform: perspective(480px) translate3d(0, -2px, 4px) rotateX(5deg); }
 }
 
-.frontend-actions :is(button, [role="button"], input[type="button"], input[type="submit"], .btn, .btn-primary, .btn-ghost, .btn-invert, .btn-lead, .rw-button, .idea-button, .wing-tile-button):not(.hero-action, .header-action, .login-pressable, :disabled, [aria-disabled="true"]) {
+.frontend-actions :is(button, [role="button"], input[type="button"], input[type="submit"], .btn, .btn-primary, .btn-ghost, .btn-invert, .btn-lead, .rw-button, .idea-button, .wing-tile-button):not(.hero-action, .header-action, .login-pressable, .earn-btn, .earn-tab, :disabled, [aria-disabled="true"]) {
     --action-edge: #9daea4;
     --action-base: #596f62;
     --action-depth: 7px;
