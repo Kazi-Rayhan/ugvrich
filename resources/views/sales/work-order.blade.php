@@ -8,28 +8,34 @@
     $color = $sector['color'];
     $form = 'WO-'.$code.'-01';
 
-    $bn = fn ($value) => Numerals::localize((string) $value, 'bn');
+    $english = $language === 'en';
+    $tr = fn (string $bangla, string $englishText) => $english ? $englishText : $bangla;
+    $digits = fn ($value) => Numerals::localize((string) $value, $language);
+    $printConfig = $english ? 'work_order_admin' : 'work_orders';
+    $sectorLabels = $english ? config("work_order_admin.sectors.{$order->sector}") : $sector;
+    $stagesByIndex = $sectorLabels['stages'];
+    $deliverables = $english ? config("work_order_print_en.{$order->sector}") : $sector['deliverables'];
     $get = fn (string $key) => data_get($d, $key);
 
     // A written-in value, or the form's blank line when there is none.
-    $fill = function ($value, string $width = 'md', bool $digits = false) use ($bn) {
+    $fill = function ($value, string $width = 'md', bool $localize = false) use ($digits) {
         $value = is_string($value) ? trim($value) : $value;
 
         return filled($value)
-            ? '<span class="fill">'.e($digits ? $bn($value) : $value).'</span>'
+            ? '<span class="fill">'.e($localize ? $digits($value) : $value).'</span>'
             : '<span class="blank w-'.$width.'"></span>';
     };
     $date = fn ($value) => filled($value)
-        ? '<span class="fill">'.e($bn(\Illuminate\Support\Carbon::parse($value)->format('d / m / Y'))).'</span>'
+        ? '<span class="fill">'.e($digits(\Illuminate\Support\Carbon::parse($value)->format('d / m / Y'))).'</span>'
         : '<span class="date-blank">___ / ___ / _____</span>';
     $box = fn (bool $on, string $label) => '<span class="opt"><i class="box'.($on ? ' on' : '').'"></i>'.e($label).'</span>';
     $money = fn ($value) => filled($value) && Money::toMinor($value) !== 0
-        ? '<span class="fill">'.e($bn(trim(str_replace(Money::SYMBOL, '', Money::format($value))))).'</span>'
+        ? '<span class="fill">'.e($digits(trim(str_replace(Money::SYMBOL, '', Money::format($value))))).'</span>'
         : '<span class="blank w-sm"></span>';
-    $num = fn (int $i) => $bn(sprintf('%02d', $i));
+    $num = fn (int $i) => $digits(sprintf('%02d', $i));
 
-    $services = collect($sector['services'])->only((array) $get('services'));
-    $attachments = collect($sector['attachments'])->only((array) $get('attachments'));
+    $services = collect($sectorLabels['services'])->only((array) $get('services'));
+    $attachments = collect($sectorLabels['attachments'])->only((array) $get('attachments'));
     $info = (array) $get('info');
     $infoRows = collect($sector['info'])->filter(fn ($row) => collect($row[1])->contains(
         fn ($part) => match ($part[0]) {
@@ -39,26 +45,32 @@
         },
     ));
     $interimMilestone = $get('interim_milestone');
-    $stages = collect($sector['stages'])->filter(fn ($stage, $i) => filled($get("stage_dates.{$i}"))
+    $stages = collect($stagesByIndex)->filter(fn ($stage, $i) => filled($get("stage_dates.{$i}"))
         || (filled($interimMilestone) && (string) $interimMilestone === (string) $i));
     $milestones = collect($get('milestones'));
     $interimTitle = is_numeric($interimMilestone)
-        ? ($sector['stages'][$interimMilestone][0] ?? null)
+        ? ($stagesByIndex[$interimMilestone][0] ?? null)
         : (filled($interimMilestone) ? ($milestones->firstWhere('id', $interimMilestone)['title'] ?? null) : null);
-    $fees = collect(config('work_orders.fee_lines'))->filter(fn ($label, $i) => collect(
+    $fees = collect(config($printConfig.'.fee_lines'))->filter(fn ($label, $i) => collect(
         $get("fees.{$i}"),
     )->contains(fn ($value) => filled($value)));
-    $installments = collect(config('work_orders.payment_steps'))->filter(fn ($step, $i) => (
+    $installments = collect(config($printConfig.'.payment_steps'))->filter(fn ($step, $i) => (
         filled($get("installments.{$i}.percent")) || filled($get("installments.{$i}.amount"))
     ));
     $hasTax = filled($get('tax_amount')) && Money::toMinor($get('tax_amount')) !== 0;
     $grand = $get('grand_total');
     $words = $get('amount_words') ?: $get('amount_words_auto');
-
-    $pages = 4;
+    if ($english && filled($grand) && Money::toMinor($grand) > 0 && blank($get('amount_words'))) {
+        $formatter = new \NumberFormatter('en', \NumberFormatter::SPELLOUT);
+        $minor = Money::toMinor($grand);
+        $words = ucfirst($formatter->format(intdiv($minor, 100))).' taka';
+        if ($minor % 100 !== 0) {
+            $words .= ' and '.$formatter->format($minor % 100).' poisha';
+        }
+    }
 @endphp
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="{{ $language }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -88,17 +100,16 @@
         }
 
         /* --- screen toolbar ---------------------------------------------- */
-        .toolbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; gap: 10px; padding: 12px; background: rgba(233,237,241,.92); backdrop-filter: blur(6px); }
+        .toolbar { position: sticky; top: 0; z-index: 5; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 10px; background: rgba(233,237,241,.92); backdrop-filter: blur(6px); }
         .toolbar a, .toolbar button { font: 600 13px "Noto Sans Bengali", sans-serif; border-radius: 9px; padding: 9px 16px; cursor: pointer; text-decoration: none; border: 1px solid #c9d2da; background: #fff; color: var(--ink); }
         .toolbar .primary { background: var(--c); border-color: var(--c); color: #fff; }
 
         /* --- the A4 sheet ------------------------------------------------- */
         .sheet {
-            width: 210mm; min-height: 297mm; margin: 14px auto; background: #fff;
-            padding: 13mm 16mm 10mm; display: flex; flex-direction: column;
+            width: min(100%, 210mm); margin: 14px auto; background: #fff;
+            padding: 10mm 12mm;
             box-shadow: 0 10px 30px -18px rgba(15,23,42,.45);
         }
-        .sheet > .content { flex: 1; }
 
         .head { display: flex; justify-content: space-between; align-items: flex-start; }
         .brand { display: flex; gap: 12px; align-items: center; }
@@ -122,12 +133,11 @@
 
         .sec { margin: 12px 0 6px; color: var(--c); font-family: "Noto Sans Bengali", sans-serif; font-size: 13px; }
         .sec .n { margin-right: 6px; }
-        .kicker { color: var(--c); font-size: 12.5px; margin-top: 10px; font-family: "Noto Sans Bengali", sans-serif; }
         .lead { font-weight: 600; margin: 6px 0 2px; font-family: "Noto Sans Bengali", sans-serif; font-size: 13px; }
         .note { color: var(--muted); font-size: 12.5px; margin: 4px 0 6px; font-family: "Noto Sans Bengali", sans-serif; }
 
         table { width: 100%; border-collapse: collapse; font-family: "Noto Serif", "Noto Sans Bengali", serif; }
-        td, th { padding: 7px 10px; vertical-align: top; text-align: left; font-weight: 400; }
+        td, th { padding: 4px 8px; vertical-align: top; text-align: left; font-weight: 400; }
         .grid td { border-bottom: 1px solid var(--line); }
         .grid tr:nth-child(odd) td { background: var(--tint-2); }
         .head-row td, .head-row th { background: var(--tint) !important; color: var(--ink); }
@@ -150,338 +160,312 @@
         .box { display: inline-block; width: 11px; height: 11px; border: 1px solid #333; position: relative; flex: none; }
         .box.on::after { content: ""; position: absolute; left: 3px; top: 0; width: 3px; height: 7px; border: solid #0f2133; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
-        .lines { min-height: calc(1.95em * 3); line-height: 1.95em; white-space: pre-line; padding: 0 2px;
+        .lines { line-height: 1.95em; white-space: pre-line; padding: 0 2px;
             background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.95em - 1px), #9aa6b1 calc(1.95em - 1px), #9aa6b1 1.95em);
             background-size: 100% 1.95em; }
-        .dots { border-bottom: 1px dotted #8f9aa5; height: 1.95em; }
 
-        .clause { margin: 6px 0 8px; font-size: 13px; }
-        .clause b { font-weight: 700; }
-        .bullet { margin: 0 0 8px; }
-        .bullet b { font-weight: 700; }
 
         .signs td { width: 50%; background: var(--tint-2); padding: 5px 10px; }
         .signs .head-row td { padding: 7px 10px; }
         .signs .signature-image { max-width: 150px; max-height: 42px; vertical-align: middle; }
 
         .foot { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; text-align: center; color: var(--muted); font-size: 12px; font-family: "Noto Serif", "Noto Sans Bengali", serif; }
-        .foot b { color: var(--ink); }
 
-        @page { size: A4; margin: 0; }
+        @page { size: A4; margin: 10mm 12mm; }
         @media print {
             body { background: #fff; }
             .toolbar { display: none; }
-            .sheet { margin: 0; box-shadow: none; width: auto; min-height: 297mm; break-after: page; }
-            .sheet:last-child { break-after: auto; }
-            tr, .clause, .bullet { break-inside: avoid; }
+            .sheet { margin: 0; padding: 0; box-shadow: none; width: auto; }
+            .head, .meta, .signs, tr { break-inside: avoid; }
+            h1, .sec, .lead { break-after: avoid; }
         }
     </style>
 </head>
 <body>
 
 <div class="toolbar">
-    <a href="{{ \App\Filament\Resources\WorkOrders\WorkOrderResource::getUrl('edit', ['record' => $order]) }}">← সম্পাদনা (Edit)</a>
-    <button type="button" class="primary" onclick="window.print()">PDF ডাউনলোড / প্রিন্ট</button>
+    <a href="{{ \App\Filament\Resources\WorkOrders\WorkOrderResource::getUrl('edit', ['record' => $order]) }}">{{ $tr('← সম্পাদনা (Edit)', '← Edit') }}</a>
+    <a href="{{ route('sales.work-orders.print', ['workOrder' => $order, 'lang' => $english ? 'bn' : 'en']) }}">{{ $english ? 'বাংলা সংস্করণ' : 'English version' }}</a>
+    <button type="button" class="primary" onclick="window.print()">{{ $tr('PDF ডাউনলোড / প্রিন্ট', 'Print / save PDF') }}</button>
 </div>
 
-{{-- The header and footer every page of the form carries. --}}
 @php
-    $header = function () use ($form, $code) {
-        return '<div class="head">
-            <div class="brand">
-                <img src="'.e(asset('media/logo-full.png')).'" alt="UGV RICH">
-                <div>
-                    <div class="t1">UGV RICH</div>
-                    <div class="t2">গবেষণা / উদ্ভাবন / পরামর্শ</div>
-                    <div class="t3">ইউনিভার্সিটি অব গ্লোবাল ভিলেজ &nbsp;|&nbsp; বরিশাল</div>
-                </div>
-            </div>
-            <div class="form-id">
-                <div class="k">গ্রাহক কার্যাদেশ</div>
-                <div class="s">সেবা খাত <b>'.e($code).'</b></div>
-                <div class="f">ফরম &nbsp;|&nbsp; <b>'.e($form).'</b></div>
-            </div>
-        </div>
-        <div class="rule"></div>';
-    };
-    $footer = fn (int $page) => '<div class="foot">UGV RICH &nbsp;•&nbsp; rich.ugv.edu.bd &nbsp;|&nbsp; নিয়ন্ত্রিত কার্যাদেশ নমুনা &nbsp;|&nbsp; '.e($code).' &nbsp;•&nbsp; পৃষ্ঠা <b>'.Numerals::localize($page, 'bn').'</b></div>';
-    $text = fn ($value) => filled($value)
-        ? '<div class="lines">'.e($value).'</div>'
-        : '<div class="dots"></div><div class="dots"></div><div class="dots"></div>';
+    $text = fn ($value) => '<div class="lines">'.e($value).'</div>';
 @endphp
 
-{{-- ============================================================ পৃষ্ঠা ১ --}}
-<section class="sheet">
-    <div class="content">
-        {!! $header() !!}
+<main class="sheet">
+    <div class="head">
+        <div class="brand">
+            <img src="{{ asset('media/logo-full.png') }}" alt="UGV RICH">
+            <div>
+                <div class="t1">UGV RICH</div>
+                <div class="t2">{{ $tr('গবেষণা / উদ্ভাবন / পরামর্শ', 'Research / Innovation / Consultation') }}</div>
+                <div class="t3">{{ config($printConfig.'.provider.university') }}</div>
+            </div>
+        </div>
+        <div class="form-id">
+            <div class="k">{{ $tr('গ্রাহক কার্যাদেশ', 'Client Work Order') }}</div>
+            <div class="s">{{ $tr('সেবা খাত', 'Service sector') }} <b>{{ $code }}</b></div>
+            <div class="f">{{ $tr('ফরম', 'Form') }} &nbsp;|&nbsp; <b>{{ $form }}</b></div>
+        </div>
+    </div>
+    <div class="rule"></div>
 
-        <div class="crumb">সেবা খাত &nbsp;/&nbsp; <b>{{ $code }}</b> &nbsp;/&nbsp; {{ $sector['department'] }}</div>
-        <h1>সেবা কার্যাদেশ <b>(WORK ORDER)</b></h1>
-        <div class="sub">{{ $sector['subtitle'] }}</div>
+    <div class="crumb">{{ $tr('সেবা খাত', 'Service sector') }} &nbsp;/&nbsp; <b>{{ $code }}</b> &nbsp;/&nbsp; {{ $sectorLabels['department'] }}</div>
+    <h1>
+        {{ $tr('সেবা কার্যাদেশ', 'Service Work Order') }}
+        @unless ($english)
+            <b>(WORK ORDER)</b>
+        @endunless
+    </h1>
+    <div class="sub">{{ $english ? $sector['name'] : $sector['subtitle'] }}</div>
 
-        <table class="meta">
+    <table class="meta">
+        <tr>
+            <td class="lbl">{{ $tr('কার্যাদেশ নম্বর', 'Work order number') }}</td>
+            <td class="val num">{{ $order->number }}</td>
+            @if (filled($order->issue_date))
+                <td class="lbl">{{ $tr('ইস্যুর তারিখ', 'Issue date') }}</td>
+                <td class="val">{!! $date($order->issue_date) !!}</td>
+            @else
+                <td colspan="2"></td>
+            @endif
+        </tr>
+        @if (filled($get('quotation_number')) || filled($get('revision')))
             <tr>
-                <td class="lbl">কার্যাদেশ নম্বর</td>
-                <td class="val num">{{ $order->number }}</td>
-                @if (filled($order->issue_date))
-                    <td class="lbl">ইস্যুর তারিখ</td>
-                    <td class="val">{!! $date($order->issue_date) !!}</td>
+                @if (filled($get('quotation_number')))
+                    <td class="lbl">{{ $tr('প্রস্তাব / মূল্যপ্রস্তাব নম্বর', 'Proposal / quotation number') }}</td>
+                    <td class="val">{!! $fill($get('quotation_number'), 'xl') !!}</td>
+                @else
+                    <td colspan="2"></td>
+                @endif
+                @if (filled($get('revision')))
+                    <td class="lbl">{{ $tr('সংশোধন / সংস্করণ', 'Revision / version') }}</td>
+                    <td class="val"><b>{{ $tr('সংস্করণ', 'Version') }}</b> {!! $fill($get('revision'), 'sm') !!}</td>
                 @else
                     <td colspan="2"></td>
                 @endif
             </tr>
-            @if (filled($get('quotation_number')) || filled($get('revision')))
-                <tr>
-                    @if (filled($get('quotation_number')))
-                        <td class="lbl">প্রস্তাব / মূল্যপ্রস্তাব নম্বর</td>
-                        <td class="val">{!! $fill($get('quotation_number'), 'xl') !!}</td>
-                    @else
-                        <td colspan="2"></td>
-                    @endif
-                    @if (filled($get('revision')))
-                        <td class="lbl">সংশোধন / সংস্করণ</td>
-                        <td class="val"><b>সংস্করণ</b> {!! $fill($get('revision'), 'sm') !!}</td>
-                    @else
-                        <td colspan="2"></td>
-                    @endif
-                </tr>
-            @endif
-        </table>
-
-        <div class="sec"><span class="n">{{ $num(1) }}</span> চুক্তিবদ্ধ পক্ষসমূহ</div>
-        <table class="parties">
-            <tr class="head-row"><td>গ্রাহক / কার্যাদেশ প্রদানকারী</td><td>সেবা প্রদানকারী / বাস্তবায়নকারী পক্ষ</td></tr>
-            <tr><td>@if (filled($get('client.name')))নাম / প্রতিষ্ঠান: {!! $fill($get('client.name'), 'xl') !!}@endif</td><td>{{ config('work_orders.provider.name') }}</td></tr>
-            <tr><td>@if (filled($get('client.contact')))যোগাযোগের ব্যক্তি: {!! $fill($get('client.contact'), 'xl') !!}@endif</td><td>{{ config('work_orders.provider.university') }}</td></tr>
-            <tr><td>@if (filled($get('client.phone_email')))ফোন / ইমেইল: {!! $fill($get('client.phone_email'), 'xl') !!}@endif</td><td>দায়িত্বপ্রাপ্ত বিভাগ: {{ $sector['department'] }}</td></tr>
-            @if (filled($get('client.address')) || filled($get('coordinator')))
-                <tr><td>@if (filled($get('client.address')))ঠিকানা: {!! $fill($get('client.address'), 'xl') !!}@endif</td><td>@if (filled($get('coordinator')))যোগাযোগ / সমন্বয়কারী: {!! $fill($get('coordinator'), 'lg') !!}@endif</td></tr>
-            @endif
-        </table>
-
-        @if ($services->isNotEmpty())
-            <div class="sec"><span class="n">{{ $num(2) }}</span> নির্বাচিত পরামর্শসেবা</div>
-            <table class="grid">
-                @foreach ($services->chunk($sector['service_columns']) as $row)
-                    <tr>
-                        @foreach ($row as $label)
-                            <td>{!! $box(true, $label) !!}</td>
-                        @endforeach
-                        @for ($i = $row->count(); $i < $sector['service_columns']; $i++)<td></td>@endfor
-                    </tr>
-                @endforeach
-            </table>
-            <div class="note" style="border-top:1px solid var(--line);padding-top:4px">নির্বাচিত সেবার চূড়ান্ত পরিধি, মূল্য ও হস্তান্তরযোগ্য কাজ অনুমোদিত প্রস্তাব ও সংযুক্তি অনুযায়ী নির্ধারিত হবে।</div>
         @endif
+    </table>
 
-        @if (collect([$get('summary'), $get('included'), $get('excluded')])->contains(fn ($value) => filled($value)))
-            <div class="sec"><span class="n">{{ $num(3) }}</span> অর্পিত কাজের পরিধি</div>
+    <div class="sec"><span class="n">{{ $num(1) }}</span> {{ $tr('চুক্তিবদ্ধ পক্ষসমূহ', 'Contracting parties') }}</div>
+    <table class="parties">
+        <tr class="head-row"><td>{{ $tr('গ্রাহক / কার্যাদেশ প্রদানকারী', 'Client / work order issuer') }}</td><td>{{ $tr('সেবা প্রদানকারী / বাস্তবায়নকারী পক্ষ', 'Service provider / implementing party') }}</td></tr>
+        <tr><td>@if (filled($get('client.name'))){{ $tr('নাম / প্রতিষ্ঠান', 'Name / organization') }}: {!! $fill($get('client.name'), 'xl') !!}@endif</td><td>{{ config($printConfig.'.provider.name') }}</td></tr>
+        <tr><td>@if (filled($get('client.contact'))){{ $tr('যোগাযোগের ব্যক্তি', 'Contact person') }}: {!! $fill($get('client.contact'), 'xl') !!}@endif</td><td>{{ config($printConfig.'.provider.university') }}</td></tr>
+        <tr><td>@if (filled($get('client.phone_email'))){{ $tr('ফোন / ইমেইল', 'Phone / email') }}: {!! $fill($get('client.phone_email'), 'xl') !!}@endif</td><td>{{ $tr('দায়িত্বপ্রাপ্ত বিভাগ', 'Responsible department') }}: {{ $sector['department'] }}</td></tr>
+        @if (filled($get('client.address')) || filled($get('coordinator')))
+            <tr><td>@if (filled($get('client.address'))){{ $tr('ঠিকানা', 'Address') }}: {!! $fill($get('client.address'), 'xl') !!}@endif</td><td>@if (filled($get('coordinator'))){{ $tr('যোগাযোগ / সমন্বয়কারী', 'Contact / coordinator') }}: {!! $fill($get('coordinator'), 'lg') !!}@endif</td></tr>
         @endif
-        @if (filled($get('summary')))
-            <div class="lead">কাজ / সমস্যার সারসংক্ষেপ &nbsp; <span style="font-weight:400;color:var(--ink)">{{ $sector['summary_hint'] }}</span></div>
-            {!! $text($get('summary')) !!}
-        @endif
-        @if (filled($get('included')))
-            <div class="lead">অন্তর্ভুক্ত কাজ ও সীমানা &nbsp; <span style="font-weight:400">সাইট, কাজ, যন্ত্রপাতি, ব্যক্তি এবং সম্মত কার্যক্রম উল্লেখ করুন।</span></div>
-            {!! $text($get('included')) !!}
-        @endif
-        @if (filled($get('excluded')))
-            <div class="lead">বহির্ভূত কাজ / নির্ভরশীলতা &nbsp; <span style="font-weight:400">অন্তর্ভুক্ত নয় এমন কাজ ও গ্রাহক-সরবরাহকৃত উপকরণ/অনুমোদন লিখুন।</span></div>
-            {!! $text($get('excluded')) !!}
-        @endif
-    </div>
-    {!! $footer(1) !!}
-</section>
+    </table>
 
-{{-- ============================================================ পৃষ্ঠা ২ --}}
-<section class="sheet">
-    <div class="content">
-        {!! $header() !!}
-
-        @if ($infoRows->isNotEmpty())
-            <div class="sec" style="margin-top:4px"><span class="n">{{ $num(4) }}</span> সেবাভিত্তিক প্রয়োজনীয় তথ্য</div>
-            <table class="grid">
-                @foreach ($infoRows as [$label, $parts])
-                    <tr>
-                        <td class="lbl-col">{{ $label }}</td>
-                        <td>
-                            @foreach ($parts as $part)
-                                @if ($part[0] === 'text')
-                                    {{ $part[1] }}
-                                @elseif ($part[0] === 'field' && filled($info[$part[1]] ?? null))
-                                    {!! $fill($info[$part[1]] ?? null, $part[2] ?? 'md') !!}
-                                @elseif ($part[0] === 'check' && ! empty($info[$part[1]]))
-                                    {!! $box(true, $part[2]) !!}
-                                @endif
-                            @endforeach
-                        </td>
-                    </tr>
-                @endforeach
-            </table>
-        @endif
-
-        <div class="kicker">সম্পাদন ও নিয়ন্ত্রণ</div>
-        <div class="lead">কার্যসম্পাদন ও আর্থিক বিবরণ</div>
-        <div class="note">ইস্যুর আগে গ্রহণযোগ্যতার মান, তারিখ, মূল্য ও গ্রাহকের দায়িত্ব যাচাই ও পূরণ করুন।</div>
-
-        <div class="sec"><span class="n">{{ $num(5) }}</span> হস্তান্তরযোগ্য কাজ ও গ্রহণযোগ্যতার শর্ত</div>
+    @if ($services->isNotEmpty())
+        <div class="sec"><span class="n">{{ $num(2) }}</span> {{ $tr('নির্বাচিত পরামর্শসেবা', 'Selected consultancy services') }}</div>
         <table class="grid">
-            <tr class="head-row"><td style="width:24%">হস্তান্তরযোগ্য কাজ</td><td>ন্যূনতম চুক্তিভুক্ত আউটপুট</td><td style="width:32%">গ্রাহকের গ্রহণের ভিত্তি</td></tr>
-            @foreach ($sector['deliverables'] as [$what, $output, $basis])
-                <tr><td>{{ $what }}</td><td>{{ $output }}</td><td>{{ $basis }}</td></tr>
+            @foreach ($services->chunk($sector['service_columns']) as $row)
+                <tr>
+                    @foreach ($row as $label)
+                        <td>{!! $box(true, $label) !!}</td>
+                    @endforeach
+                    @for ($i = $row->count(); $i < $sector['service_columns']; $i++)<td></td>@endfor
+                </tr>
             @endforeach
         </table>
+        <div class="note" style="border-top:1px solid var(--line);padding-top:4px">{{ $tr('নির্বাচিত সেবার চূড়ান্ত পরিধি, মূল্য ও হস্তান্তরযোগ্য কাজ অনুমোদিত প্রস্তাব ও সংযুক্তি অনুযায়ী নির্ধারিত হবে।', 'The approved proposal and attachments govern the final scope, fees, and deliverables for the selected services.') }}</div>
+    @endif
 
-        @if ($stages->isNotEmpty() || $milestones->isNotEmpty() || filled($get('start_date')) || filled($get('end_date')) || filled($get('mode')))
-            <div class="sec"><span class="n">{{ $num(6) }}</span> কাজের ধাপ ও সময়সূচি</div>
-        @endif
-        @if ($stages->isNotEmpty() || $milestones->isNotEmpty())
-            <table class="grid">
-                <tr class="head-row"><td style="width:28%">কাজের ধাপ</td><td>যাচাই / সিদ্ধান্তের বিষয়</td><td style="width:24%">লক্ষ্য তারিখ</td></tr>
-                @foreach ($stages as $i => [$stage, $check])
-                    <tr><td>{{ $stage }}</td><td>{{ $check }}</td><td class="r">@if (filled($get("stage_dates.{$i}"))){!! $date($get("stage_dates.{$i}")) !!}@endif</td></tr>
-                @endforeach
-                @foreach ($milestones as $milestone)
-                    <tr><td colspan="2">{{ $milestone['title'] }}</td><td class="r">{!! $date($milestone['date']) !!}</td></tr>
-                @endforeach
-            </table>
-        @endif
+    @if (collect([$get('summary'), $get('included'), $get('excluded')])->contains(fn ($value) => filled($value)))
+        <div class="sec"><span class="n">{{ $num(3) }}</span> {{ $tr('অর্পিত কাজের পরিধি', 'Scope of work') }}</div>
+    @endif
+    @if (filled($get('summary')))
+        <div class="lead">{{ $tr('কাজ / সমস্যার সারসংক্ষেপ', 'Work / problem summary') }} &nbsp; <span style="font-weight:400;color:var(--ink)">{{ $sectorLabels['summary_hint'] }}</span></div>
+        {!! $text($get('summary')) !!}
+    @endif
+    @if (filled($get('included')))
+        <div class="lead">{{ $tr('অন্তর্ভুক্ত কাজ ও সীমানা', 'Included work and boundaries') }} &nbsp; <span style="font-weight:400">{{ $tr('সাইট, কাজ, যন্ত্রপাতি, ব্যক্তি এবং সম্মত কার্যক্রম উল্লেখ করুন।', 'Specify the site, work, equipment, personnel, and agreed activities.') }}</span></div>
+        {!! $text($get('included')) !!}
+    @endif
+    @if (filled($get('excluded')))
+        <div class="lead">{{ $tr('বহির্ভূত কাজ / নির্ভরশীলতা', 'Exclusions / dependencies') }} &nbsp; <span style="font-weight:400">{{ $tr('অন্তর্ভুক্ত নয় এমন কাজ ও গ্রাহক-সরবরাহকৃত উপকরণ/অনুমোদন লিখুন।', 'List excluded work and any materials or approvals the client must provide.') }}</span></div>
+        {!! $text($get('excluded')) !!}
+    @endif
+
+    @if ($infoRows->isNotEmpty())
+        <div class="sec" style="margin-top:4px"><span class="n">{{ $num(4) }}</span> {{ $tr('সেবাভিত্তিক প্রয়োজনীয় তথ্য', 'Service requirements') }}</div>
+        <table class="grid">
+            @foreach ($infoRows as $index => [$group, $parts])
+                <tr>
+                    <td class="lbl-col">{{ $english ? $sectorLabels['info_groups'][$index] : $group }}</td>
+                    <td>
+                        @foreach ($parts as $part)
+                            @if ($part[0] === 'text' && ! $english)
+                                {{ $part[1] }}
+                            @elseif ($part[0] === 'field' && filled($info[$part[1]] ?? null))
+                                @if ($english)
+                                    {{ $sectorLabels['info_labels'][$part[1]] }}:
+                                @endif
+                                {!! $fill($info[$part[1]], $part[2] ?? 'md') !!}
+                            @elseif ($part[0] === 'check' && ! empty($info[$part[1]]))
+                                {!! $box(true, $english ? $sectorLabels['info_labels'][$part[1]] : $part[2]) !!}
+                            @endif
+                        @endforeach
+                    </td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
+    <div class="sec"><span class="n">{{ $num(5) }}</span> {{ $tr('হস্তান্তরযোগ্য কাজ ও গ্রহণযোগ্যতার শর্ত', 'Deliverables and acceptance criteria') }}</div>
+    <table class="grid">
+        <tr class="head-row"><td style="width:24%">{{ $tr('হস্তান্তরযোগ্য কাজ', 'Deliverable') }}</td><td>{{ $tr('ন্যূনতম চুক্তিভুক্ত আউটপুট', 'Minimum agreed output') }}</td><td style="width:32%">{{ $tr('গ্রাহকের গ্রহণের ভিত্তি', 'Basis for client acceptance') }}</td></tr>
+        @foreach ($deliverables as [$what, $output, $basis])
+            <tr><td>{{ $what }}</td><td>{{ $output }}</td><td>{{ $basis }}</td></tr>
+        @endforeach
+    </table>
+
+    @if ($stages->isNotEmpty() || $milestones->isNotEmpty() || filled($get('start_date')) || filled($get('end_date')) || filled($get('mode')))
+        <div class="sec"><span class="n">{{ $num(6) }}</span> {{ $tr('কাজের ধাপ ও সময়সূচি', 'Work stages and schedule') }}</div>
+    @endif
+    @if ($stages->isNotEmpty() || $milestones->isNotEmpty())
+        <table class="grid">
+            <tr class="head-row"><td style="width:28%">{{ $tr('কাজের ধাপ', 'Work stage') }}</td><td>{{ $tr('যাচাই / সিদ্ধান্তের বিষয়', 'Review / decision') }}</td><td style="width:24%">{{ $tr('লক্ষ্য তারিখ', 'Target date') }}</td></tr>
+            @foreach ($stages as $i => [$stage, $check])
+                <tr><td>{{ $stage }}</td><td>{{ $check }}</td><td class="r">@if (filled($get("stage_dates.{$i}"))){!! $date($get("stage_dates.{$i}")) !!}@endif</td></tr>
+            @endforeach
+            @foreach ($milestones as $milestone)
+                <tr><td colspan="2">{{ $milestone['title'] }}</td><td class="r">{!! $date($milestone['date']) !!}</td></tr>
+            @endforeach
+        </table>
+    @endif
+    @if (filled($get('start_date')) || filled($get('end_date')) || filled($get('mode')))
         <div style="margin-top:6px">
             @if (filled($get('start_date')))
-                কাজ শুরুর তারিখ: {!! $date($get('start_date')) !!} &nbsp;&nbsp;
+                {{ $tr('কাজ শুরুর তারিখ', 'Start date') }}: {!! $date($get('start_date')) !!} &nbsp;&nbsp;
             @endif
             @if (filled($get('end_date')))
-                সম্ভাব্য সমাপ্তি: {!! $date($get('end_date')) !!} &nbsp;&nbsp;
+                {{ $tr('সম্ভাব্য সমাপ্তি', 'Expected completion') }}: {!! $date($get('end_date')) !!} &nbsp;&nbsp;
             @endif
             @if (filled($get('mode')))
-                মাধ্যম:
-                {!! $box(true, config('work_orders.modes')[$get('mode')] ?? $get('mode')) !!}
+                {{ $tr('মাধ্যম', 'Delivery mode') }}:
+                {!! $box(true, config($printConfig.'.modes')[$get('mode')] ?? $get('mode')) !!}
             @endif
         </div>
-    </div>
-    {!! $footer(2) !!}
-</section>
+    @endif
 
-{{-- ============================================================ পৃষ্ঠা ৩ --}}
-<section class="sheet">
-    <div class="content">
-        {!! $header() !!}
-
-        @if ($fees->isNotEmpty() || $hasTax || filled($words))
-            <div class="sec" style="margin-top:4px"><span class="n">{{ $num(7) }}</span> কাজের মূল্য ও পরিশোধ অনুমোদন</div>
-        @endif
-        @if ($fees->isNotEmpty() || $hasTax)
-            <table class="grid">
-                <tr class="head-row"><td>ফি / বিলযোগ্য খাত</td><td style="width:17%;white-space:nowrap">পরিমাণ / একক</td><td style="width:14%">হার (টাকা)</td><td style="width:15%">মোট (টাকা)</td></tr>
-                @foreach ($fees as $i => $label)
-                    @php
-                        $qty = trim(collect([$get("fees.{$i}.qty"), $get("fees.{$i}.unit")])->filter(fn ($value) => filled($value))->implode(' '));
-                    @endphp
-                    <tr>
-                        <td>{{ $label }}</td>
-                        <td>{!! $fill($qty, 'sm') !!}</td>
-                        <td>{!! $money($get("fees.{$i}.rate")) !!}</td>
-                        <td>{!! $money($get("fees.{$i}.total")) !!}</td>
-                    </tr>
-                @endforeach
-                <tr><td colspan="3">উপমোট</td><td>{!! $money($get('subtotal')) !!}</td></tr>
-                @if ($hasTax)
-                    <tr><td colspan="3">ভ্যাট / কর / উৎসে কর্তন (প্রযোজ্য ক্ষেত্রে){{ filled($get('tax_amount')) && $get('tax_mode') === 'deduct' ? ' (−)' : '' }}</td><td>{!! $money($get('tax_amount')) !!}</td></tr>
-                @endif
-                <tr class="total-row"><td colspan="3">সর্বমোট কার্যাদেশ মূল্য (টাকা)</td><td>{!! $money($grand) !!}</td></tr>
-            </table>
-        @endif
-        @if (filled($words))
-            <div style="margin-top:6px">টাকার পরিমাণ কথায় (BDT): {!! $fill($words, 'xxl') !!}</div>
-        @endif
-
-        @if ($installments->isNotEmpty())
-            <div class="sec"><span class="n">{{ $num(8) }}</span> কিস্তিতে পরিশোধ</div>
-        @endif
-        @if ($installments->isNotEmpty())
-            <table class="grid">
-                <tr class="head-row"><td style="width:34%">অর্থপ্রদানের ধাপ</td><td style="width:33%">প্রাপ্য / শতাংশ</td><td>প্রমাণ / অনুমোদন</td></tr>
-                @foreach ($installments as $i => $step)
-                    <tr>
-                        <td>
-                            {{ $step['label'] }}
-                            @if ($i === 1 && filled($interimTitle))
-                                <br><strong>{{ $interimTitle }}</strong>
-                            @endif
-                        </td>
-                        <td><span style="white-space:nowrap">{!! $fill($get("installments.{$i}.percent"), 'xs', true) !!} % / টাকা {!! $money($get("installments.{$i}.amount")) !!}</span></td>
-                        <td>{{ $step['proof'] }}</td>
-                    </tr>
-                @endforeach
-            </table>
-        @endif
-
-    </div>
-    {!! $footer(3) !!}
-</section>
-
-{{-- ============================================================ পৃষ্ঠা ৪ --}}
-<section class="sheet">
-    <div class="content">
-        {!! $header() !!}
-
-        @if ($attachments->isNotEmpty() || filled($get('other_attachments')))
-            <div class="sec"><span class="n">{{ $num(9) }}</span> সংযুক্ত ও রেফারেন্স নথি</div>
-        @endif
-        @if ($attachments->isNotEmpty())
-            <table class="grid">
-                @foreach ($attachments->chunk(2) as $row)
-                    <tr>
-                        @foreach ($row as $label)
-                            <td style="width:50%">{!! $box(true, $label) !!}</td>
-                        @endforeach
-                    </tr>
-                @endforeach
-            </table>
-        @endif
-        @if (filled($get('other_attachments')))
-            <div style="margin-top:6px">অন্যান্য সংযুক্তি / পৃষ্ঠাসংখ্যা: {!! $fill($get('other_attachments'), 'xxl') !!}</div>
-        @endif
-
-        <div class="sec"><span class="n">{{ $num(10) }}</span> আনুষ্ঠানিক গ্রহণ ও অনুমোদন</div>
-        <div style="margin-bottom:6px">স্বাক্ষরের মাধ্যমে উভয় পক্ষ এই কার্যাদেশে উল্লিখিত কাজ, হস্তান্তর, সময়সীমা, গ্রহণযোগ্যতার শর্ত ও মূল্য অনুমোদন করছেন; স্বাক্ষরিত চুক্তি ও সংযুক্তি প্রযোজ্য।</div>
-        <table class="signs">
-            <tr class="head-row"><td>গ্রাহকের পক্ষে / অনুমোদিত স্বাক্ষরকারী</td><td><b style="font-family:'Noto Serif',serif">UGV RICH</b>-এর পক্ষে / অনুমোদিত স্বাক্ষরকারী</td></tr>
-            <tr>
-                <td>স্বাক্ষর: <span class="blank w-xxl" style="width:190px"></span></td>
-                <td>
-                    স্বাক্ষর:
-                    @if ($signatureImage)
-                        <img class="signature-image" src="{{ $signatureImage }}" alt="অনুমোদিত স্বাক্ষর">
-                    @else
-                        <span class="blank" style="width:190px"></span>
-                    @endif
-                </td>
-            </tr>
-            @if (filled($get('client_signatory')) || filled($signatureTitle))
-                <tr><td>@if (filled($get('client_signatory')))নাম / পদবি: {!! $fill($get('client_signatory'), 'xl') !!}@endif</td><td>@if (filled($signatureTitle))নাম / পদবি: {!! $fill($signatureTitle, 'xl') !!}@endif</td></tr>
+    @if ($fees->isNotEmpty() || $hasTax || filled($words))
+        <div class="sec" style="margin-top:4px"><span class="n">{{ $num(7) }}</span> {{ $tr('কাজের মূল্য ও পরিশোধ অনুমোদন', 'Fees and payment approval') }}</div>
+    @endif
+    @if ($fees->isNotEmpty() || $hasTax)
+        <table class="grid">
+            <tr class="head-row"><td>{{ $tr('ফি / বিলযোগ্য খাত', 'Fee / billable item') }}</td><td style="width:17%;white-space:nowrap">{{ $tr('পরিমাণ / একক', 'Quantity / unit') }}</td><td style="width:14%">{{ $tr('হার (টাকা)', 'Rate (BDT)') }}</td><td style="width:15%">{{ $tr('মোট (টাকা)', 'Total (BDT)') }}</td></tr>
+            @foreach ($fees as $i => $label)
+                @php
+                    $qty = trim(collect([$get("fees.{$i}.qty"), $get("fees.{$i}.unit")])->filter(fn ($value) => filled($value))->implode(' '));
+                @endphp
+                <tr>
+                    <td>{{ $label }}</td>
+                    <td>{!! $fill($qty, 'sm') !!}</td>
+                    <td>{!! $money($get("fees.{$i}.rate")) !!}</td>
+                    <td>{!! $money($get("fees.{$i}.total")) !!}</td>
+                </tr>
+            @endforeach
+            <tr><td colspan="3">{{ $tr('উপমোট', 'Subtotal') }}</td><td>{!! $money($get('subtotal')) !!}</td></tr>
+            @if ($hasTax)
+                <tr><td colspan="3">{{ $tr('ভ্যাট / কর / উৎসে কর্তন (প্রযোজ্য ক্ষেত্রে)', 'VAT / tax / withholding (where applicable)') }}{{ filled($get('tax_amount')) && $get('tax_mode') === 'deduct' ? ' (−)' : '' }}</td><td>{!! $money($get('tax_amount')) !!}</td></tr>
             @endif
-            <tr>
-                <td>তারিখ: {!! filled($get('client_sign_date')) ? $date($get('client_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; সিল: <span class="blank w-md"></span></td>
-                <td>তারিখ: {!! filled($get('rich_sign_date')) ? $date($get('rich_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; সিল: <span class="blank w-md"></span></td>
-            </tr>
+            <tr class="total-row"><td colspan="3">{{ $tr('সর্বমোট কার্যাদেশ মূল্য (টাকা)', 'Work order total (BDT)') }}</td><td>{!! $money($grand) !!}</td></tr>
         </table>
-        @php
-            $technicalApproval = match ($get('tech_approval_status')) {
-                'yes' => 'হ্যাঁ',
-                'no' => 'না',
-                default => $get('tech_approval'),
-            };
-        @endphp
-        @if (filled($technicalApproval) || filled($get('tech_approval_date')))
-            <div class="note" style="margin-top:6px">
-                অতিরিক্ত প্রযুক্তিগত যাচাই / প্রকল্প ব্যবস্থাপকের অনুমোদন (প্রযোজ্য হলে): {!! $fill($technicalApproval, 'xl') !!}
-                &nbsp; তারিখ: {!! filled($get('tech_approval_date')) ? $date($get('tech_approval_date')) : '<span class="blank w-md"></span>' !!}
-            </div>
+    @endif
+    @if (filled($words))
+        <div style="margin-top:6px">{{ $tr('টাকার পরিমাণ কথায় (BDT)', 'Amount in words (BDT)') }}: {!! $fill($words, 'xxl') !!}</div>
+    @endif
+
+    @if ($installments->isNotEmpty())
+        <div class="sec"><span class="n">{{ $num(8) }}</span> {{ $tr('কিস্তিতে পরিশোধ', 'Installment payments') }}</div>
+        <table class="grid">
+            <tr class="head-row"><td style="width:34%">{{ $tr('অর্থপ্রদানের ধাপ', 'Payment stage') }}</td><td style="width:33%">{{ $tr('প্রাপ্য / শতাংশ', 'Amount due / percentage') }}</td><td>{{ $tr('প্রমাণ / অনুমোদন', 'Evidence / approval') }}</td></tr>
+            @foreach ($installments as $i => $step)
+                <tr>
+                    <td>
+                        {{ $step['label'] }}
+                        @if ($i === 1 && filled($interimTitle))
+                            <br><strong>{{ $interimTitle }}</strong>
+                        @endif
+                    </td>
+                    <td><span style="white-space:nowrap">{!! $fill($get("installments.{$i}.percent"), 'xs', true) !!} {{ $tr('% / টাকা', '% / BDT') }} {!! $money($get("installments.{$i}.amount")) !!}</span></td>
+                    <td>{{ $step['proof'] }}</td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+
+
+    @if ($attachments->isNotEmpty() || filled($get('other_attachments')))
+        <div class="sec"><span class="n">{{ $num(9) }}</span> {{ $tr('সংযুক্ত ও রেফারেন্স নথি', 'Attachments and reference documents') }}</div>
+    @endif
+    @if ($attachments->isNotEmpty())
+        <table class="grid">
+            @foreach ($attachments->chunk(2) as $row)
+                <tr>
+                    @foreach ($row as $label)
+                        <td style="width:50%">{!! $box(true, $label) !!}</td>
+                    @endforeach
+                </tr>
+            @endforeach
+        </table>
+    @endif
+    @if (filled($get('other_attachments')))
+        <div style="margin-top:6px">{{ $tr('অন্যান্য সংযুক্তি / পৃষ্ঠাসংখ্যা', 'Other attachments / page count') }}: {!! $fill($get('other_attachments'), 'xxl') !!}</div>
+    @endif
+
+    <div class="sec"><span class="n">{{ $num(10) }}</span> {{ $tr('আনুষ্ঠানিক গ্রহণ ও অনুমোদন', 'Formal acceptance and approval') }}</div>
+    <div style="margin-bottom:6px">{{ $tr('স্বাক্ষরের মাধ্যমে উভয় পক্ষ এই কার্যাদেশে উল্লিখিত কাজ, হস্তান্তর, সময়সীমা, গ্রহণযোগ্যতার শর্ত ও মূল্য অনুমোদন করছেন; স্বাক্ষরিত চুক্তি ও সংযুক্তি প্রযোজ্য।', 'By signing, both parties approve the work, deliverables, schedule, acceptance criteria, and fees stated in this work order. The signed agreement and attachments apply.') }}</div>
+    <table class="signs">
+        <tr class="head-row">
+            <td>{{ $tr('গ্রাহকের পক্ষে / অনুমোদিত স্বাক্ষরকারী', 'For the client / authorized signatory') }}</td>
+            <td>
+                @if ($english)
+                    For UGV RICH / authorized signatory
+                @else
+                    <b style="font-family:'Noto Serif',serif">UGV RICH</b>-এর পক্ষে / অনুমোদিত স্বাক্ষরকারী
+                @endif
+            </td>
+        </tr>
+        <tr>
+            <td>{{ $tr('স্বাক্ষর:', 'Signature:') }} <span class="blank w-xxl" style="width:190px"></span></td>
+            <td>
+                {{ $tr('স্বাক্ষর:', 'Signature:') }}
+                @if ($signatureImage)
+                    <img class="signature-image" src="{{ $signatureImage }}" alt="{{ $tr('অনুমোদিত স্বাক্ষর', 'Authorized signature') }}">
+                @else
+                    <span class="blank" style="width:190px"></span>
+                @endif
+            </td>
+        </tr>
+        @if (filled($get('client_signatory')) || filled($signatureTitle))
+            <tr><td>@if (filled($get('client_signatory'))){{ $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($get('client_signatory'), 'xl') !!}@endif</td><td>@if (filled($signatureTitle)){{ $tr('নাম / পদবি', 'Name / designation') }}: {!! $fill($signatureTitle, 'xl') !!}@endif</td></tr>
         @endif
-    </div>
-    {!! $footer(4) !!}
-</section>
+        <tr>
+            <td>{{ $tr('তারিখ:', 'Date:') }} {!! filled($get('client_sign_date')) ? $date($get('client_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; {{ $tr('সিল:', 'Seal:') }} <span class="blank w-md"></span></td>
+            <td>{{ $tr('তারিখ:', 'Date:') }} {!! filled($get('rich_sign_date')) ? $date($get('rich_sign_date')) : '<span class="blank w-md"></span>' !!} &nbsp; {{ $tr('সিল:', 'Seal:') }} <span class="blank w-md"></span></td>
+        </tr>
+    </table>
+    @php
+        $technicalApproval = match ($get('tech_approval_status')) {
+            'yes' => $tr('হ্যাঁ', 'Yes'),
+            'no' => $tr('না', 'No'),
+            default => $get('tech_approval'),
+        };
+    @endphp
+    @if (filled($technicalApproval) || filled($get('tech_approval_date')))
+        <div class="note" style="margin-top:6px">
+            {{ $tr('অতিরিক্ত প্রযুক্তিগত যাচাই / প্রকল্প ব্যবস্থাপকের অনুমোদন (প্রযোজ্য হলে)', 'Additional technical review / project manager approval (if applicable)') }}: {!! $fill($technicalApproval, 'xl') !!}
+            &nbsp; {{ $tr('তারিখ:', 'Date:') }} {!! filled($get('tech_approval_date')) ? $date($get('tech_approval_date')) : '<span class="blank w-md"></span>' !!}
+        </div>
+    @endif
+    <footer class="foot">UGV RICH &nbsp;•&nbsp; rich.ugv.edu.bd &nbsp;|&nbsp; {{ $tr('নিয়ন্ত্রিত কার্যাদেশ নমুনা', 'Controlled work order form') }} &nbsp;|&nbsp; {{ $code }}</footer>
+</main>
 
 @if (request()->boolean('download'))
     <script>window.addEventListener('load', () => setTimeout(() => window.print(), 400));</script>

@@ -339,6 +339,11 @@ class SalesDocumentCreationTest extends TestCase
             ->assertOk()
             ->assertSee('data:image/png;base64,'.base64_encode($image), escape: false)
             ->assertSee('উপপরিচালক (পরামর্শ)');
+
+        $this->get(route('sales.work-orders.print', ['workOrder' => $workOrder, 'lang' => 'en']))
+            ->assertOk()
+            ->assertSee('data:image/png;base64,'.base64_encode($image), escape: false)
+            ->assertSee('Deputy Director (Consultancy)');
     }
 
     public function test_work_order_print_omits_empty_rows_and_unselected_options(): void
@@ -355,8 +360,10 @@ class SalesDocumentCreationTest extends TestCase
         ]);
         $template = WorkOrder::sector('ict');
 
-        $this->get(route('sales.work-orders.print', $workOrder))
+        $bangla = $this->get(route('sales.work-orders.print', $workOrder))
             ->assertOk()
+            ->assertSee('English version')
+            ->assertSee('সেবা কার্যাদেশ')
             ->assertSee('Project coordinator')
             ->assertSee($template['services']['website'])
             ->assertSee($template['stages'][1][0])
@@ -366,6 +373,24 @@ class SalesDocumentCreationTest extends TestCase
             ->assertDontSee($template['info'][0][0])
             ->assertDontSee($template['stages'][0][0])
             ->assertDontSee($template['attachments'][array_key_first($template['attachments'])]);
+
+        $english = $this->get(route('sales.work-orders.print', ['workOrder' => $workOrder, 'lang' => 'en']))
+            ->assertOk()
+            ->assertSee('<html lang="en">', escape: false)
+            ->assertSee('বাংলা সংস্করণ')
+            ->assertSee('Service Work Order')
+            ->assertSee('Institutional website development')
+            ->assertSee('Expected users')
+            ->assertSee('Requirements and design')
+            ->assertSee('01 / 12 / 2026')
+            ->assertSee('Project coordinator')
+            ->assertDontSee($template['services']['website']);
+
+        foreach ([$bangla, $english] as $response) {
+            $this->assertSame(1, substr_count($response->getContent(), 'class="sheet"'));
+            $this->assertSame(1, substr_count($response->getContent(), 'class="head"'));
+            $response->assertDontSee('break-after: page')->assertDontSee('@else');
+        }
 
         $electricalWorkOrder = WorkOrder::create([
             'sector' => 'eee',

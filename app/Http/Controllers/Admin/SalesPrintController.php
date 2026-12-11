@@ -44,7 +44,6 @@ class SalesPrintController extends Controller
         return view('sales.invoice', ['order' => $order]);
     }
 
-    /** The work order on its controlled form, page for page as the approved PDF. */
     public function workOrder(WorkOrder $workOrder)
     {
         abort_unless(auth()->user()?->can('view', $workOrder), 403);
@@ -54,13 +53,15 @@ class SalesPrintController extends Controller
 
         $signature = Signature::where('key', Signature::DEPUTY_DIRECTOR_CONSULTANCY)->first();
         $signatureImage = $signature?->imageDataUri();
+        $language = request()->query('lang') === 'en' ? 'en' : 'bn';
 
         return view('sales.work-order', [
             'order' => $workOrder,
             'sector' => $sector,
+            'language' => $language,
             'signatureImage' => $signatureImage,
             'signatureTitle' => $signatureImage
-                ? ($signature->title_bn ?: $signature->title)
+                ? ($language === 'en' ? ($signature->title ?: $signature->title_bn) : ($signature->title_bn ?: $signature->title))
                 : $workOrder->detail('rich_signatory'),
         ]);
     }
