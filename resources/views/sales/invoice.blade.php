@@ -6,6 +6,7 @@
     $site = app(\App\Support\Site::class);
     $invoiceNumber = 'INV-'.str($order->number)->after('ORD-');
     $client = $order->client;
+    $conditions = \App\Filament\Support\SalesConditions::grouped($order->conditions);
 @endphp
 <!doctype html>
 <html lang="en">
@@ -18,11 +19,11 @@
         :root { color-scheme: light; --ink: #1c2923; --muted: #4c5e54; --green: #104832; --olive: #55692f; --sage: #6e8b78; --rule: #ccd7ce; --wash: #f2f6f2; }
         * { box-sizing: border-box; }
         body { margin: 0; background: #e9ede9; color: var(--ink); font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
-        .toolbar, main { max-width: 210mm; margin-inline: auto; }
+        .toolbar, main, .policy-sheet { max-width: 210mm; margin-inline: auto; }
         .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 16px; gap: 12px; }
         .toolbar a { color: var(--green); font-weight: 600; }
         button { padding: 8px 14px; color: white; background: var(--green); border: 0; border-radius: 4px; font: inherit; cursor: pointer; }
-        main { position: relative; background: white; padding: 17mm 15mm 18mm; margin-bottom: 24px; box-shadow: 0 12px 34px #1c29231c; }
+        main, .policy-sheet { position: relative; background: white; padding: 17mm 15mm 18mm; margin-bottom: 24px; box-shadow: 0 12px 34px #1c29231c; }
         .corner { position: absolute; width: 42mm; height: 40mm; pointer-events: none; }
         .corner-top { inset: 0 auto auto 0; }
         .corner-bottom { inset: auto 0 0 auto; transform: rotate(180deg) scale(.7); transform-origin: center; right: -6.3mm; bottom: -6mm; }
@@ -56,10 +57,13 @@
         .totals .balance { background: var(--green); color: white; font-size: 16px; font-weight: 700; margin-top: 3px; }
         .section { margin-top: 20px; }
         .terms { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+        .policy-sheet .policy-title { color: var(--green); font-size: 26px; margin-bottom: 4px; }
+        .policy-sheet dt { font-weight: 700; break-after: avoid; }
+        .policy-sheet dd { margin-bottom: 10px; }
         footer { margin-top: 24px; border-top: 1px solid var(--rule); padding: 8px 24mm 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
         footer strong { display: block; color: var(--green); }
         @media screen and (max-width: 600px) {
-            main { padding: 24px 16px 46px; }
+            main, .policy-sheet { padding: 24px 16px 46px; }
             header { margin: 0 0 24px 54px; }
             .corner { width: 26mm; height: 23mm; }
             .corner-bottom { right: -3.9mm; bottom: -3.45mm; }
@@ -72,7 +76,8 @@
             * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             body { background: white; font-size: 10pt; }
             .toolbar { display: none; }
-            main { padding: 10mm 9mm 12mm; margin: 0; max-width: none; box-shadow: none; }
+            main, .policy-sheet { padding: 10mm 9mm 12mm; margin: 0; max-width: none; box-shadow: none; }
+            .policy-sheet { break-before: page; }
             thead { display: table-header-group; }
             tr, header, .parties, .totals, footer { break-inside: avoid; }
             h2 { break-after: avoid; }
@@ -179,12 +184,6 @@
         </section>
     @endif
 
-    @if (filled($order->payment_terms))
-        <section class="section" aria-labelledby="terms">
-            <h2 id="terms">Payment terms</h2>
-            <p class="terms">{{ $order->payment_terms }}</p>
-        </section>
-    @endif
     <footer>
         <strong>UGV RICH Office</strong>
         @foreach (array_filter([$site->get('contact_address'), $site->get('contact_email'), $site->get('contact_phone')]) as $contact)
@@ -193,5 +192,30 @@
     </footer>
     <div class="corner corner-bottom" aria-hidden="true"><i class="olive"></i><i class="green"></i><i class="sage"></i></div>
 </main>
+@if ($conditions !== [] || filled($order->payment_terms))
+    <section class="policy-sheet" aria-labelledby="policy-title">
+        <h2 id="policy-title" class="policy-title">Policies &amp; terms</h2>
+        <div class="muted">{{ $invoiceNumber }}</div>
+
+        @if (filled($order->payment_terms))
+            <section class="section">
+                <h3>Payment terms</h3>
+                <p class="terms">{{ $order->payment_terms }}</p>
+            </section>
+        @endif
+
+        @foreach ($conditions as $heading => $rows)
+            <section class="section">
+                <h3>{{ $heading }}</h3>
+                <dl>
+                    @foreach ($rows as $row)
+                        <dt>{{ $row['label'] }}</dt>
+                        <dd class="terms">{{ $row['details'] }}</dd>
+                    @endforeach
+                </dl>
+            </section>
+        @endforeach
+    </section>
+@endif
 </body>
 </html>
