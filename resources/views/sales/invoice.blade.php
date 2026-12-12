@@ -192,10 +192,29 @@
     </footer>
     <div class="corner corner-bottom" aria-hidden="true"><i class="olive"></i><i class="green"></i><i class="sage"></i></div>
 </main>
-@if ($conditions !== [] || filled($order->payment_terms))
     <section class="policy-sheet" aria-labelledby="policy-title">
         <h2 id="policy-title" class="policy-title">Policies &amp; terms</h2>
         <div class="muted">{{ $invoiceNumber }}</div>
+
+        <section class="section" aria-labelledby="billing-guidelines">
+            <h3 id="billing-guidelines">Billing guidelines</h3>
+            <dl>
+                <dt>Invoice reference</dt>
+                <dd>Include the invoice number when making a payment or contacting the UGV RICH Office about this invoice.</dd>
+
+                <dt>Payment arrangements</dt>
+                <dd>Follow the payment schedule and instructions agreed for your order. If you need payment details, contact the UGV RICH Office.</dd>
+
+                <dt>Payment confirmation</dt>
+                <dd>Keep your payment receipt or transaction reference. Share it with the UGV RICH Office if you need help matching a payment to this invoice.</dd>
+
+                <dt>Billing questions and corrections</dt>
+                <dd>Contact the UGV RICH Office with the invoice number and the charge, payment, or billing detail you want reviewed.</dd>
+
+                <dt>Changes to services</dt>
+                <dd>Refer to your approved work order or agreement for the service scope. Discuss any requested changes, cancellations, or refunds with the UGV RICH Office.</dd>
+            </dl>
+        </section>
 
         @if (filled($order->payment_terms))
             <section class="section">
@@ -216,6 +235,5 @@
             </section>
         @endforeach
     </section>
-@endif
 </body>
 </html>
