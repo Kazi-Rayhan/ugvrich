@@ -142,18 +142,13 @@ class WorkOrderResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with('order'))
             ->defaultSort('created_at', 'desc')
             ->striped()
+            ->searchPlaceholder('Work order number or client')
             ->columns([
                 TextColumn::make('number')->label('Work order number')->searchable()->weight('semibold')->copyable(),
                 TextColumn::make('client_name')
                     ->label('Client')
                     ->searchable()
                     ->description(fn (WorkOrder $record) => $record->detail('client.contact')),
-                TextColumn::make('sector')
-                    ->label('Sector')
-                    ->badge()
-                    ->color('gray')
-                    ->formatStateUsing(fn (?string $state) => WorkOrder::sector($state)['code'] ?? $state)
-                    ->tooltip(fn (?string $state) => config("work_order_admin.sectors.{$state}.department")),
                 TextColumn::make('total')
                     ->label('Total')
                     ->formatStateUsing(fn ($state) => Money::format($state))
@@ -165,10 +160,6 @@ class WorkOrderResource extends Resource
                     ->color(fn (string $state) => WorkOrder::STATUS_COLORS[$state] ?? 'gray')
                     ->sortable(),
                 TextColumn::make('issue_date')->label('Issued')->date('j M Y')->sortable(),
-                TextColumn::make('proposal.number')->label('Proposal')->placeholder('—')->toggleable()
-                    ->url(fn (WorkOrder $record) => $record->proposal && ProposalResource::canView($record->proposal)
-                        ? ProposalResource::getUrl('view', ['record' => $record->proposal])
-                        : null),
             ])
             ->filters([
                 SelectFilter::make('sector')->options(collect(config('work_orders.sectors'))->map(fn ($s) => $s['code'].' — '.$s['name'])->all()),
