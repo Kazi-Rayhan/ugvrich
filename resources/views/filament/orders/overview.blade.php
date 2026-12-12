@@ -16,13 +16,15 @@
     </div>
 
     <dl class="order-overview-facts">
-        <div class="order-fact">
-            <x-filament::icon icon="heroicon-o-user-circle" class="order-fact-icon" />
-            <div>
-                <dt>Responsible staff</dt>
-                <dd>{{ $order->assignee?->name ?? 'Not set' }}</dd>
+        @if ($order->assignee)
+            <div class="order-fact">
+                <x-filament::icon icon="heroicon-o-user-circle" class="order-fact-icon" />
+                <div>
+                    <dt>Responsible staff</dt>
+                    <dd>{{ $order->assignee->name }}</dd>
+                </div>
             </div>
-        </div>
+        @endif
         <div class="order-fact">
             <x-filament::icon icon="heroicon-o-calendar-days" class="order-fact-icon" />
             <div>

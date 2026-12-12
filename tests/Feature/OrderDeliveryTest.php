@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Models\Client;
 use App\Models\ConsultancyApplication as Application;
@@ -75,7 +76,7 @@ class OrderDeliveryTest extends TestCase
 
         $this->actingAs($admin);
         Livewire::test(ViewOrder::class, ['record' => $order->id])
-            ->assertSeeInOrder(['Responsible staff', 'Not set'])
+            ->assertDontSee('<dt>Responsible staff</dt>', escape: false)
             ->assertSee($estimate->format('j M Y'))
             ->assertSee('Work order estimate')
             ->assertActionVisible('deliveryDetails')
@@ -86,7 +87,7 @@ class OrderDeliveryTest extends TestCase
             ->fillForm(['expected_delivery_date' => $delivery->toDateString()])
             ->callMountedAction()
             ->assertHasNoActionErrors()
-            ->assertSee('Delivery Manager')
+            ->assertSeeInOrder(['Responsible staff', 'Delivery Manager'])
             ->assertSee($delivery->format('j M Y'))
             ->assertDontSee('Work order estimate');
 
@@ -179,13 +180,18 @@ class OrderDeliveryTest extends TestCase
             ->assertActionVisible('assignExperts')
             ->callAction('assignExperts', data: ['experts' => [$first->id, $second->id]])
             ->assertHasNoActionErrors()
-            ->assertSeeInOrder(['Ownership and schedule', 'Responsible staff', 'Not set', 'Assigned experts', $first->name.', '.$second->name])
+            ->assertDontSee('<dt>Responsible staff</dt>', escape: false)
+            ->assertSeeInOrder(['Ownership and schedule', 'Assigned experts', $first->name.', '.$second->name])
             ->callAction('planMilestones', data: ['milestones' => [
                 ['title' => 'Discovery', 'tasks' => [['title' => 'Review intake']]],
                 ['title' => 'Delivery', 'tasks' => [['title' => 'Prepare findings']]],
             ]])
             ->assertHasNoActionErrors()
             ->assertSee('0 of 2 complete');
+
+        Livewire::test(ListOrders::class)
+            ->assertSee('Expert names')
+            ->assertTableColumnStateSet('expertAssignments.application.name', [$first->name, $second->name], $order);
 
         [$discovery, $delivery] = $order->fresh()->delivery_milestones;
         $task = $discovery['tasks'][0];

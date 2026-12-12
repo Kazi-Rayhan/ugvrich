@@ -272,6 +272,11 @@ class OrderResource extends Resource
                     ->searchable(['name', 'organization'])
                     ->description(fn (Order $record) => $record->client?->organization),
 
+                TextColumn::make('expertAssignments.application.name')
+                    ->label('Expert names')
+                    ->listWithLineBreaks()
+                    ->placeholder('—'),
+
                 TextColumn::make('status')
                     ->label('Work')
                     ->badge()
