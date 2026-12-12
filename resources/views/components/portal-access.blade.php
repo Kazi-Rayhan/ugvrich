@@ -56,65 +56,62 @@
             </details>
         @endif
     @elseif ($hasOffers || $applicationStatus || ($showDashboards && $dashboards))
-        @unless ($dropdown)
-            @once
-                <style>
-                    .portal-access-notice {
-                        --portal-ink: #192738;
-                        --portal-muted: #465768;
-                        --portal-border: #e9dcc3;
-                        --portal-surface: #fff;
-                        --portal-accent: #805018;
-                        --portal-tint: #f9ead0;
-                        color: var(--portal-ink);
-                        background: linear-gradient(120deg, #fff7e7, var(--portal-surface) 72%);
-                        border: 1px solid var(--portal-border);
-                        border-radius: 1rem;
-                        padding: clamp(.875rem, 2.5vw, 1.5rem);
-                        margin-block-end: 1rem;
-                    }
-                    .dark .portal-access-notice {
-                        --portal-ink: #f4ede4;
-                        --portal-muted: #d7cbbb;
-                        --portal-border: #524333;
-                        --portal-surface: #222121;
-                        --portal-accent: #f2c481;
-                        --portal-tint: #493721;
-                        background: linear-gradient(120deg, #35291f, var(--portal-surface) 72%);
-                    }
-                    .portal-access-heading { display: flex; align-items: center; gap: .75rem; }
-                    .portal-access-heading h2 { margin: 0; color: inherit; font-size: 1.0625rem; font-weight: 700; line-height: 1.35; }
-                    .portal-access-heading p { margin: .25rem 0 0; color: var(--portal-muted); font-size: .875rem; }
-                    .portal-access-icon {
-                        display: grid; place-items: center; flex: 0 0 2.5rem; height: 2.5rem;
-                        background: var(--portal-tint); color: var(--portal-accent); border-radius: .75rem;
-                    }
-                    .portal-access-actions, .portal-access-switcher { display: flex; flex-wrap: wrap; gap: .5rem; }
-                    .portal-access-actions { margin-block-start: .875rem; }
-                    .portal-access-actions form { margin: 0; }
-                    .portal-access-action {
-                        display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .5rem .75rem;
-                        background: var(--portal-surface); border: 1px solid var(--portal-border); border-radius: .625rem;
-                        color: var(--portal-ink); font: inherit; font-size: .8125rem; font-weight: 650;
-                        text-align: start; text-decoration: none; cursor: pointer;
-                    }
-                    .portal-access-action:hover { background: var(--portal-tint); color: var(--portal-accent); }
-                    .portal-access-action:focus-visible { outline: 2px solid var(--portal-accent); outline-offset: 2px; }
-                    .portal-access-notice svg { width: 1rem; height: 1rem; flex: none; }
-                    .portal-access-icon svg { width: 1.25rem; height: 1.25rem; }
-                    .portal-access-switcher, .portal-access-status { font-size: .8125rem; color: var(--portal-muted); }
-                    .portal-access-switcher { align-items: center; gap: .5rem 1rem; }
-                    .portal-access-switcher a { color: var(--portal-ink); font-weight: 600; text-underline-offset: .2em; }
-                    .portal-access-switcher a:hover, .portal-access-switcher a[aria-current="page"] { text-decoration: underline; }
-                    .portal-access-heading + .portal-access-switcher,
-                    .portal-access-actions + .portal-access-switcher { margin-block-start: 1rem; padding-block-start: .75rem; border-block-start: 1px solid var(--portal-border); }
-                    .portal-access-status { display: flex; align-items: center; gap: .375rem; margin: .75rem 0 0; }
-                    .portal-access-status svg { color: var(--portal-accent); }
-                </style>
-            @endonce
-        @endunless
+        @once
+            <style>
+                .portal-access-panel {
+                    --portal-ink: #19332b;
+                    --portal-muted: #536960;
+                    --portal-border: #d6e3dc;
+                    --portal-surface: #fff;
+                    --portal-tint: #eef6f1;
+                    --portal-accent: #11654e;
+                    color: var(--portal-ink);
+                }
+                .dark .portal-access-panel {
+                    --portal-ink: #e0eee5;
+                    --portal-muted: #afc3b8;
+                    --portal-border: #375247;
+                    --portal-surface: #172821;
+                    --portal-tint: #20382e;
+                    --portal-accent: #8cdbbd;
+                }
+                .portal-access-notice {
+                    background: var(--portal-surface);
+                    border: 1px solid var(--portal-border);
+                    border-radius: .875rem;
+                    padding: .375rem .875rem;
+                }
+                .portal-access-summary {
+                    display: flex; align-items: center; gap: .625rem;
+                    min-height: 2.5rem; cursor: pointer; list-style: none;
+                    font-size: .875rem; font-weight: 700;
+                }
+                .portal-access-summary::-webkit-details-marker { display: none; }
+                .portal-access-summary .portal-access-chevron { margin-inline-start: auto; }
+                details[open] > .portal-access-summary .portal-access-chevron { transform: rotate(180deg); }
+                .portal-access-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-block-end: .625rem; }
+                .portal-access-menu .portal-access-actions { flex-direction: column; }
+                .portal-access-actions form { margin: 0; }
+                .portal-access-action {
+                    display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .375rem .625rem;
+                    background: var(--portal-surface); border: 1px solid var(--portal-border); border-radius: .625rem;
+                    color: var(--portal-ink); font: inherit; font-size: .8125rem; font-weight: 600;
+                    text-align: start; text-decoration: none; cursor: pointer;
+                }
+                .portal-access-menu .portal-access-action { width: 100%; }
+                .portal-access-action:hover { background: var(--portal-tint); color: var(--portal-accent); }
+                .portal-access-panel :focus-visible { outline: 2px solid var(--portal-accent); outline-offset: 2px; }
+                .portal-access-panel svg { width: 1rem; height: 1rem; color: var(--portal-accent); flex: none; }
+                .portal-access-switcher { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem .875rem; }
+                .portal-access-switcher, .portal-access-status { padding-block: .5rem; font-size: .8125rem; color: var(--portal-muted); }
+                .portal-access-switcher a { color: var(--portal-ink); font-weight: 600; text-underline-offset: .2em; }
+                .portal-access-switcher a:hover, .portal-access-switcher a[aria-current="page"] { text-decoration: underline; }
+                .portal-access-panel > * + * { border-block-start: 1px solid var(--portal-border); }
+                .portal-access-status { display: flex; align-items: center; gap: .375rem; margin: 0; }
+            </style>
+        @endonce
 
-        <div @class(['mt-1 space-y-2 border-t border-ink-100 px-3 pt-2 pb-1 text-sm text-ink-700' => $dropdown, 'portal-access-notice' => ! $dropdown])>
+        <div @class(['portal-access-panel', 'portal-access-menu mt-1 border-t border-ink-100 px-3 pt-2 pb-1' => $dropdown, 'portal-access-notice' => ! $dropdown])>
         @if ($dropdown && $showDashboards && $dashboards)
             <nav class="flex flex-col gap-y-2" aria-label="{{ __('portals.dashboards') }}">
                 <span class="text-xs font-semibold text-ink-500">{{ __('portals.dashboards') }}</span>
@@ -125,40 +122,32 @@
             </nav>
         @endif
         @if ($hasOffers)
-            @if ($dropdown)
-                <details>
-                    <summary class="cursor-pointer font-semibold">{{ __('portals.explore') }}</summary>
-            @else
-                <div class="portal-access-heading">
-                    <span class="portal-access-icon"><x-ui-icon name="sparkles" /></span>
-                    <div>
-                        <h2>{{ __('portals.explore') }}</h2>
-                        <p>{{ __('portals.explore_lead') }}</p>
-                    </div>
+            <details>
+                <summary class="portal-access-summary">
+                    <x-ui-icon name="sparkles" />
+                    {{ __('portals.explore_roles') }}
+                    <x-ui-icon name="chevron-down" class="portal-access-chevron" />
+                </summary>
+                <div class="portal-access-actions">
+                    @foreach ($offers as $label => $route)
+                        <a class="portal-access-action"
+                            href="{{ route($route, $label === 'join_supervisor' ? ['team_role' => 'supervisor'] : []) }}">
+                            <x-ui-icon :name="$offerIcons[$label]" />
+                            {{ __('portals.'.$label) }}
+                        </a>
+                    @endforeach
+                    @if ($extraRole)
+                        <form method="POST" action="{{ route('innovator.register.supervisor') }}">
+                            @csrf
+                            <input type="hidden" name="team_role" value="{{ $extraRole[0] }}">
+                            <button class="portal-access-action" type="submit">
+                                <x-ui-icon :name="$offerIcons[$extraRole[1]]" />
+                                {{ __('portals.'.$extraRole[1]) }}
+                            </button>
+                        </form>
+                    @endif
                 </div>
-            @endif
-            <div @class(['mt-2 flex flex-col gap-y-2' => $dropdown, 'portal-access-actions' => ! $dropdown])>
-                @foreach ($offers as $label => $route)
-                    <a @class(['text-brand-700 underline underline-offset-4' => $dropdown, 'portal-access-action' => ! $dropdown])
-                        href="{{ route($route, $label === 'join_supervisor' ? ['team_role' => 'supervisor'] : []) }}">
-                        @unless ($dropdown)<x-ui-icon :name="$offerIcons[$label]" />@endunless
-                        {{ __('portals.'.$label) }}
-                    </a>
-                @endforeach
-                @if ($extraRole)
-                    <form method="POST" action="{{ route('innovator.register.supervisor') }}">
-                        @csrf
-                        <input type="hidden" name="team_role" value="{{ $extraRole[0] }}">
-                        <button @class(['cursor-pointer text-brand-700 underline underline-offset-4' => $dropdown, 'portal-access-action' => ! $dropdown]) type="submit">
-                            @unless ($dropdown)<x-ui-icon :name="$offerIcons[$extraRole[1]]" />@endunless
-                            {{ __('portals.'.$extraRole[1]) }}
-                        </button>
-                    </form>
-                @endif
-            </div>
-            @if ($dropdown)
-                </details>
-            @endif
+            </details>
         @endif
         @if (! $dropdown && $showDashboards && $dashboards)
             <nav class="portal-access-switcher" aria-label="{{ __('portals.dashboards') }}">
@@ -170,7 +159,7 @@
             </nav>
         @endif
         @if ($applicationStatus)
-            <p @class(['portal-access-status' => ! $dropdown])>
+            <p class="portal-access-status">
                 @unless ($dropdown)<x-ui-icon :name="$applicationStatus === 'pending' ? 'clock' : 'document'" />@endunless
                 {{ __('portals.application_'.$applicationStatus) }}
             </p>

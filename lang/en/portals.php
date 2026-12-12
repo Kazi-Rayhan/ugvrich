@@ -2,8 +2,7 @@
 
 return [
     'dashboards' => 'Your dashboards',
-    'explore' => 'Interested in another role?',
-    'explore_lead' => 'Register for another role with your existing account.',
+    'explore_roles' => 'Explore roles',
     'client' => 'Client dashboard',
     'researcher' => 'Researcher dashboard',
     'innovator' => 'Innovator dashboard',
