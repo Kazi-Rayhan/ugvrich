@@ -186,7 +186,7 @@
         </section>
     @endif
     <footer>
-        <strong>{{ config('work_order_admin.provider.university') }}</strong>
+        <strong>UGV RICH Office</strong>
         @foreach (array_filter([$site->get('contact_address'), $site->get('contact_email'), $site->get('contact_phone')]) as $contact)
             <div>{{ $contact }}</div>
         @endforeach
