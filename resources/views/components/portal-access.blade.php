@@ -1,4 +1,4 @@
-@props(['dropdown' => false, 'showDashboards' => true])
+@props(['dropdown' => false, 'showDashboards' => true, 'dashboardsOnly' => false])
 
 @auth
     @php
@@ -38,7 +38,24 @@
         ];
     @endphp
 
-    @if ($hasOffers || $applicationStatus || ($showDashboards && $dashboards))
+    @if ($dashboardsOnly)
+        @if ($dashboards)
+            <details class="relative">
+                <summary class="flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-ink-200 px-3 py-1.5 text-[13px] font-semibold text-ink-700 hover:bg-ink-50 focus-visible:outline-2 focus-visible:outline-teal-600 [&::-webkit-details-marker]:hidden">
+                    {{ __('portals.dashboards') }}
+                    <x-ui-icon name="chevron-down" class="size-4" />
+                </summary>
+                <nav aria-label="{{ __('portals.dashboards') }}" class="absolute right-0 z-20 mt-2 grid min-w-48 gap-1 rounded-xl border border-ink-200 bg-white p-2 shadow-lg">
+                    @foreach ($dashboards as $label => $route)
+                        <a href="{{ route($route) }}" @if (request()->routeIs($route, 'en.'.$route)) aria-current="page" @endif
+                            class="rounded-lg px-3 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50 aria-[current=page]:bg-teal-50 aria-[current=page]:text-teal-900">
+                            {{ __('portals.'.$label) }}
+                        </a>
+                    @endforeach
+                </nav>
+            </details>
+        @endif
+    @elseif ($hasOffers || $applicationStatus || ($showDashboards && $dashboards))
         @unless ($dropdown)
             @once
                 <style>

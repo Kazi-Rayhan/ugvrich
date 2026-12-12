@@ -191,10 +191,13 @@
                         <img src="{{ asset('media/logo-mark.png') }}" alt="" width="28" height="28" class="expert-mobile-mark shrink-0">
                         <h1 class="font-display text-[17px] font-bold text-ink-950 sm:text-[19px]">{{ $pageTitle }}</h1>
                     </div>
-                    <a class="rounded-lg border border-ink-200 px-3 py-1.5 text-[13px] font-semibold text-ink-700 hover:bg-ink-50 focus-visible:outline-2 focus-visible:outline-teal-600"
+                    <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
+                        <x-portal-access dashboards-only />
+                        <a class="rounded-lg border border-ink-200 px-3 py-1.5 text-[13px] font-semibold text-ink-700 hover:bg-ink-50 focus-visible:outline-2 focus-visible:outline-teal-600"
                        lang="{{ app()->isLocale('bn') ? 'en' : 'bn' }}" href="{{ url((app()->isLocale('bn') ? '/en/' : '/').$localPath) }}">
                         {{ app()->isLocale('bn') ? 'English' : __('consultancy_engagement.language_bn') }}
-                    </a>
+                        </a>
+                    </div>
                 </div>
             </header>
 
@@ -214,9 +217,9 @@
                 @endif
 
                 @if (request()->routeIs('expert.dashboard', 'en.expert.dashboard'))
-                    <x-portal-access />
+                    <x-portal-access :show-dashboards="false" />
                 @else
-                    <x-portal-access dropdown />
+                    <x-portal-access dropdown :show-dashboards="false" />
                 @endif
                 {{ $slot }}
             </div>
