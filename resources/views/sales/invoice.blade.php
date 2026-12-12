@@ -15,50 +15,66 @@
     <meta name="robots" content="noindex, nofollow">
     <title>Invoice {{ $invoiceNumber }}</title>
     <style>
-        :root { color-scheme: light; --ink: #182721; --muted: #4d5d55; --brand: #104a36; --rule: #c0ccc4; }
+        :root { color-scheme: light; --ink: #1c2923; --muted: #4c5e54; --green: #104832; --olive: #55692f; --sage: #6e8b78; --rule: #ccd7ce; --wash: #f2f6f2; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: #eef1ee; color: var(--ink); font: 14px/1.5 "Segoe UI", Arial, sans-serif; }
+        body { margin: 0; background: #e9ede9; color: var(--ink); font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
         .toolbar, main { max-width: 210mm; margin-inline: auto; }
         .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 16px; gap: 12px; }
-        .toolbar a { color: var(--brand); font-weight: 600; }
-        button { padding: 8px 14px; color: white; background: var(--brand); border: 1px solid var(--brand); border-radius: 4px; font: inherit; cursor: pointer; }
-        main { background: white; padding: 14mm 16mm; margin-bottom: 20px; }
-        header { display: flex; justify-content: space-between; align-items: start; gap: 20px; border-bottom: 3px solid var(--brand); padding-bottom: 16px; }
-        .issuer { display: flex; align-items: flex-start; gap: 12px; max-width: 65%; }
-        .issuer-logo { flex: none; width: clamp(42px, 10vw, 64px); height: auto; }
-        .issuer strong { display: block; }
+        .toolbar a { color: var(--green); font-weight: 600; }
+        button { padding: 8px 14px; color: white; background: var(--green); border: 0; border-radius: 4px; font: inherit; cursor: pointer; }
+        main { position: relative; background: white; padding: 17mm 15mm 18mm; margin-bottom: 24px; box-shadow: 0 12px 34px #1c29231c; }
+        .corner { position: absolute; width: 42mm; height: 40mm; pointer-events: none; }
+        .corner-top { inset: 0 auto auto 0; }
+        .corner-bottom { inset: auto 0 0 auto; transform: rotate(180deg) scale(.7); transform-origin: center; right: -6.3mm; bottom: -6mm; }
+        .corner i { position: absolute; inset: 0; }
+        .corner .olive { background: var(--olive); clip-path: polygon(0 0, 57% 0, 57% 82%); }
+        .corner .green { background: var(--green); clip-path: polygon(0 0, 65% 48%, 0 95%); }
+        .corner .sage { background: var(--sage); clip-path: polygon(71% 23%, 84% 15%, 84% 31%); }
+        header { text-align: center; margin: 0 22mm 9mm; overflow-wrap: anywhere; }
+        .issuer-logo { display: block; width: 52px; height: auto; margin: 0 auto 8px; }
+        .issuer strong { display: block; color: var(--green); font-size: 19px; line-height: 1.25; }
         .muted { color: var(--muted); }
-        h1 { color: var(--brand); font-size: 32px; line-height: 1; margin: 0 0 8px; }
-        h2 { font-size: 15px; margin: 0 0 8px; }
-        .reference { text-align: right; }
-        .parties { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin: 22px 0; }
-        .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; }
+        h1 { color: var(--green); font-size: 35px; line-height: 1; letter-spacing: .06em; margin: 0 0 10px; text-transform: uppercase; }
+        h2 { font-size: 15px; color: var(--green); margin: 0 0 8px; }
+        .parties { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 24px; margin-bottom: 22px; overflow-wrap: anywhere; }
+        .label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
+        .client-name { display: block; color: var(--green); font-size: 18px; margin: 3px 0; }
         dl, dd { margin: 0; }
-        .meta div, .totals div { display: flex; justify-content: space-between; gap: 12px; }
-        .meta div + div { margin-top: 4px; }
+        .meta div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; margin-top: 3px; }
+        .meta dt { color: var(--muted); }
+        .meta dd { font-weight: 600; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 8px 4px; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-        th { border-top: 1px solid var(--brand); color: var(--brand); }
+        th, td { padding: 8px; border: 1px solid var(--rule); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        th { background: var(--green); color: white; border-color: var(--green); font-size: 11px; letter-spacing: .03em; text-transform: uppercase; }
+        tbody tr:nth-child(even) { background: var(--wash); }
         td small { display: block; white-space: pre-line; }
+        .line-number { width: 1%; text-align: center; }
         .amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-        .totals { max-width: 76mm; margin: 16px 0 0 auto; }
-        .totals div { padding: 4px 0; }
-        .totals .balance { border-block: 2px solid var(--brand); font-size: 16px; font-weight: 700; color: var(--brand); margin-top: 4px; }
-        .section { margin-top: 24px; }
-        .terms { white-space: pre-line; margin: 0; }
-        footer { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 8px; color: var(--muted); font-size: 12px; }
+        .totals { max-width: 78mm; margin: 12px 0 0 auto; }
+        .totals div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 10px; }
+        .totals .invoice-total { background: var(--wash); border-block: 1px solid var(--rule); }
+        .totals .balance { background: var(--green); color: white; font-size: 16px; font-weight: 700; margin-top: 3px; }
+        .section { margin-top: 20px; }
+        .terms { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+        footer { margin-top: 24px; border-top: 1px solid var(--rule); padding: 8px 24mm 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+        footer strong { display: block; color: var(--green); }
         @media screen and (max-width: 600px) {
-            main { padding: 20px 12px; }
-            .parties { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+            main { padding: 24px 16px 46px; }
+            header { margin: 0 0 24px 54px; }
+            .corner { width: 26mm; height: 23mm; }
+            .corner-bottom { right: -3.9mm; bottom: -3.45mm; }
+            .parties { grid-template-columns: minmax(0, 1fr); gap: 16px; }
             .table-scroll { overflow-x: auto; }
+            table { min-width: 480px; }
         }
-        @page { size: A4; margin: 14mm 16mm; }
+        @page { size: A4; margin: 9mm 6mm; }
         @media print {
-            body { background: white; font-size: 11pt; }
+            * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            body { background: white; font-size: 10pt; }
             .toolbar { display: none; }
-            main { padding: 0; margin: 0; max-width: none; }
+            main { padding: 10mm 9mm 12mm; margin: 0; max-width: none; box-shadow: none; }
             thead { display: table-header-group; }
-            tr, header, .totals { break-inside: avoid; }
+            tr, header, .parties, .totals, footer { break-inside: avoid; }
             h2 { break-after: avoid; }
         }
     </style>
@@ -69,39 +85,37 @@
     <button type="button" onclick="window.print()">Print / Save as PDF</button>
 </nav>
 <main>
+    <div class="corner corner-top" aria-hidden="true"><i class="olive"></i><i class="green"></i><i class="sage"></i></div>
     <header>
         <div class="issuer">
             <img class="issuer-logo" src="{{ asset('media/logo-mark.png') }}" alt="UGV RICH logo" width="256" height="249">
             <div>
                 <strong>{{ config('work_order_admin.provider.name') }}</strong>
                 <div>{{ config('work_order_admin.provider.university') }}</div>
-                @if ($site->get('contact_address'))<div class="muted">{{ $site->get('contact_address') }}</div>@endif
-                @if ($site->get('contact_email'))<div class="muted">{{ $site->get('contact_email') }}</div>@endif
-                @if ($site->get('contact_phone'))<div class="muted">{{ $site->get('contact_phone') }}</div>@endif
             </div>
-        </div>
-        <div class="reference">
-            <h1>Invoice</h1>
-            <strong>{{ $invoiceNumber }}</strong>
         </div>
     </header>
 
     <div class="parties">
         <section aria-label="Bill to">
             <div class="label">Bill to</div>
-            <strong>{{ $client->display_name }}</strong>
+            <strong class="client-name">{{ $client->display_name }}</strong>
             @foreach (array_filter([$client->address, $client->email, $client->phone]) as $contact)
                 <div>{{ $contact }}</div>
             @endforeach
         </section>
-        <dl class="meta">
-            <div><dt>Invoice date</dt><dd>{{ $order->order_date->format('j M Y') }}</dd></div>
-            <div><dt>Order</dt><dd>{{ $order->number }}</dd></div>
-            @if ($order->workOrder)
-                <div><dt>Work order</dt><dd>{{ $order->workOrder->number }}</dd></div>
-            @endif
-            <div><dt>Payment status</dt><dd>{{ $order->status === 'cancelled' ? 'Cancelled' : Order::PAYMENT_STATUSES[$order->payment_status] }}</dd></div>
-        </dl>
+        <section aria-labelledby="invoice-title">
+            <h1 id="invoice-title">Invoice</h1>
+            <dl class="meta">
+                <div><dt>Invoice number</dt><dd>{{ $invoiceNumber }}</dd></div>
+                <div><dt>Invoice date</dt><dd>{{ $order->order_date->format('j M Y') }}</dd></div>
+                <div><dt>Order</dt><dd>{{ $order->number }}</dd></div>
+                @if ($order->workOrder)
+                    <div><dt>Work order</dt><dd>{{ $order->workOrder->number }}</dd></div>
+                @endif
+                <div><dt>Payment status</dt><dd>{{ $order->status === 'cancelled' ? 'Cancelled' : Order::PAYMENT_STATUSES[$order->payment_status] }}</dd></div>
+            </dl>
+        </section>
     </div>
 
     <section aria-labelledby="charges">
@@ -109,11 +123,12 @@
         <div class="table-scroll">
             <table>
                 <thead>
-                    <tr><th scope="col">Description</th><th scope="col" class="amount">Qty</th><th scope="col" class="amount">Unit price</th><th scope="col" class="amount">Discount</th><th scope="col" class="amount">Amount</th></tr>
+                    <tr><th scope="col" class="line-number">No.</th><th scope="col">Description</th><th scope="col" class="amount">Qty</th><th scope="col" class="amount">Unit price</th><th scope="col" class="amount">Discount</th><th scope="col" class="amount">Amount</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($order->items as $item)
                         <tr>
+                            <td class="line-number">{{ $loop->iteration }}</td>
                             <td><strong>{{ $item->service_name }}</strong>
                                 @if (filled($item->description))<small class="muted">{{ $item->description }}</small>@endif
                             </td>
@@ -123,7 +138,7 @@
                             <td class="amount">{{ Money::format($item->line_total) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5">No charges recorded.</td></tr>
+                        <tr><td colspan="6">No charges recorded.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -136,7 +151,7 @@
             @if (Money::toMinor($order->tax_amount) > 0)
                 <div><dt>Tax / VAT</dt><dd class="amount">{{ Money::format($order->tax_amount) }}</dd></div>
             @endif
-            <div><dt><strong>Invoice total</strong></dt><dd class="amount"><strong>{{ Money::format($order->total) }}</strong></dd></div>
+            <div class="invoice-total"><dt><strong>Invoice total</strong></dt><dd class="amount"><strong>{{ Money::format($order->total) }}</strong></dd></div>
             <div><dt>Payments received</dt><dd class="amount">{{ Money::format($order->amount_paid) }}</dd></div>
             <div class="balance"><dt>Balance due</dt><dd class="amount">{{ Money::format($order->amount_outstanding) }}</dd></div>
         </dl>
@@ -170,7 +185,13 @@
             <p class="terms">{{ $order->payment_terms }}</p>
         </section>
     @endif
-    <footer>{{ $invoiceNumber }} <span aria-hidden="true">·</span> {{ config('work_order_admin.provider.university') }}</footer>
+    <footer>
+        <strong>{{ config('work_order_admin.provider.university') }}</strong>
+        @foreach (array_filter([$site->get('contact_address'), $site->get('contact_email'), $site->get('contact_phone')]) as $contact)
+            <div>{{ $contact }}</div>
+        @endforeach
+    </footer>
+    <div class="corner corner-bottom" aria-hidden="true"><i class="olive"></i><i class="green"></i><i class="sage"></i></div>
 </main>
 </body>
 </html>
