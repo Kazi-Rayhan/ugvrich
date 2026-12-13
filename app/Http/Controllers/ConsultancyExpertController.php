@@ -196,10 +196,16 @@ class ConsultancyExpertController extends Controller
     public function assignments(Request $request)
     {
         $application = $this->workingApplication($request)->load('expert');
+        $assignments = $application->orderAssignments()->with('order.proposal', 'order.workOrder')->latest('id')->paginate(12);
+        [$admissions, $serviceAssignments] = $assignments->getCollection()->partition(
+            fn ($assignment) => filled($assignment->order->workOrder?->detail('course_service_id')),
+        );
 
         return view('consultancy.order-assignments', [
             'application' => $application,
-            'assignments' => $application->orderAssignments()->with('order.proposal', 'order.workOrder')->latest('id')->paginate(12),
+            'assignments' => $assignments,
+            'serviceAssignments' => $serviceAssignments,
+            'courseAdmissions' => $admissions->groupBy(fn ($assignment) => $assignment->order->workOrder->detail('course_service_id')),
         ]);
     }
 

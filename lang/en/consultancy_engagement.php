@@ -18,6 +18,9 @@ return [
         'failed' => 'Could not move this task. Refresh the board and try again.',
     ],
     'assignment_list' => [
+        'course' => 'Course',
+        'course_students' => 'Course students',
+        'batch' => 'Batch :batch',
         'total' => 'Assigned orders',
         'work_order' => 'Work order',
         'delivery_progress' => 'Delivery progress',

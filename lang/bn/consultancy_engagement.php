@@ -19,6 +19,9 @@ return [
         'failed' => 'কাজটি সরানো যায়নি। বোর্ড রিফ্রেশ করে আবার চেষ্টা করুন।',
     ],
     'assignment_list' => [
+        'course' => 'কোর্স',
+        'course_students' => 'কোর্সের শিক্ষার্থী',
+        'batch' => 'ব্যাচ :batch',
         'total' => 'বরাদ্দ করা কার্যাদেশ',
         'work_order' => 'কার্যাদেশ',
         'delivery_progress' => 'কাজের অগ্রগতি',

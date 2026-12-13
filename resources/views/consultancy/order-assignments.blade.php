@@ -16,6 +16,13 @@
         .expert-assignments-banner span { color:#bce8dc; display:block; margin-top:7px; font-size:.84rem; font-weight:650; }
         .expert-assignments-art { display:block; width:100%; max-width:193px; height:100%; max-height:112px; justify-self:end; }
         .expert-assignments-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap:14px; }
+        .expert-course { background:#fff; border:1px solid var(--ea-line); border-radius:15px; overflow:hidden; }
+        .expert-course-header { padding:14px 17px; background:#eff7f5; border-bottom:1px solid var(--ea-line); }
+        .expert-course-header h2 { margin-top:3px; font-weight:800; overflow-wrap:anywhere; }
+        .expert-course-label { color:var(--ea-teal); font-size:.78rem; font-weight:750; }
+        .expert-course-student { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:12px 17px; overflow-wrap:anywhere; }
+        .expert-course-student + .expert-course-student { border-top:1px solid var(--ea-line); }
+        .expert-course-student .expert-assignment-actions { border:0; padding:0; }
         .expert-assignment-card { min-width:0; display:flex; flex-direction:column; background:#fff; border:1px solid var(--ea-line); border-radius:15px; overflow:hidden; }
         .expert-assignment-card-body { padding:16px 17px 15px; flex:1; }
         .expert-assignment-card-top { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:8px 10px; }
@@ -75,8 +82,47 @@
         </div>
 
         @if ($assignments->isNotEmpty())
+            @foreach ($courseAdmissions as $admissions)
+                @php($course = $admissions->first()->order->workOrder)
+                <section class="expert-course" aria-labelledby="course-{{ $loop->index }}">
+                    <header class="expert-course-header">
+                        <div class="expert-course-label">{{ __('consultancy_engagement.assignment_list.course_students') }}</div>
+                        <h2 id="course-{{ $loop->index }}">{{ $course->detail('course_name') ?: __('consultancy_engagement.assignment_list.course') }}</h2>
+                    </header>
+                    <ul>
+                        @foreach ($admissions as $assignment)
+                            @php
+                                $order = $assignment->order;
+                                $workOrder = $order->workOrder;
+                                $batch = $workOrder->detail('admission.batch');
+                            @endphp
+                            <li class="expert-course-student">
+                                <div>
+                                    <strong>{{ $workOrder->detail('admission.student_name') ?: $workOrder->client_name ?: '—' }}</strong>
+                                    <p class="expert-assignment-work-order">
+                                        {{ $order->number }}
+                                        @if (filled($batch))
+                                            <span aria-hidden="true"> · </span>{{ __('consultancy_engagement.assignment_list.batch', ['batch' => $batch]) }}
+                                        @endif
+                                    </p>
+                                    <span class="expert-assignment-status" data-status="{{ $order->status }}">{{ __(Order::STATUSES[$order->status] ?? $order->status) }}</span>
+                                </div>
+                                <div class="expert-assignment-actions">
+                                    <a href="{{ route('expert.orders.show', $order) }}" aria-label="{{ __('consultancy_engagement.assignment_list.details_for', ['order' => $order->number]) }}">
+                                        {{ __('consultancy_engagement.assignment_list.details') }}
+                                    </a>
+                                    <a href="{{ route('expert.orders.tasks', $order) }}" aria-label="{{ __('consultancy_engagement.dashboard_ui.tasks_for', ['order' => $order->number]) }}">
+                                        {{ __('consultancy_engagement.dashboard_ui.task_board') }}
+                                    </a>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endforeach
+            @if ($serviceAssignments->isNotEmpty())
             <ul class="expert-assignments-list">
-                @foreach ($assignments as $assignment)
+                @foreach ($serviceAssignments as $assignment)
                     @php
                         $order = $assignment->order;
                         $progress = OrderDelivery::progress($order);
@@ -123,6 +169,7 @@
                     </li>
                 @endforeach
             </ul>
+            @endif
         @else
             <div class="expert-assignments-empty">
                 <x-ui-icon name="briefcase" />
