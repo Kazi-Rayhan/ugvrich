@@ -252,3 +252,13 @@ progress { width: 100%; height: 8px; accent-color: var(--green); }
     .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .orders-panel .panel-heading, .settings-panel .panel-heading, .settings-panel .settings-form { padding: 13px; }
 }
+
+main#client-content { background: linear-gradient(165deg,#eaf4ef,transparent 34rem),#f6f8fb; }
+.sidebar { background: linear-gradient(160deg,#102e42,#123e33); }
+.page-heading { border: 0; padding: clamp(20px,3vw,34px); border-radius: 20px; background: linear-gradient(115deg,#08274a,#14665e); }
+.page-heading h1 { color: white; }
+.page-heading p { color: #d3e7f1; }
+.dashboard-hero { border-radius: 20px; background: linear-gradient(115deg,#08274a,#14665e); }
+.dashboard-metrics > div, .dashboard-metrics > div + div, .panel { border-radius: 18px; box-shadow: 0 5px 18px -9px #08294c22; }
+.overview-metrics.dashboard-metrics > div { background: linear-gradient(145deg,#eff9f7,white 60%); }
+.portal-access-menu nav svg { width: 16px; height: 16px; vertical-align: middle; }

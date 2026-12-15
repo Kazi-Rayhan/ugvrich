@@ -64,7 +64,8 @@
                         @if ($submitIdea && $site->ideasOpen())
                             <a href="{{ route('innovator.ideas.create') }}" class="innovator-new-idea" @if ($section === 'submit') aria-current="page" @endif><x-ui-icon name="plus" class="size-4" />{{ __('innovator.submit_another') }}</a>
                         @endif
-                        <x-portal-profile-menu :profile-url="$profileUrl" :profile-label="__('innovator.workspace.profile')" class="innovator-account">
+                        <x-portal-profile-menu :logout-url="route('innovator.logout')" :logout-label="__('innovator.logout')"
+                    :profile-url="$profileUrl" :profile-label="__('innovator.workspace.profile')" class="innovator-account">
                             <span class="innovator-avatar">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
                             <span class="hidden truncate sm:block" style="max-width: 150px">{{ $user->name }}</span>
                         </x-portal-profile-menu>

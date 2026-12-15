@@ -106,18 +106,22 @@
                 .portal-access-switcher, .portal-access-status { padding-block: .5rem; font-size: .8125rem; color: var(--portal-muted); }
                 .portal-access-switcher a { color: var(--portal-ink); font-weight: 600; text-underline-offset: .2em; }
                 .portal-access-switcher a:hover, .portal-access-switcher a[aria-current="page"] { text-decoration: underline; }
-                .portal-access-panel > * + * { border-block-start: 1px solid var(--portal-border); }
+                .portal-access-panel > div > * + * { border-block-start: 1px solid var(--portal-border); }
                 .portal-access-status { display: flex; align-items: center; gap: .375rem; margin: 0; }
             </style>
         @endonce
 
-        <div @class(['portal-access-panel', 'portal-access-menu mt-1 border-t border-ink-100 px-3 pt-2 pb-1' => $dropdown, 'portal-access-notice' => ! $dropdown])>
+        <div class="portal-access-panel">
+        <div class="{{ $dropdown ? 'portal-access-menu mt-1 border-t border-ink-100 px-3 pt-2 pb-1' : 'portal-access-notice' }}">
         @if ($dropdown && $showDashboards && $dashboards)
             <nav class="flex flex-col gap-y-2" aria-label="{{ __('portals.dashboards') }}">
                 <span class="text-xs font-semibold text-ink-500">{{ __('portals.dashboards') }}</span>
                 @foreach ($dashboards as $label => $route)
                     <a class="font-semibold text-brand-700 underline-offset-4 hover:underline" href="{{ route($route) }}"
-                        @if (request()->routeIs($route, 'en.'.$route)) aria-current="page" @endif>{{ __('portals.'.$label) }}</a>
+                        @if (request()->routeIs($route, 'en.'.$route)) aria-current="page" @endif>
+                        <x-ui-icon :name="match ($label) { 'researcher' => 'academic', 'innovator' => 'lightbulb', 'expert' => 'briefcase', 'affiliate' => 'handshake', default => 'grid' }" class="size-4" />
+                        {{ __('portals.'.$label) }}
+                    </a>
                 @endforeach
             </nav>
         @endif
@@ -125,7 +129,7 @@
             <details>
                 <summary class="portal-access-summary">
                     <x-ui-icon name="sparkles" />
-                    {{ __('portals.explore_roles') }}
+                    {{ __($dropdown ? 'portals.explore_roles' : 'portals.role_invitation') }}
                     <x-ui-icon name="chevron-down" class="portal-access-chevron" />
                 </summary>
                 <div class="portal-access-actions">
@@ -164,6 +168,7 @@
                 {{ __('portals.application_'.$applicationStatus) }}
             </p>
         @endif
+        </div>
         </div>
     @endif
 @endauth

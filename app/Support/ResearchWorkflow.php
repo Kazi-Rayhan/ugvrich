@@ -108,7 +108,7 @@ class ResearchWorkflow
         [$event, $url] = match (true) {
             $record instanceof ResearchIdea => [
                 'idea.'.static::eventSuffix($status),
-                route('researcher.ideas.show', $record),
+                route('researcher.proposals.index'),
             ],
             $record instanceof ResearchProposal => [
                 'proposal.'.static::eventSuffix($status),

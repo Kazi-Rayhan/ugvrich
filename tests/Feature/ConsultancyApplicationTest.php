@@ -357,7 +357,7 @@ class ConsultancyApplicationTest extends TestCase
                 ->assertSee(url($prefix.'/experts/'.$application->expert->slug));
 
             $home = $this->get($prefix ?: '/')->assertOk()
-                ->assertSee('solar-car-new.mp4')->assertDontSee('home-expertise-profiles');
+                ->assertSee('ugv-suncar.jpg')->assertDontSee('home-expertise-profiles');
             $this->view('partials.home.expert-hero', ['loadShowcaseProfiles' => $home->viewData('loadShowcaseProfiles')])
                 ->assertSeeInOrder(['Example Expert', 'Showcase Innovator 4', 'Showcase Innovator 3', 'Showcase Innovator 2', 'Showcase Innovator 1'])
                 ->assertSee('Engineering Lecturer')
@@ -365,7 +365,7 @@ class ConsultancyApplicationTest extends TestCase
                 ->assertSee('x-data="expertShowcase(2)"', false)
                 ->assertDontSee($innovator->email)
                 ->assertDontSee('Unsigned Showcase Profile')
-                ->assertDontSee('solar-car-new.mp4');
+                ->assertDontSee('ugv-suncar.jpg');
         }
         $this->put(route('expert.profile'), [
             'name' => 'Updated Expert', 'occupation' => 'Consultant', 'phone' => '1234567', 'location' => 'Barishal',

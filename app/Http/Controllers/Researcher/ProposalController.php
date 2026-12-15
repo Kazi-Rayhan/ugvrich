@@ -3,22 +3,11 @@
 namespace App\Http\Controllers\Researcher;
 
 use App\Http\Controllers\Controller;
-use App\Models\ResearchIdea;
 use App\Models\ResearchProposal;
 use App\Support\ResearchTaxonomy;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/**
- * Research proposals, written in the portal.
- *
- * A proposal normally begins life as an approved idea: starting one from an
- * idea carries the department, field, area, title and SDGs across, so the
- * researcher is not asked again for what they have already told us.
- *
- * The same rule as ideas: a draft or a returned revision is the researcher's
- * to change, anything under review is not.
- */
 class ProposalController extends Controller
 {
     public function index(Request $request)
@@ -28,28 +17,12 @@ class ProposalController extends Controller
                 ->withCount('reviews')
                 ->latest()
                 ->get(),
-
-            // Approved ideas with no proposal yet: the obvious next step.
-            'readyIdeas' => ResearchIdea::ownedBy($request->user())
-                ->whereIn('status', [ResearchIdea::APPROVED, ResearchIdea::PROPOSAL])
-                ->whereDoesntHave('proposal')
-                ->get(),
         ]);
     }
 
     public function create(Request $request)
     {
         $profile = $request->user()->profile();
-        $idea = null;
-
-        // Carried forward from an approved idea, if one was named.
-        if ($request->filled('idea')) {
-            $idea = ResearchIdea::ownedBy($request->user())
-                ->whereKey($request->integer('idea'))
-                ->firstOrFail();
-
-            abort_unless($idea->isApproved(), 403, __('researcher.proposals.idea_not_approved'));
-        }
 
         $proposal = new ResearchProposal([
             'status' => ResearchProposal::DRAFT,
@@ -60,20 +33,12 @@ class ProposalController extends Controller
             'institution' => $profile->organization,
             'researcher_department' => $profile->department,
             'researcher_type' => null,
-            'research_idea_id' => $idea?->id,
-            'department' => $idea?->department
-                ?? (in_array($profile->department, ResearchTaxonomy::departments(), true) ? $profile->department : null),
-            'research_field' => $idea?->research_field,
-            'research_area' => $idea?->research_area,
-            'title' => $idea?->title,
-            'background' => $idea?->description,
-            'summary' => $idea?->description ?? '',
-            'sdgs' => $idea?->sdgs,
+            'department' => in_array($profile->department, ResearchTaxonomy::departments(), true) ? $profile->department : null,
+            'summary' => '',
         ]);
 
         return view('researcher.proposals.form', [
             'proposal' => $proposal,
-            'idea' => $idea,
             'tree' => ResearchTaxonomy::tree(),
         ]);
     }
@@ -101,7 +66,6 @@ class ProposalController extends Controller
 
         return view('researcher.proposals.form', [
             'proposal' => $proposal,
-            'idea' => $proposal->idea,
             'tree' => ResearchTaxonomy::tree(),
         ]);
     }
@@ -135,14 +99,6 @@ class ProposalController extends Controller
         $submitting = $request->input('action') === 'submit';
 
         $data = $request->validate([
-            'research_idea_id' => [
-                'nullable',
-                // Only this researcher's own approved ideas may be linked.
-                Rule::exists('research_ideas', 'id')
-                    ->where('user_id', $request->user()->id)
-                    ->whereIn('status', [ResearchIdea::APPROVED, ResearchIdea::PROPOSAL]),
-            ],
-
             'title' => [$submitting ? 'required' : 'nullable', 'string', 'max:220'],
             'phone' => ['nullable', 'string', 'max:40'],
             'institution' => ['nullable', 'string', 'max:200'],

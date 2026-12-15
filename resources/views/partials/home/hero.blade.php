@@ -1,11 +1,4 @@
 @php
-    // An uploaded video wins; otherwise the bundled RICH clip.
-    $uploaded = $site->get('hero_video');
-    $heroVideo = $uploaded ? Storage::url($uploaded) : asset('media/solar-car-new.mp4');
-    $videoType = str_ends_with(strtolower((string) ($uploaded ?: 'solar-car-new.mp4')), '.webm') ? 'video/webm' : 'video/mp4';
-
-    $heroPoster = $site->get('hero_poster') ? Storage::url($site->get('hero_poster')) : null;
-
     // Wrap the configured highlight word so the accent survives edits to the heading from the admin panel.
     $heading = e((string) $site->get('hero_heading'));
     $highlight = trim((string) $site->get('hero_highlight', 'innovation'));
@@ -19,7 +12,6 @@
 
 @endphp
 
-{{-- The clip is square, so rather than cropping it across the full width it sits whole in a frame beside the copy. --}}
 <section class="hero-scene relative isolate overflow-hidden bg-ink-950" x-data="heroScene">
 
     {{-- Backdrop: brand glow, a faint grid, the drifting research network and
@@ -75,21 +67,25 @@
             </div>
         </div>
 
-        {{-- Footage, shown whole. With reduced motion it stays on its first frame. --}}
-        <div class="reveal relative mx-auto w-full max-w-[560px] lg:mx-0 lg:justify-self-end" style="transition-delay: 160ms">
-            <div class="absolute -inset-3 rounded-[2.25rem] border border-white/10" aria-hidden="true"></div>
-            <div class="relative aspect-square overflow-hidden rounded-[1.75rem] bg-ink-900 ring-1 ring-white/15
-                        shadow-[0_50px_100px_-40px_rgba(49,109,49,0.5)]">
-                <video class="h-full w-full object-cover"
-                       autoplay muted loop playsinline preload="auto"
-                       @if ($heroPoster) poster="{{ $heroPoster }}" @endif
-                       x-data x-init="if (matchMedia('(prefers-reduced-motion: reduce)').matches) { $el.removeAttribute('autoplay'); $el.pause() }"
-                       aria-hidden="true" tabindex="-1">
-                    <source src="{{ $heroVideo }}" type="{{ $videoType }}">
-                </video>
-                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-950/60 to-transparent"></div>
+        @php($bangla = app()->getLocale() === 'bn')
+        <div class="reveal relative mx-auto w-full max-w-[560px]">
+            <div class="flex items-center justify-between text-xs font-semibold tracking-wide text-white/80">
+                <span class="flex items-center gap-2"><span class="size-2 rounded-full bg-lime-300"></span>UGV SUN CAR</span>
+                <span>{{ $bangla ? 'সৌরচালিত প্রোটোটাইপ' : 'Solar prototype' }}</span>
             </div>
-
+            <div x-ref="suncar" class="relative aspect-square">
+                <div data-solar-light aria-hidden="true"></div>
+                <img hidden src="{{ asset('media/ugv-suncar.jpg') }}" alt="UGV Sun Car"
+                     fetchpriority="high" class="absolute inset-0 my-auto w-full rounded-3xl">
+            </div>
+            <div hidden class="text-center">
+                <div class="sun-views" role="group" aria-label="{{ $bangla ? 'গাড়ির দৃশ্য' : 'Car views' }}">
+                    @foreach (($bangla ? ['মূল', 'সামনে', 'পাশে', 'পেছনে', 'উপরে'] : ['Home', 'Front', 'Side', 'Rear', 'Top']) as $index => $view)
+                        <button type="button" aria-pressed="{{ $index === 0 ? 'true' : 'false' }}">{{ $view }}</button>
+                    @endforeach
+                </div>
+                <p class="mt-3 text-xs text-white/70">↔ &nbsp; {{ $bangla ? 'ঘুরিয়ে দেখতে টানুন' : 'Drag to rotate' }} · 360°</p>
+            </div>
         </div>
     </div>
 </section>

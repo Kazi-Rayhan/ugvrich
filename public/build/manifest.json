@@ -3,8 +3,8 @@
     "file": "assets/fonts-sLvepx2P.css",
     "src": "_fonts-sLvepx2P.css"
   },
-  "_idea-team-scanner-DNi3ySgP.js": {
-    "file": "assets/idea-team-scanner-DNi3ySgP.js",
+  "_idea-team-scanner-D8-V8H5K.js": {
+    "file": "assets/idea-team-scanner-D8-V8H5K.js",
     "name": "idea-team-scanner",
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js"
@@ -146,7 +146,7 @@
     "src": "node_modules/summernote/dist/font/summernote.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-jv3oAp5B.css",
+    "file": "assets/app-BTiL4NpA.css",
     "name": "app",
     "names": [
       "app.css"
@@ -155,7 +155,7 @@
     "isEntry": true
   },
   "resources/css/client-portal.css": {
-    "file": "assets/client-portal-CD_XwbZc.css",
+    "file": "assets/client-portal-BtiF9HYX.css",
     "name": "client-portal",
     "names": [
       "client-portal.css"
@@ -164,21 +164,24 @@
     "isEntry": true
   },
   "resources/js/admin-idea-submission.js": {
-    "file": "assets/admin-idea-submission-DUhEfCuF.js",
+    "file": "assets/admin-idea-submission-DA4gWjoJ.js",
     "name": "admin-idea-submission",
     "src": "resources/js/admin-idea-submission.js",
     "isEntry": true,
     "imports": [
-      "_idea-team-scanner-DNi3ySgP.js"
+      "_idea-team-scanner-D8-V8H5K.js"
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-C_SGnDKR.js",
+    "file": "assets/app-C5MT3xUO.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_idea-team-scanner-DNi3ySgP.js"
+      "_idea-team-scanner-D8-V8H5K.js"
+    ],
+    "dynamicImports": [
+      "resources/js/suncar.js"
     ]
   },
   "resources/js/consultancy-registration.js": {
@@ -212,5 +215,11 @@
       "assets/summernote-MGhHcnpK.woff",
       "assets/summernote-BDPkqvsB.ttf"
     ]
+  },
+  "resources/js/suncar.js": {
+    "file": "assets/suncar-DPMDQqXS.js",
+    "name": "suncar",
+    "src": "resources/js/suncar.js",
+    "isDynamicEntry": true
   }
 }

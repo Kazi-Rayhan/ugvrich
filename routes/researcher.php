@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Researcher\AuthController;
 use App\Http\Controllers\Researcher\DashboardController;
-use App\Http\Controllers\Researcher\IdeaController;
 use App\Http\Controllers\Researcher\FundingController;
 use App\Http\Controllers\Researcher\ManuscriptController;
 use App\Http\Controllers\Researcher\NotificationController;
@@ -48,12 +47,9 @@ Route::prefix('researcher')->name('researcher.')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
-        Route::get('/ideas', [IdeaController::class, 'index'])->name('ideas.index');
-        Route::get('/ideas/new', [IdeaController::class, 'create'])->name('ideas.create');
-        Route::post('/ideas', [IdeaController::class, 'store'])->name('ideas.store');
-        Route::get('/ideas/{idea}', [IdeaController::class, 'show'])->name('ideas.show');
-        Route::get('/ideas/{idea}/edit', [IdeaController::class, 'edit'])->name('ideas.edit');
-        Route::put('/ideas/{idea}', [IdeaController::class, 'update'])->name('ideas.update');
+        // Keep saved links and historical notifications useful.
+        Route::get('/ideas/{path?}', fn () => redirect()->route('researcher.proposals.index'))
+            ->where('path', '.*');
 
         Route::get('/proposals', [ProposalController::class, 'index'])->name('proposals.index');
         Route::get('/proposals/new', [ProposalController::class, 'create'])->name('proposals.create');

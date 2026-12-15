@@ -15,30 +15,6 @@
             </a>
         </div>
 
-        {{-- Approved ideas with nothing written yet: the obvious next move --}}
-        @if ($readyIdeas->isNotEmpty())
-            <div class="rounded-[1.5rem] border border-gold-200 bg-gold-100/50 p-6">
-                <p class="font-display text-[15px] font-bold text-ink-950">{{ __('researcher.proposals.ready') }}</p>
-
-                <ul class="mt-4 space-y-2.5">
-                    @foreach ($readyIdeas as $idea)
-                        <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3">
-                            <span class="min-w-0">
-                                <span class="block truncate text-[14px] font-semibold text-ink-950">{{ $idea->title }}</span>
-                                <span class="text-[12.5px] text-ink-500">{{ $idea->department }} · {{ $idea->research_field }}</span>
-                            </span>
-
-                            <a href="{{ route('researcher.proposals.create', ['idea' => $idea->id]) }}"
-                               class="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:text-brand-600">
-                                {{ __('researcher.proposals.from_idea') }}
-                                <x-ui-icon name="arrow-right" class="h-3.5 w-3.5" />
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
         @if ($proposals->isEmpty())
             <div class="rounded-[1.5rem] border border-dashed border-ink-200 bg-white px-6 py-16 text-center">
                 <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">

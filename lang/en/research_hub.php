@@ -277,7 +277,7 @@ return [
         'sign_in' => 'Researcher sign in',
         'dashboard' => 'Go to my dashboard',
         'join' => 'Join RICH as a researcher',
-        'lead' => 'Register for the Researcher Portal to submit research ideas, develop them into proposals, and follow where they have got to.',
+        'lead' => 'Register for the Researcher Portal to submit research proposals and track their progress.',
         'cta' => 'Register or sign in',
     ],
 

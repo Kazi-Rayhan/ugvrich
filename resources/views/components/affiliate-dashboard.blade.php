@@ -58,7 +58,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen bg-[#f4f7fa] font-sans text-ink-900 antialiased">
+<body class="portal-shell min-h-screen bg-[#f4f7fa] font-sans text-ink-900 antialiased">
     <div class="aff-shell grid min-h-screen lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
         <aside class="aff-sidebar flex min-w-0 flex-col bg-navy-800 px-4 py-4 text-white lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:px-5 lg:py-6">
             <a href="{{ route('affiliate.dashboard') }}" class="flex items-center gap-3 rounded-xl px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-gold-300">
@@ -113,8 +113,10 @@
                         {{ $action }}
                         <a class="rounded-lg border border-ink-200 px-3 py-1.5 text-[13px] font-semibold text-ink-700 hover:bg-ink-50 focus-visible:outline-2 focus-visible:outline-brand-600"
                            lang="{{ app()->isLocale('bn') ? 'en' : 'bn' }}" href="{{ url((app()->isLocale('bn') ? '/en/' : '/').$localPath) }}">{{ __('affiliate.dashboard.language') }}</a>
-                        <a href="{{ route('affiliate.profile') }}" class="grid size-10 place-items-center rounded-full bg-gold-300 text-[14px] font-bold text-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-                           aria-label="{{ __('affiliate.dashboard.nav.profile') }}">{{ $initials }}</a>
+                        <x-portal-profile-menu :profile-url="route('affiliate.profile')" :profile-label="__('affiliate.dashboard.nav.profile')"
+                            :logout-url="route('affiliate.logout')" :logout-label="__('affiliate.dashboard.sign_out')">
+                            <span class="account-initials bg-gold-300 text-navy-800">{{ $initials }}</span>
+                        </x-portal-profile-menu>
                     </div>
                 </div>
             </header>

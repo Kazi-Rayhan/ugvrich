@@ -445,6 +445,15 @@ const startNetwork = (canvas, host) => {
 
 Alpine.data('heroScene', () => ({
     init() {
+        const stage = this.$refs.suncar;
+        if (stage) {
+            const showFallback = () => { stage.querySelector('img').hidden = false; };
+            if (window.WebGL2RenderingContext) {
+                import('./suncar').then(({ mount }) => mount(stage)).catch(showFallback);
+            } else {
+                showFallback();
+            }
+        }
         if (this.$refs.network) startNetwork(this.$refs.network, this.$el);
         if (reducedMotion() || !finePointer.matches) return;
 

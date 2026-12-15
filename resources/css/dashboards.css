@@ -1,0 +1,105 @@
+.portal-shell, .innovator-workspace {
+    background: linear-gradient(165deg, #eaf3f5, transparent 34rem), #f6f8fb;
+}
+.portal-shell aside, .innovator-rail { box-shadow: 6px 0 28px -16px #122e5026; }
+.portal-shell aside a[aria-current="page"], .innovator-nav-link[aria-current="page"] {
+    box-shadow: inset 3px 0 #39ad90;
+}
+.portal-shell :is(.aff-main, .expert-main) > header, .innovator-topbar {
+    border-color: #dfe7ee;
+    box-shadow: 0 4px 14px -10px #122e5033;
+}
+.innovator-topbar-actions { margin-inline-start: auto; justify-content: flex-end; }
+.account-menu .account-trigger {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: 4px 10px 4px 4px;
+    background: white;
+    border: 1px solid #dbe4eb;
+    border-radius: 2rem;
+    color: #193451;
+    box-shadow: 0 2px 4px #10294208;
+}
+.account-trigger > :first-child, .account-initials {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 750;
+}
+.account-trigger > span:nth-child(2) { max-width: 9rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.account-menu .account-trigger:is(:hover,[aria-expanded=true]) { border-color: #78b7a6; box-shadow: 0 0 0 3px #ebf7f3; }
+.account-trigger[aria-expanded=true] > svg { transform: rotate(180deg); }
+.account-popover {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 10px);
+    width: min(310px, 100vw - 3rem);
+    max-height: min(68dvh, 36rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 7px;
+    border: 1px solid #dbe4eb;
+    border-radius: 20px;
+    background: white;
+    box-shadow: 0 18px 54px -12px #0d284838, 0 4px 12px #0d28480d;
+    text-align: start;
+    color: #213951;
+    font-size: 14px;
+}
+.account-identity {
+    padding: 16px;
+    margin-bottom: 5px;
+    background: radial-gradient(circle at 100% 0, #20766d, transparent 72%), #092d50;
+    border-radius: 14px;
+    color: white;
+}
+.account-identity > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-identity strong { font-size: 16px; }
+.account-identity span { color: #dbeef5; font-size: 13px; }
+.account-popover .portal-access-menu, .account-exit { margin-top: 5px; padding: 5px 0 0; border-top: 1px solid #e7edf2; }
+.account-popover nav { gap: 2px; }
+.account-popover nav > span { padding: 7px 12px 4px; color: #586d80; }
+.account-popover :is(.account-row, nav a, .portal-access-summary) {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 42px;
+    gap: 11px;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-weight: 600;
+    color: #233c54;
+    cursor: pointer;
+    text-decoration: none;
+}
+.account-popover :is(a,button,summary):hover { background: #f1f6fa; }
+.account-popover nav a[aria-current=page] { color: #096450; background: #e7f6ef; }
+.account-popover nav a[aria-current=page]::after { content: ''; margin-inline-start: auto; background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
+.account-popover .account-exit button { color: #b12e43; }
+.account-popover .account-exit button:hover { background: #fff1f3; }
+.account-menu :focus-visible { outline: 2px solid #168069; outline-offset: -2px; }
+@media (width < 40rem) {
+    .account-menu .account-trigger { padding: 3px; }
+    .account-trigger > svg { display: none; }
+}
+.research-welcome, .aff-main section.bg-navy-800, .expert-overview .expert-hero {
+    background: radial-gradient(ellipse at 95% 115%, #19776e, transparent 60%), linear-gradient(115deg,#08274a,#103e5c);
+    border-radius: 20px;
+}
+.research-welcome { padding: clamp(24px, 4vw, 44px); }
+.research-welcome h2 { color: white; font-size: clamp(24px,3vw,36px); }
+.research-welcome p { color: #d3e7f1; }
+.research-overview .border.bg-white, .aff-main :is(section,dl > div).bg-white,
+.expert-overview .expert-panel, .innovator-panel, .innovator-overview-metric {
+    border-radius: 18px;
+    border-color: #dfe7ef;
+    box-shadow: 0 5px 18px -9px #08294c22;
+}
+.innovator-overview-metric, .aff-main dl > div.bg-white, .research-overview .group.bg-white {
+    background-image: linear-gradient(145deg,#eff9f7,transparent 60%);
+    font-variant-numeric: tabular-nums;
+}

@@ -35,9 +35,6 @@
               x-data="ideaForm(@js($tree), @js(old('department', $proposal->department)), @js(old('research_field', $proposal->research_field)), @js(old('research_area', $proposal->research_area)), @js(old('research_type', $proposal->research_type ?? '')), @js(old('researcher_type', $proposal->researcher_type ?? '')))">
             @csrf
             @if ($editing) @method('PUT') @endif
-            @if ($proposal->research_idea_id)
-                <input type="hidden" name="research_idea_id" value="{{ $proposal->research_idea_id }}">
-            @endif
 
             @if ($errors->any())
                 <div class="rounded-2xl border border-rose-200 bg-rose-50 p-5" role="alert">

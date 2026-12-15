@@ -158,18 +158,27 @@ class InnovationResource extends Resource
                                 ->label('Image')
                                 ->image()
                                 ->disk('public')
-                                ->preventFilePathTampering()
+                                ->preventFilePathTampering(allowFilePathUsing: self::savedSpecificationFile('image'))
                                 ->directory('innovation/specifications'),
                             FileUpload::make('video')
                                 ->label('Video (MP4 or WebM)')
                                 ->disk('public')
-                                ->preventFilePathTampering()
+                                ->preventFilePathTampering(allowFilePathUsing: self::savedSpecificationFile('video'))
                                 ->directory('innovation/specifications/videos')
                                 ->acceptedFileTypes(['video/mp4', 'video/webm'])
                                 ->maxSize(204800),
                         ]),
                 ]),
         ]);
+    }
+
+    private static function savedSpecificationFile(string $field): \Closure
+    {
+        return static fn (string $file, ?Innovation $record): bool => in_array(
+            $file,
+            array_column($record?->getOriginal('specifications') ?? [], $field),
+            true,
+        );
     }
 
     public static function table(Table $table): Table

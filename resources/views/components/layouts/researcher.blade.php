@@ -1,8 +1,6 @@
 @props(['title' => null])
 
 @php
-    use App\Models\ResearchIdea;
-
     $user = auth()->user();
     $profile = $user?->researcherProfile;
 
@@ -12,7 +10,6 @@
     $menu = [
         ['researcher.dashboard', 'nav.dashboard', 'grid', true],
         ['researcher.profile', 'nav.profile', 'users', true],
-        ['researcher.ideas.index', 'nav.ideas', 'lightbulb', true],
         ['researcher.proposals.index', 'nav.proposals', 'document', true],
         ['researcher.projects.index', 'nav.projects', 'briefcase', true],
         ['researcher.manuscripts.create', 'nav.submit_paper', 'upload', true],
@@ -42,7 +39,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="frontend-actions min-h-full bg-ink-50 font-sans text-ink-900 antialiased">
+<body class="portal-shell min-h-full bg-ink-50 font-sans text-ink-900 antialiased">
 
 <div class="flex min-h-screen" x-data="{ sidebar: false }">
 
@@ -155,7 +152,8 @@
                     @endif
                 </a>
 
-                <x-portal-profile-menu :profile-url="route('researcher.profile')" :profile-label="__('researcher.nav.profile')"
+                <x-portal-profile-menu :logout-url="route('researcher.logout')" :logout-label="__('researcher.nav.logout')"
+                    :profile-url="route('researcher.profile')" :profile-label="__('researcher.nav.profile')"
                     class="flex items-center gap-2.5 rounded-xl border border-ink-200 py-1.5 pe-3 ps-1.5 transition hover:border-brand-300">
                     @if ($profile?->photo)
                         <img src="{{ Storage::url($profile->photo) }}" alt="" class="h-7 w-7 rounded-lg object-cover">

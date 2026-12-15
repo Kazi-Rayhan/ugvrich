@@ -30,6 +30,9 @@
               display:flex; flex-direction:column; gap:20px; color:var(--rd-text); }
         .dark .rd { --rd-border:rgba(255,255,255,.1); --rd-text:#f1f5f9; --rd-muted:#94a3b8; }
 
+        .rd-card, .rd-kpi { box-shadow:0 5px 18px -9px rgba(2,34,81,.16); }
+        .rd .rd-kpi { background-image:linear-gradient(135deg,rgba(23,155,124,.07),transparent 65%); flex-direction:row; align-items:center; flex-wrap:wrap; }
+        .rd .rd-kpi-icon { width:46px; height:46px; border-radius:14px; }
         .rd-card { background:#fff; border:1px solid var(--rd-border); border-radius:16px; }
         .dark .rd-card { background:rgb(24 24 27); }
         .rd-card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; border-bottom:1px solid var(--rd-border); }

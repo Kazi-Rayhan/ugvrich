@@ -91,7 +91,7 @@
         @media (min-width:64rem) { #expert-mobile-menu { display:none; } }
     </style>
 </head>
-<body class="frontend-actions min-h-screen bg-[#f4f7fa] font-sans text-ink-900 antialiased">
+<body class="portal-shell frontend-actions min-h-screen bg-[#f4f7fa] font-sans text-ink-900 antialiased">
     <div class="expert-shell grid min-h-screen lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)]">
         <aside class="expert-sidebar flex min-w-0 flex-col border-b border-ink-200 bg-white px-4 py-4 lg:sticky lg:top-0 lg:h-svh lg:overflow-y-auto lg:border-r lg:border-b-0 lg:px-5 lg:py-6">
             <a href="{{ route('expert.dashboard') }}" class="flex items-center gap-3 rounded-xl px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-teal-600">
@@ -192,11 +192,15 @@
                         <h1 class="font-display text-[17px] font-bold text-ink-950 sm:text-[19px]">{{ $pageTitle }}</h1>
                     </div>
                     <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
-                        <x-portal-access dashboards-only />
                         <a class="rounded-lg border border-ink-200 px-3 py-1.5 text-[13px] font-semibold text-ink-700 hover:bg-ink-50 focus-visible:outline-2 focus-visible:outline-teal-600"
                        lang="{{ app()->isLocale('bn') ? 'en' : 'bn' }}" href="{{ url((app()->isLocale('bn') ? '/en/' : '/').$localPath) }}">
                         {{ app()->isLocale('bn') ? 'English' : __('consultancy_engagement.language_bn') }}
                         </a>
+                        <x-portal-profile-menu :profile-url="route($application->signed_at ? 'expert.profile.show' : 'expert.onboarding')"
+                            :profile-label="__('consultancy_engagement.'.($application->signed_at ? 'profile' : 'onboarding_nav'))"
+                            :logout-url="route('researcher.logout')" :logout-label="__('consultancy_engagement.sign_out')">
+                            <span class="account-initials bg-teal-100 text-teal-900">{{ mb_strtoupper(mb_substr($profileName, 0, 1)) }}</span>
+                        </x-portal-profile-menu>
                     </div>
                 </div>
             </header>

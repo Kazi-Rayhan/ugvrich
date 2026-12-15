@@ -3,6 +3,7 @@
 return [
     'dashboards' => 'Your dashboards',
     'explore_roles' => 'Explore roles',
+    'role_invitation' => 'Interested in another role?',
     'client' => 'Client dashboard',
     'researcher' => 'Researcher dashboard',
     'innovator' => 'Innovator dashboard',

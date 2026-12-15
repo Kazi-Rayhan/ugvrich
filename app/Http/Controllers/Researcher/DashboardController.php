@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Researcher;
 
 use App\Http\Controllers\Controller;
-use App\Models\ResearchIdea;
+use App\Models\Project;
+use App\Models\ResearchManuscript;
+use App\Models\ResearchProposal;
+use App\Models\ResearchReview;
 use Illuminate\Http\Request;
 
 /** The portal's front page: where everything stands, and what to do next. */
@@ -14,23 +17,21 @@ class DashboardController extends Controller
         $user = $request->user();
         $profile = $user->profile();
 
-        $ideas = ResearchIdea::ownedBy($user)->latest()->get();
+        $proposals = ResearchProposal::ownedBy($user);
 
         return view('researcher.dashboard', [
             'profile' => $profile,
             'completion' => $profile->completion(),
             'checklist' => $profile->checklist(),
-            'ideas' => $ideas,
+            'proposals' => (clone $proposals)->latest()->take(5)->get(),
             'counts' => [
-                'ideas' => $ideas->count(),
-                'ideas_approved' => $ideas->where('status', ResearchIdea::APPROVED)->count(),
-                'proposals' => 0,
-                'projects' => 0,
-                'papers' => 0,
+                'proposals' => $proposals->count(),
+                'projects' => Project::where('user_id', $user->id)->count(),
+                'papers' => ResearchManuscript::ownedBy($user)->count(),
             ],
-            // Every review on this researcher's ideas, newest first.
-            'activity' => $ideas->flatMap->reviews->sortByDesc('created_at')->take(6),
-            'notifications' => $user->unreadNotifications()->take(5)->get(),
+            'activity' => ResearchReview::whereHasMorph('reviewable', ResearchProposal::class,
+                fn ($query) => $query->ownedBy($user)
+            )->latest()->take(6)->get(),
         ]);
     }
 }

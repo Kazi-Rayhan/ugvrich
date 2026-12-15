@@ -1,24 +1,24 @@
 @php
     /* Imports live above the component tag: the slot compiles to a closure,
        and PHP will not accept a `use` import inside one. */
-    use App\Models\ResearchIdea;
+    use App\Models\ResearchProposal;
 @endphp
 
 <x-layouts.researcher :title="__('researcher.nav.dashboard')">
 
     @php
         $user = auth()->user();
-        $statuses = ResearchIdea::statuses();
+        $statuses = ResearchProposal::statuses();
     @endphp
 
-    <div class="space-y-7">
+    <div class="research-overview space-y-7">
 
         @if (session('researcher_registered'))
             <p role="status" class="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-800">{{ __('researcher.registration_welcome.confirmation') }}</p>
         @endif
 
         {{-- Greeting --}}
-        <div>
+        <div class="research-welcome">
             <h2 class="font-display text-[23px] font-bold tracking-tight text-ink-950 sm:text-[27px]">
                 {{ __('researcher.dashboard.welcome', ['name' => \Illuminate\Support\Str::of($user->name)->words(1, '')]) }}
             </h2>
@@ -68,54 +68,53 @@
         @endif
 
         {{-- The numbers --}}
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-3">
             @foreach ([
-                ['ideas', $counts['ideas'], 'lightbulb', route('researcher.ideas.index')],
-                ['proposals', $counts['proposals'], 'document', null],
-                ['projects', $counts['projects'], 'briefcase', null],
-                ['papers', $counts['papers'], 'academic', null],
+                ['proposals', $counts['proposals'], 'document', route('researcher.proposals.index')],
+                ['projects', $counts['projects'], 'briefcase', route('researcher.projects.index')],
+                ['papers', $counts['papers'], 'academic', route('researcher.manuscripts.index')],
             ] as [$key, $value, $icon, $url])
-                <{{ $url ? 'a' : 'div' }} @if ($url) href="{{ $url }}" @endif
-                    class="group rounded-2xl border border-ink-100 bg-white p-5 transition duration-300 {{ $url ? 'hover:-translate-y-1 hover:border-brand-300' : '' }}">
+                <a href="{{ $url }}"
+                    class="group rounded-2xl border border-ink-100 bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-300">
                     <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-ink-50 text-ink-500 transition group-hover:bg-brand-50 group-hover:text-brand-600">
                         <x-ui-icon :name="$icon" class="h-[18px] w-[18px]" />
                     </span>
                     <p class="mt-4 font-numeric text-[30px] font-bold leading-none tabular-nums text-ink-950">{{ $value }}</p>
                     <p class="mt-2 text-[13px] font-medium text-ink-600">{{ __('researcher.dashboard.counts.'.$key) }}</p>
-                </{{ $url ? 'a' : 'div' }}>
+                </a>
             @endforeach
         </div>
 
         <div class="grid gap-6 lg:grid-cols-[1.4fr_0.6fr]">
 
-            {{-- Ideas so far --}}
+            {{-- Recent proposals --}}
             <div class="rounded-[1.5rem] border border-ink-100 bg-white">
                 <div class="flex items-center justify-between gap-4 border-b border-ink-100 px-6 py-4">
-                    <p class="font-display text-[15.5px] font-bold text-ink-950">{{ __('researcher.ideas.title') }}</p>
-                    <a href="{{ route('researcher.ideas.create') }}" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:text-brand-600">
+                    <p class="font-display text-[15.5px] font-bold text-ink-950">{{ __('researcher.proposals.title') }}</p>
+                    <a href="{{ route('researcher.proposals.create') }}" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-brand-700 hover:text-brand-600">
                         <x-ui-icon name="plus" class="h-4 w-4" />
-                        {{ __('researcher.ideas.new') }}
+                        {{ __('researcher.proposals.new') }}
                     </a>
                 </div>
 
-                @if ($ideas->isEmpty())
+                @if ($proposals->isEmpty())
                     <div class="px-6 py-10 text-center">
-                        <p class="text-[14.5px] font-semibold text-ink-700">{{ __('researcher.ideas.none') }}</p>
-                        <p class="mx-auto mt-2 max-w-sm text-[13.5px] leading-relaxed text-ink-500">{{ __('researcher.ideas.none_lead') }}</p>
-                        <a href="{{ route('researcher.ideas.create') }}" class="btn-primary mt-6">
-                            {{ __('researcher.ideas.new') }} <x-ui-icon name="arrow-right" class="h-4 w-4" />
+                        <p class="text-[14.5px] font-semibold text-ink-700">{{ __('researcher.proposals.none') }}</p>
+                        <p class="mx-auto mt-2 max-w-sm text-[13.5px] leading-relaxed text-ink-500">{{ __('researcher.proposals.none_lead') }}</p>
+                        <a href="{{ route('researcher.proposals.create') }}" class="btn-primary mt-6">
+                            {{ __('researcher.proposals.new') }} <x-ui-icon name="arrow-right" class="h-4 w-4" />
                         </a>
                     </div>
                 @else
                     <ul class="divide-y divide-ink-100">
-                        @foreach ($ideas->take(5) as $idea)
+                        @foreach ($proposals as $proposal)
                             <li>
-                                <a href="{{ route('researcher.ideas.show', $idea) }}" class="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-ink-50/70">
+                                <a href="{{ route('researcher.proposals.show', $proposal) }}" class="flex items-center justify-between gap-4 px-6 py-4 transition hover:bg-ink-50/70">
                                     <span class="min-w-0">
-                                        <span class="block truncate text-[14px] font-semibold text-ink-950">{{ $idea->title }}</span>
-                                        <span class="mt-0.5 block text-[12.5px] text-ink-500">{{ $idea->department }} · {{ $idea->research_field }}</span>
+                                        <span class="block truncate text-[14px] font-semibold text-ink-950">{{ $proposal->title }}</span>
+                                        <span class="mt-0.5 block text-[12.5px] text-ink-500">{{ $proposal->department }} · {{ $proposal->research_field }}</span>
                                     </span>
-                                    <x-researcher-status :status="$idea->status" :labels="$statuses" />
+                                    <x-researcher-status :status="$proposal->status" :labels="$statuses" />
                                 </a>
                             </li>
                         @endforeach
