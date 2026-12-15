@@ -89,14 +89,14 @@
                         <input name="confirmed_on" type="date" required value="{{ old('confirmed_on') }}" max="{{ now()->addYear()->toDateString() }}" class="{{ $input }}" @if ($confirmErrors->has('confirmed_on')) aria-invalid="true" @endif>
                         @if ($confirmErrors->has('confirmed_on'))<span class="text-[13px] font-medium text-rose-700">{{ $confirmErrors->first('confirmed_on') }}</span>@endif
                     </label>
-                    @if ($programme->reward_minor === null)
+                    @if ($lead->rewardDueMinor() === null)
                         <label class="grid gap-1.5 text-[14px] font-semibold text-ink-800">
                             {{ __('affiliate_manage.lead.reward') }}
                             <input name="reward" type="number" min="1" step="0.01" inputmode="decimal" required value="{{ old('reward') }}" class="{{ $input }}" @if ($confirmErrors->has('reward')) aria-invalid="true" @endif>
                             @if ($confirmErrors->has('reward'))<span class="text-[13px] font-medium text-rose-700">{{ $confirmErrors->first('reward') }}</span>@endif
                         </label>
                     @else
-                        <p class="text-[15px] font-semibold text-ink-900">{{ __('affiliate_manage.lead.fixed_reward', ['amount' => Affiliate::money($programme->reward_minor)]) }}</p>
+                        <p class="text-[15px] font-semibold text-ink-900">{{ __('affiliate_manage.lead.fixed_reward', ['amount' => Affiliate::money($lead->rewardDueMinor())]) }}</p>
                     @endif
                     <p class="text-[13px] text-ink-600">{{ __('affiliate_manage.lead.confirm_hint') }}</p>
                     <button type="submit" class="{{ $button }} bg-teal-700 text-white hover:bg-teal-800">{{ __('affiliate_manage.lead.confirm') }}</button>

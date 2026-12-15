@@ -25,6 +25,30 @@ return [
         'GED' => 'General Education Department (GED)',
     ],
 
+    // UGV's programmes as ugv.edu.bd/courses lists them, by the Admission
+    // Ambassador level each earns at. A UGV lead names one of them.
+    'ugv_courses' => [
+        'undergraduate' => [
+            'B.Sc in Computer Science & Engineering (CSE)',
+            'B.Sc in Electrical & Electronic Engineering (EEE)',
+            'B.Sc in Civil Engineering (CE)',
+            'B.Sc in Mechanical Engineering (ME)',
+            'Bachelor of Business Administration (BBA)',
+            'Bachelor of Arts in English (Hons)',
+            'Bachelor of Arts in Islamic Studies',
+        ],
+        'masters' => [
+            'M.Sc in Computer Science & Engineering (1.5 years)',
+            'M.Sc in Computer Science & Engineering (2 years)',
+            'Master of Business Administration (MBA, 1 year)',
+            'Master of Business Administration (MBA, 2 years)',
+            'Executive Master of Business Administration (EMBA)',
+            'Master of Public Health (MPH)',
+            'Master of Arts in English (1 year)',
+            'Master of Arts in English (2 years)',
+        ],
+    ],
+
     // Department names as the research plan's own tables write them.
     'research_departments' => [
         'English' => 'English',

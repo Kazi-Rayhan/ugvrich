@@ -456,3 +456,328 @@ html, body { overflow-x: clip; }
     .earn-form__pair { grid-template-columns: minmax(0, 1fr); }
 }
 
+
+/* ------------------------------------------------------------------ admission ambassador
+ | The programme's own page (affiliate/ambassador.blade.php): the hero with
+ | four facts, the universities, points, steps beside the key dates, the lead
+ | stages, the rules, the code of conduct and the questions. */
+.amb-hero { padding-bottom: var(--space-2xl); }
+.amb-back { display: inline-flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-lg); font-size: var(--text-sm); text-decoration: none; }
+.amb-back:hover span { text-decoration: underline; text-underline-offset: 0.2em; }
+.amb-title { max-width: 16ch; }
+:lang(bn) .amb-title { max-width: 17ch; }
+.amb-hero__art img { animation: none; }
+.amb-h3 { font-size: var(--text-xl); font-weight: 700; line-height: 1.25; }
+
+.amb-facts {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: var(--space-xl) 0 0;
+    border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card);
+}
+.amb-fact { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-2xs); padding: var(--space-lg); min-width: 0; }
+.amb-fact + .amb-fact { border-left: 1px solid var(--color-rule); }
+.amb-fact dt { font-size: var(--text-sm); color: var(--color-muted); }
+.amb-fact dd { margin: 0; font: 800 var(--text-2xl)/1.15 var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.amb-fact:first-child dd { color: var(--color-accent); }
+.amb-fact dd.amb-fact__dates { font-size: var(--text-lg); font-weight: 700; line-height: 1.35; }
+
+.amb-unis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); margin: 0; padding: 0; list-style: none; }
+.amb-uni { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-xl); }
+.amb-uni--here { border-color: var(--color-accent-line); background: var(--color-accent-wash); box-shadow: none; }
+.amb-uni__name { font-size: var(--text-title); font-weight: 700; line-height: 1.3; }
+.amb-uni__name a { color: inherit; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.2em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.amb-uni__name a:hover { text-decoration-color: currentColor; }
+.amb-uni__text { color: var(--color-ink-2); max-width: 48ch; }
+.amb-uni__here { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-accent-2); }
+.amb-uni__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); margin-top: auto; padding-top: var(--space-sm); }
+
+.amb-about { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); row-gap: var(--space-xl); align-items: start; }
+.amb-about__text { grid-column: 1 / span 6; min-width: 0; }
+/* The about text widens when it stands alone; beside it, a picture or the members' points table. */
+.amb-about__text:only-child { grid-column: 1 / span 8; }
+.amb-art { margin: 0; min-width: 0; }
+.amb-art img { display: block; width: 100%; height: auto; }
+.amb-art--about { grid-column: 8 / -1; align-self: center; }
+.amb-art--how { grid-column: 9 / -1; position: sticky; top: var(--space-3xl); max-width: 26rem; }
+.amb-rules__art { display: block; width: min(100%, 26rem); height: auto; margin-top: var(--space-xl); }
+.amb-about__text > section { margin-top: 0; }
+.amb-about__text h2 { font-size: var(--text-section); font-weight: 800; line-height: 1.1; letter-spacing: var(--tracking-display); }
+:lang(bn) .amb-about__text h2 { line-height: 1.35; letter-spacing: 0; }
+.amb-about__text p { font-size: var(--text-lead); color: var(--color-ink-2); }
+.amb-points { grid-column: 8 / -1; padding: var(--space-xl); }
+.amb-points__lede { margin-top: var(--space-xs); color: var(--color-ink-2); }
+.amb-table { width: 100%; margin-top: var(--space-lg); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.amb-table th, .amb-table td { padding: var(--space-sm) var(--space-xs); border-bottom: 1px solid var(--color-rule); text-align: left; }
+.amb-table thead th { padding-top: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
+.amb-table tbody th { font-weight: 600; }
+.amb-table__where { display: block; font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
+.amb-table tbody td { font: 700 var(--text-lg)/1.3 var(--font-display); }
+.amb-table tbody td:last-child { color: var(--color-accent-2); }
+.amb-table tbody tr:last-child > * { border-bottom: 0; }
+
+.amb-how { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); row-gap: var(--space-xl); align-items: start; }
+.amb-how__steps { grid-column: 1 / span 7; }
+.amb-path { margin-top: var(--space-xl); }
+.amb-step { color: var(--color-ink); font-size: var(--text-lg); line-height: 1.5; }
+
+.amb-stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; counter-reset: none; }
+.amb-stage { position: relative; display: grid; align-content: start; gap: var(--space-xs); padding: var(--space-lg); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-surface); }
+.amb-stage__num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--color-accent-wash); font: 700 var(--text-md)/1 var(--font-display); color: var(--color-accent); }
+.amb-stage:last-child { border-color: var(--color-accent-line); }
+.amb-stage:last-child .amb-stage__num { background: var(--color-accent); color: var(--color-accent-ink); }
+.amb-stage__title { margin-top: var(--space-xs); font-size: var(--text-lg); font-weight: 700; line-height: 1.3; }
+.amb-stage p { font-size: var(--text-sm); color: var(--color-ink-2); }
+
+.amb-rules { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); row-gap: var(--space-xl); }
+.amb-rules > :first-child { grid-column: 1 / span 5; }
+.amb-rules > :last-child { grid-column: 7 / -1; }
+.amb-rules > :only-child { grid-column: 1 / -1; }
+.amb-rules__lede { margin-top: var(--space-md); max-width: 44ch; font-size: var(--text-lead); color: var(--color-ink-2); }
+.amb-list { display: grid; gap: var(--space-sm); margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
+.amb-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--space-sm); align-items: start; padding-bottom: var(--space-sm); border-bottom: 1px solid var(--color-rule); color: var(--color-ink-2); }
+.amb-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.amb-list svg { margin-top: 0.3em; color: var(--color-accent); }
+
+.amb-conduct { grid-column: 6 / -1; display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.amb-conduct li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: var(--space-md); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-control); background: var(--color-surface); border: 1px solid var(--color-rule); }
+.amb-conduct__num { font: 700 var(--text-lg)/1.5 var(--font-display); color: var(--color-accent); font-variant-numeric: tabular-nums; }
+.amb-conduct p { color: var(--color-ink); }
+
+/* Two programmes on the Earn with us page: two wide cards. */
+.earn-grid--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.earn-grid--two .earn-pcard__media { aspect-ratio: 2 / 1; }
+
+@media (max-width: 60rem) {
+    .amb-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .amb-fact:nth-child(3) { border-left: 0; }
+    .amb-fact:nth-child(n + 3) { border-top: 1px solid var(--color-rule); }
+    .amb-about__text, .amb-about__text:only-child, .amb-points, .amb-how__steps, .amb-art--about, .amb-art--how, .amb-rules > :first-child, .amb-rules > :last-child, .amb-conduct { grid-column: 1 / -1; }
+    .amb-art--about, .amb-art--how { position: static; justify-self: center; width: min(100%, 22rem); }
+    .amb-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .amb-stage:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 40rem) {
+    .earn-grid--two { grid-template-columns: minmax(0, 1fr); }
+    .amb-facts { grid-template-columns: minmax(0, 1fr); }
+    .amb-fact + .amb-fact { border-left: 0; border-top: 1px solid var(--color-rule); }
+    .amb-fact { padding: var(--space-md); }
+    .amb-unis, .amb-stages { grid-template-columns: minmax(0, 1fr); }
+    .amb-uni, .amb-points { padding: var(--space-lg); }
+    .amb-conduct li { padding: var(--space-md); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .amb-uni__name a { transition: none; }
+}
+
+/* ------------------------------------------------------------------ premium finish
+ | One layer over everything above: finer hairlines, layered shadows with a lit
+ | top edge, a gold rule over each section heading, a lit primary button, glass
+ | for the quiet controls, gold on hover, and one deep navy band per page. No
+ | structure changes; every colour is a token. */
+[data-theme="earn"] {
+    --color-accent-hi: #3d833d;
+    --color-gold-wash: #fbf4dd;
+    --color-gold-line: rgb(227 179 63 / 0.5);
+    --color-hairline: rgb(2 34 81 / 0.09);
+    --color-hairline-2: rgb(2 34 81 / 0.16);
+    --color-highlight: rgb(255 255 255 / 0.75);
+    --color-highlight-soft: rgb(255 255 255 / 0.2);
+    --color-glass: rgb(253 254 252 / 0.74);
+    --color-glow-gold: rgb(242 205 107 / 0.2);
+    --color-navy-deep: #011530;
+    --color-on-navy-line: rgb(246 248 251 / 0.12);
+    --color-on-navy-fill: rgb(246 248 251 / 0.06);
+    --color-on-navy-fill-2: rgb(246 248 251 / 0.1);
+    --grad-accent: linear-gradient(180deg, var(--color-accent-hi), var(--color-accent-2));
+    --grad-accent-hover: linear-gradient(180deg, var(--color-accent), var(--color-accent-2));
+    --grad-gold: linear-gradient(90deg, var(--color-gold-2), var(--color-gold));
+    --grad-edge: linear-gradient(90deg, var(--color-accent), var(--color-gold-2));
+    --shadow-card: inset 0 1px 0 var(--color-highlight), 0 1px 2px rgb(2 34 81 / 0.04), 0 14px 36px -18px rgb(2 34 81 / 0.18);
+    --shadow-lift: inset 0 1px 0 var(--color-highlight), 0 2px 6px rgb(2 34 81 / 0.05), 0 34px 64px -30px rgb(2 34 81 / 0.32);
+    --shadow-btn: inset 0 1px 0 var(--color-highlight-soft), 0 1px 2px rgb(2 34 81 / 0.12), 0 12px 28px -14px var(--color-btn-shadow);
+    --shadow-btn-hover: inset 0 1px 0 var(--color-highlight-soft), 0 2px 4px rgb(2 34 81 / 0.12), 0 18px 36px -16px var(--color-btn-shadow);
+    --color-shade-hair: rgb(2 34 81 / 0.04);
+    --color-shade-1: rgb(2 34 81 / 0.12);
+    --color-shade-2: rgb(2 34 81 / 0.25);
+    --color-shade-inset: rgb(2 34 81 / 0.08);
+    --color-media-fade: rgb(1 21 48 / 0.35);
+    --color-panel-shadow: rgb(1 21 48 / 0.55);
+    --radius-card: 24px;
+    --tracking-display: -0.03em;
+}
+@media (max-width: 40rem) { .earn { --radius-card: 18px; } }
+
+/* Type: each section heading carries a short gold rule. */
+.earn-display { font-weight: 800; }
+.earn-section .earn-h2::before,
+.earn-close .earn-h2::before {
+    content: ""; display: block; width: 44px; height: 3px; margin-bottom: var(--space-md);
+    border-radius: var(--radius-pill); background: var(--grad-gold);
+}
+.earn .earn-head--center .earn-h2::before { margin-inline: auto; }
+.earn ::selection { background: var(--color-gold-wash); }
+
+/* Sections: tinted bands lit from the top with a trace of gold, edged in hairlines. */
+.earn-section--tint {
+    background: radial-gradient(56rem 20rem at 50% 0%, var(--color-glow-gold), transparent 70%), var(--color-paper-2);
+    border-block: 1px solid var(--color-hairline);
+}
+
+/* Hero: a warm glow behind the illustration. */
+.earn-hero {
+    background:
+        radial-gradient(30rem 22rem at 74% 52%, var(--color-glow-gold), transparent 70%),
+        radial-gradient(60rem 30rem at 85% 10%, var(--color-wash-blue), transparent 60%),
+        radial-gradient(50rem 28rem at 0% 70%, var(--color-wash-green), transparent 60%),
+        var(--color-paper);
+}
+
+/* Buttons: the primary is lit from above and lifts on hover; the quiet one is glass. */
+.earn-btn:not(.earn-btn--quiet) { background: var(--grad-accent); border-color: var(--color-accent-2); box-shadow: var(--shadow-btn); transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.earn-btn:not(.earn-btn--quiet):hover { background: var(--grad-accent-hover); box-shadow: var(--shadow-btn-hover); transform: translateY(-1px); }
+.earn-btn:not(.earn-btn--quiet):active { transform: translateY(1px); box-shadow: var(--shadow-btn); }
+.earn-btn--lg:not(.earn-btn--quiet) { box-shadow: var(--shadow-btn); }
+.earn-btn--quiet, .earn-btn--quiet.earn-btn--lg { background: var(--color-glass); border-color: var(--color-hairline-2); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 var(--color-highlight), 0 1px 2px var(--color-shade-hair); }
+.earn-btn--quiet:hover { background: var(--color-surface); border-color: var(--color-gold-line); }
+
+/* Cards: hairline edges, a lit top, gold on hover. */
+.earn-card, .earn-proc, .earn-term, .amb-stage, .amb-conduct li { border-color: var(--color-hairline); }
+.earn-pcard:hover { border-color: var(--color-gold-line); }
+/* A green-to-gold edge draws across the top of a card under the pointer. */
+.earn-pcard::before, .amb-uni::before {
+    content: ""; position: absolute; inset: 0 0 auto; z-index: 2; height: 3px;
+    background: var(--grad-edge); pointer-events: none; transform: scaleX(0); transform-origin: left center;
+    transition: transform var(--dur-medium) var(--ease-out);
+}
+.earn-pcard:hover::before, .earn-pcard:focus-within::before, .amb-uni:hover::before, .amb-uni--here::before { transform: scaleX(1); }
+.earn-pcard__media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, var(--color-media-fade)); pointer-events: none; }
+.earn-chip { z-index: 1; background: var(--color-glass); border: 1px solid var(--color-highlight); backdrop-filter: blur(10px); }
+.earn-pcard__foot { border-top-style: solid; border-top-color: var(--color-hairline); }
+.earn-pcard__reward svg { color: var(--color-gold-2); }
+
+/* Folds: gold marks the open one. */
+.earn-term { box-shadow: inset 0 1px 0 var(--color-highlight); }
+.earn-term:hover { border-color: var(--color-hairline-2); }
+.earn-term[open] { border-color: var(--color-gold-line); box-shadow: var(--shadow-card); }
+.earn-fold summary::after, .earn-term summary::after { background: var(--color-surface); border: 1px solid var(--color-accent-line); }
+.earn-fold[open] summary::after, .earn-term[open] summary::after { border-color: var(--color-accent); }
+
+/* Steps: numbers in a gold-ringed coin. */
+.earn-step__num { background: var(--color-surface); border-color: var(--color-gold-line); color: var(--color-accent-2); box-shadow: 0 6px 14px -8px var(--color-shade-2); }
+.earn-step:not(:last-child)::after { background: linear-gradient(var(--color-gold-line), var(--color-hairline)); }
+
+/* Closing panel: deep navy, a gold glow, a faint grid and a gold hairline edge. */
+.earn-close__panel {
+    background:
+        radial-gradient(38rem 22rem at 100% 0%, var(--color-glow-navy), transparent 70%),
+        radial-gradient(30rem 18rem at 0% 100%, var(--color-glow-gold), transparent 70%),
+        linear-gradient(160deg, var(--color-navy), var(--color-navy-deep));
+    box-shadow: inset 0 0 0 1px var(--color-on-navy-line), 0 40px 80px -40px var(--color-panel-shadow);
+}
+.earn-close__panel::before {
+    content: ""; position: absolute; inset: 0; z-index: -2;
+    background-image: linear-gradient(var(--color-on-navy-fill) 1px, transparent 1px), linear-gradient(90deg, var(--color-on-navy-fill) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 60% 80% at 80% 50%, var(--color-ink) 20%, transparent 75%);
+}
+.earn-close__form .earn-input { box-shadow: inset 0 1px 2px var(--color-shade-inset); }
+
+/* Admission Ambassador. */
+.amb-uni { position: relative; overflow: hidden; transition: transform var(--dur-medium) var(--ease-out), box-shadow var(--dur-medium) var(--ease-out), border-color var(--dur-medium) var(--ease-out); }
+.amb-uni:hover { transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--color-gold-line); }
+.amb-uni--here { background: linear-gradient(160deg, var(--color-accent-wash), var(--color-surface) 70%); }
+.amb-facts { border-color: var(--color-hairline); }
+.amb-fact dd { color: var(--color-ink); }
+.amb-fact:first-child dd { color: var(--color-accent-2); }
+.amb-points { border-color: var(--color-gold-line); background: linear-gradient(170deg, var(--color-gold-wash), var(--color-surface) 45%); }
+.amb-table tbody td:last-child { color: var(--color-accent-2); }
+.amb-conduct li { box-shadow: inset 0 1px 0 var(--color-highlight); }
+.amb-conduct__num { color: var(--color-gold-2); }
+.amb-list svg { color: var(--color-gold-2); }
+
+/* The lead stages: the page's one deep navy band, with glass cards. */
+.earn-section--navy {
+    --color-focus: var(--color-gold);
+    background:
+        radial-gradient(44rem 20rem at 85% 0%, var(--color-glow-navy), transparent 70%),
+        radial-gradient(36rem 18rem at 0% 100%, var(--color-glow-gold), transparent 70%),
+        linear-gradient(170deg, var(--color-navy), var(--color-navy-deep));
+    color: var(--color-navy-ink);
+}
+.earn-section--navy .earn-h2 { color: var(--color-navy-ink); }
+.earn-section--navy .earn-head p { color: var(--color-navy-muted); }
+.earn-section--navy .amb-stage { background: var(--color-on-navy-fill); border-color: var(--color-on-navy-line); backdrop-filter: blur(6px); }
+.earn-section--navy .amb-stage__title { color: var(--color-navy-ink); }
+.earn-section--navy .amb-stage p { color: var(--color-navy-muted); }
+.earn-section--navy .amb-stage__num { background: var(--color-on-navy-fill-2); color: var(--color-gold); }
+.earn-section--navy .amb-stage:last-child { border-color: var(--color-gold-line); }
+.earn-section--navy .amb-stage:last-child .amb-stage__num { background: var(--grad-gold); color: var(--color-gold-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+    .earn-btn:not(.earn-btn--quiet), .earn-pcard::before, .amb-uni::before, .amb-uni { transition: none; }
+    .earn-btn:not(.earn-btn--quiet):hover, .amb-uni:hover { transform: none; }
+}
+
+/* ------------------------------------------------------------------ in the PR dashboard
+ | The Admission Ambassador page inside the dashboard's column: each band
+ | becomes a rounded panel with a gap between, the type a step smaller, the
+ | wrap as wide as the column. overflow: clip keeps the sticky art working. */
+.earn--embedded {
+    --gutter: clamp(20px, 3.2vw, 48px); --section-gap: 56px;
+    --text-display: clamp(2rem, 1.8vw + 1.25rem, 3.25rem);
+    --text-section: clamp(1.5rem, 1vw + 1.05rem, 2.25rem);
+    display: grid; gap: var(--space-lg); background: none;
+}
+.earn--embedded .earn-wrap { max-width: none; }
+.earn--embedded > section { border-radius: var(--radius-card); overflow: clip; border: 1px solid var(--color-hairline); }
+.earn--embedded > .earn-section:not(.earn-section--tint, .earn-section--navy) { background: var(--color-surface); }
+.earn--embedded > .earn-section--tight { padding-top: var(--section-gap); }
+.earn--embedded > .earn-section--navy { border-color: var(--color-on-navy-line); }
+.earn--embedded .earn-hero { padding-block: var(--space-2xl); box-shadow: var(--shadow-card); }
+.earn--embedded .earn-hero::after { display: none; }
+.earn--embedded > .earn-close { padding: 0; border: 0; background: none; overflow: visible; }
+.earn--embedded > .earn-close .earn-wrap { padding: 0; }
+.earn--embedded .earn-split__head, .earn--embedded .amb-art--how { top: var(--space-lg); }
+
+/* ------------------------------------------------------------------ featured on the dashboard home */
+.earn.amb-feature-wrap { background: none; }
+.amb-feature {
+    position: relative; overflow: clip;
+    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--space-xl); align-items: center;
+    padding: var(--space-xl); border: 1px solid var(--color-gold-line); border-radius: var(--radius-card);
+    background: radial-gradient(30rem 18rem at 85% 45%, var(--color-glow-gold), transparent 70%), linear-gradient(160deg, var(--color-gold-wash), var(--color-surface) 55%);
+    box-shadow: var(--shadow-card);
+}
+.amb-feature__badge {
+    display: inline-flex; align-items: center; gap: var(--space-2xs); padding: var(--space-2xs) var(--space-sm);
+    border-radius: var(--radius-pill); background: var(--color-navy); color: var(--color-gold);
+    font-size: var(--text-sm); font-weight: 600; line-height: 1.4;
+}
+.amb-feature__title { margin-top: var(--space-md); font-size: var(--text-2xl); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+:lang(bn) .amb-feature__title { line-height: 1.4; letter-spacing: 0; }
+.amb-feature__title a { color: inherit; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.18em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.amb-feature__title a:hover { text-decoration-color: currentColor; }
+.amb-feature__text { margin-top: var(--space-sm); max-width: 54ch; color: var(--color-ink-2); }
+.amb-feature__list { display: grid; gap: var(--space-xs); margin: var(--space-lg) 0 0; padding: 0; list-style: none; }
+.amb-feature__item {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2xs) var(--space-md);
+    padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-hairline); border-radius: var(--radius-control);
+    background: var(--color-glass); box-shadow: inset 0 1px 0 var(--color-highlight);
+}
+.amb-feature__name { font-weight: 600; color: var(--color-ink); }
+.amb-feature__status { display: inline-flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+.amb-feature__status--in { font-weight: 600; color: var(--color-accent-2); }
+.amb-feature__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-lg); }
+.amb-feature__art { margin: 0; justify-self: center; width: min(100%, 24rem); }
+.amb-feature__art img { display: block; width: 100%; height: auto; }
+
+@media (max-width: 60rem) {
+    .amb-feature { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+    .amb-feature__art { order: -1; width: min(100%, 16rem); }
+}
+@media (max-width: 40rem) {
+    .amb-feature { padding: var(--space-lg); }
+    .amb-feature__actions .earn-btn, .amb-feature__actions form { flex: 1 1 100%; }
+    .amb-feature__actions form .earn-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .amb-feature__title a { transition: none; } }
+@media (min-width: 60.001rem) { .earn--embedded .amb-points { grid-column: 7 / -1; } }

@@ -7,11 +7,13 @@ use App\Filament\Resources\AffiliateLeads\Pages\ListAffiliateLeads;
 use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -22,6 +24,8 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Where the Cell checks what partners refer. A lead only adds to a partner's
@@ -35,16 +39,21 @@ class AffiliateLeadResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'People & Partners';
 
-    protected static ?string $navigationLabel = 'Affiliate leads';
+    protected static ?string $navigationLabel = 'PR leads';
 
-    protected static ?string $modelLabel = 'affiliate lead';
+    protected static ?string $modelLabel = 'PR lead';
 
     protected static ?string $recordTitleAttribute = 'name';
 
-    /** Partner money: administrators only, not every reviewer the panel lets in. */
+    /** Partner money: only roles given the PR lead permissions (Roles in the admin). */
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->isAdmin();
+        return (bool) auth()->user()?->allowedTo('viewAny', AffiliateLead::class);
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return (bool) auth()->user()?->allowedTo('update', AffiliateLead::class);
     }
 
     public static function canCreate(): bool
@@ -69,23 +78,111 @@ class AffiliateLeadResource extends Resource
     public static function statusColor(string $status): string
     {
         return match ($status) {
-            AffiliateLead::REVIEW => 'info',
+            AffiliateLead::REVIEW, AffiliateLead::ADMITTED => 'info',
             AffiliateLead::CONFIRMED => 'primary',
             AffiliateLead::PAID => 'success',
-            AffiliateLead::NOT_CONFIRMED => 'danger',
+            AffiliateLead::NOT_CONFIRMED, AffiliateLead::CANCELLED => 'danger',
             default => 'warning',
         };
+    }
+
+    /** Admissions the office has confirmed and RICH has yet to verify. */
+    public static function getNavigationBadge(): ?string
+    {
+        $waiting = AffiliateLead::where('status', AffiliateLead::ADMITTED)->count();
+
+        return $waiting ? (string) $waiting : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return AffiliateLead::where('status', AffiliateLead::ADMITTED)->where('admitted_at', '<', now()->subDays(AffiliateLead::VERIFY_DAYS))->exists() ? 'danger' : 'warning';
+    }
+
+    /**
+     * Verify, mark invalid and cancel: the steps of proposal 6.3 after the
+     * Admission Office, shared by the table and the edit page.
+     *
+     * @return array<int, Action>
+     */
+    public static function stageActions(): array
+    {
+        $done = fn (string $title) => Notification::make()->success()->title($title)->send();
+        $move = function (AffiliateLead $record, array $from, array $changes): bool {
+            return DB::transaction(function () use ($record, $from, $changes) {
+                $lead = AffiliateLead::lockForUpdate()->findOrFail($record->id);
+                if (! in_array($lead->status, $from, true)) {
+                    return false;
+                }
+                $lead->update($changes);
+
+                return true;
+            });
+        };
+
+        return array_map(fn (Action $action) => $action->authorize(fn () => (bool) auth()->user()?->allowedTo('update', AffiliateLead::class)), [
+            Action::make('verify')->label('Verify and add points')->icon(Heroicon::OutlinedCheckBadge)->color('success')
+                ->visible(fn (AffiliateLead $record) => $record->status === AffiliateLead::ADMITTED)
+                ->requiresConfirmation()
+                ->modalDescription(fn (AffiliateLead $record) => $record->rewardDueMinor() === null
+                    ? 'This programme has no fixed reward: open the lead to set one.'
+                    : 'Adds '.($record->points !== null ? $record->points.' points, ' : '').'BDT '.number_format($record->rewardDueMinor() / 100).' to '.$record->affiliate->user->name.'’s wallet.')
+                ->action(function (AffiliateLead $record) use ($done, $move) {
+                    $reward = $record->rewardDueMinor();
+                    if ($reward === null || ! $record->affiliate->isVerified()) {
+                        Notification::make()->danger()->title($reward === null ? 'Set the reward on the lead first' : 'Verify the PR first')
+                            ->body($reward === null ? null : 'Their ID and age have not been checked yet, or they are blocked. Open PR partners.')->send();
+
+                        return;
+                    }
+                    if ($move($record, [AffiliateLead::ADMITTED], [
+                        'status' => AffiliateLead::PAID, 'reward_minor' => $reward, 'verified_by' => auth()->id(), 'reason' => null,
+                    ])) {
+                        $done('Verified: points added to the wallet');
+                    }
+                }),
+            Action::make('invalid')->label('Mark invalid')->icon(Heroicon::OutlinedXCircle)->color('danger')
+                ->visible(fn (AffiliateLead $record) => in_array($record->status, [AffiliateLead::PENDING, AffiliateLead::REVIEW, AffiliateLead::ADMITTED], true))
+                ->schema([TextInput::make('reason')->label('Reason shown to the PR')->required()->maxLength(255)])
+                ->action(function (AffiliateLead $record, array $data) use ($done, $move) {
+                    if ($move($record, [AffiliateLead::PENDING, AffiliateLead::REVIEW, AffiliateLead::ADMITTED], [
+                        'status' => AffiliateLead::NOT_CONFIRMED, 'reason' => $data['reason'], 'verified_by' => auth()->id(),
+                    ])) {
+                        $done('Marked invalid');
+                    }
+                }),
+            Action::make('cancel')->label('Admission cancelled')->icon(Heroicon::OutlinedArrowUturnLeft)->color('danger')
+                ->visible(fn (AffiliateLead $record) => $record->canBeCancelled())
+                ->modalDescription('The student cancelled or withdrew within '.AffiliateLead::CANCEL_DAYS.' days of admission. The reward leaves the wallet; anything already paid out is set against later earnings.')
+                ->schema([TextInput::make('reason')->label('Reason shown to the PR')->required()->maxLength(255)])
+                ->action(function (AffiliateLead $record, array $data) use ($done, $move) {
+                    if ($move($record, [AffiliateLead::CONFIRMED, AffiliateLead::PAID], [
+                        'status' => AffiliateLead::CANCELLED, 'reason' => $data['reason'], 'cancelled_at' => now(),
+                    ])) {
+                        $done('Admission cancelled; reward taken back');
+                    }
+                }),
+        ]);
     }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Referral')->columns(2)->schema([
+            Section::make('PR lead')->columns(2)->schema([
                 TextEntry::make('affiliate.user.name')->label('Partner')
                     ->state(fn (AffiliateLead $record) => $record->affiliate->user->name.' ('.$record->affiliate->code.')'),
                 TextEntry::make('programme')->formatStateUsing(fn (string $state) => static::programmeOptions()[$state] ?? $state),
+                TextEntry::make('reference')->label('Lead ID')->fontFamily('mono')->copyable(),
+                TextEntry::make('created_at')->label('Registered')->dateTime('j M Y, g:i a'),
                 TextEntry::make('name')->label('Lead'),
                 TextEntry::make('phone'),
+                TextEntry::make('level')->label('Level')->visible(fn (AffiliateLead $record) => filled($record->level))
+                    ->formatStateUsing(fn (AffiliateLead $record) => $record->levelLabel().($record->points !== null ? ' ('.$record->points.' points)' : '')),
+                TextEntry::make('affiliate_state')->label('PR check')->badge()
+                    ->state(fn (AffiliateLead $record) => $record->affiliate->verificationLabel())
+                    ->color(fn (AffiliateLead $record) => $record->affiliate->isVerified() ? 'success' : ($record->affiliate->isBlocked() ? 'danger' : 'warning')),
+                TextEntry::make('admitted_at')->label('Admission confirmed')->visible(fn (AffiliateLead $record) => $record->admitted_at !== null)
+                    ->formatStateUsing(fn (AffiliateLead $record) => $record->admitted_at->format('j M Y').($record->admitter ? ' by '.$record->admitter->name : '').'; verify by '.$record->verifyBy()->format('j M Y')),
                 TextEntry::make('interest')->label(fn (AffiliateLead $record) => $record->programmeRecord?->asks_course ? 'Department' : 'What they need')
                     ->visible(fn (AffiliateLead $record) => filled($record->interest)),
                 TextEntry::make('expected_on')->label('Expected date')->date()
@@ -105,7 +202,7 @@ class AffiliateLeadResource extends Resource
                     ->afterStateUpdated(function (?string $state, Get $get, Set $set, AffiliateLead $record) {
                         // Offer the programme's fixed reward when a lead is confirmed.
                         if (in_array($state, [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true) && blank($get('reward_minor'))) {
-                            $fixed = $record->programmeRecord?->reward_minor;
+                            $fixed = $record->rewardDueMinor();
                             $set('reward_minor', $fixed === null ? null : $fixed / 100);
                         }
                     }),
@@ -117,12 +214,12 @@ class AffiliateLeadResource extends Resource
                 DatePicker::make('confirmed_on')
                     ->label(fn (AffiliateLead $record) => $record->programmeRecord?->confirmLabel() ?? 'Confirmation date')
                     ->native(false)->displayFormat('j M Y')
-                    ->required(fn (Get $get) => in_array($get('status'), [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true))
-                    ->visible(fn (Get $get) => in_array($get('status'), [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true))
+                    ->required(fn (Get $get) => in_array($get('status'), AffiliateLead::DATED, true))
+                    ->visible(fn (Get $get) => in_array($get('status'), AffiliateLead::DATED, true))
                     ->helperText('The date that confirms this lead, such as the admission or deal closing date.'),
                 TextInput::make('reason')->label('Reason shown to the partner')->maxLength(255)->columnSpanFull()
-                    ->required(fn (Get $get) => $get('status') === AffiliateLead::NOT_CONFIRMED)
-                    ->visible(fn (Get $get) => $get('status') === AffiliateLead::NOT_CONFIRMED),
+                    ->required(fn (Get $get) => in_array($get('status'), [AffiliateLead::NOT_CONFIRMED, AffiliateLead::CANCELLED], true))
+                    ->visible(fn (Get $get) => in_array($get('status'), [AffiliateLead::NOT_CONFIRMED, AffiliateLead::CANCELLED], true)),
             ]),
         ]);
     }
@@ -131,15 +228,22 @@ class AffiliateLeadResource extends Resource
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['affiliate.user', 'programmeRecord']))
+            ->recordClasses(fn (AffiliateLead $record) => $record->isVerifyOverdue() ? 'bg-danger-50/60' : null)
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('affiliate.user.name')->label('Partner')->searchable()
                     ->description(fn (AffiliateLead $record) => $record->affiliate->code),
                 TextColumn::make('programme')->formatStateUsing(fn (string $state) => static::programmeOptions()[$state] ?? $state),
+                TextColumn::make('reference')->label('Lead ID')->searchable()->fontFamily('mono')->toggleable(),
                 TextColumn::make('name')->label('Lead')->searchable()->weight('semibold')
-                    ->description(fn (AffiliateLead $record) => $record->interest),
+                    ->description(fn (AffiliateLead $record) => collect([$record->levelLabel(), $record->interest])->filter()->implode(', ') ?: null),
                 TextColumn::make('phone')->searchable()->copyable(),
                 TextColumn::make('confirmed_on')->label('Confirmed on')->date('j M Y')->sortable()->toggleable()->placeholder('—'),
+                TextColumn::make('admitted_at')->label('Verify by')->sortable()->placeholder('—')
+                    ->state(fn (AffiliateLead $record) => $record->status === AffiliateLead::ADMITTED ? $record->verifyBy() : null)
+                    ->date('j M Y')
+                    ->color(fn (AffiliateLead $record) => $record->isVerifyOverdue() ? 'danger' : null)
+                    ->weight(fn (AffiliateLead $record) => $record->isVerifyOverdue() ? 'bold' : null),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state) => static::statusOptions()[$state] ?? $state)
                     ->color(fn (string $state) => static::statusColor($state)),
@@ -152,7 +256,7 @@ class AffiliateLeadResource extends Resource
                 SelectFilter::make('status')->options(static::statusOptions()),
                 SelectFilter::make('programme')->options(static::programmeOptions()),
             ])
-            ->recordActions([EditAction::make()]);
+            ->recordActions([...static::stageActions(), EditAction::make()]);
     }
 
     public static function getPages(): array

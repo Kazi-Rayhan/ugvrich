@@ -1216,7 +1216,7 @@
     75% { transform: perspective(480px) translate3d(0, -2px, 4px) rotateX(5deg); }
 }
 
-.frontend-actions :is(button, [role="button"], input[type="button"], input[type="submit"], .btn, .btn-primary, .btn-ghost, .btn-invert, .btn-lead, .rw-button, .idea-button, .wing-tile-button):not(.hero-action, .header-action, .login-pressable, .earn-btn, .earn-tab, :disabled, [aria-disabled="true"]) {
+.frontend-actions :is(button, [role="button"], input[type="button"], input[type="submit"], .btn, .btn-primary, .btn-ghost, .btn-invert, .btn-lead, .rw-button, .idea-button, .wing-tile-button):not(.hero-action, .header-action, .login-pressable, .earn-btn, .earn-tab, .pr-banner-close, :disabled, [aria-disabled="true"]) {
     --action-edge: #9daea4;
     --action-base: #596f62;
     --action-depth: 7px;

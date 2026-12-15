@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Affiliate;
 use App\Models\AffiliateEnrolment;
 use App\Models\AffiliateLead;
+use App\Models\AffiliateProgramme;
 use App\Models\AffiliateWithdrawal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -89,7 +90,7 @@ class AffiliateRegistrationTest extends TestCase
     {
         $user = User::factory()->create(['role' => User::INNOVATOR]);
 
-        $this->actingAs($user)->get('/en/earn-with-us/join')->assertOk()->assertSee('Add the affiliate role');
+        $this->actingAs($user)->get('/en/earn-with-us/join')->assertOk()->assertSee('Make this account a PR partner account too?');
         $this->actingAs($user)->post('/en/earn-with-us/join/account')->assertRedirect(route('en.affiliate.dashboard'));
 
         $this->assertTrue($user->fresh()->isAffiliate());
@@ -102,6 +103,23 @@ class AffiliateRegistrationTest extends TestCase
         $this->post('/en/earn-with-us/join/create', [
             'name' => 'Partner', 'phone' => '01700000000', 'password' => 'secret-pass', 'password_confirmation' => 'secret-pass',
         ]);
+
+        // PR details come first (proposal 6.1): ID, age, address, payout wallet and consent.
+        $this->get('/en/affiliate/dashboard')->assertSee('Add your PR details');
+        $this->post('/en/affiliate/dashboard/programmes', ['programme' => 'ambassador'])
+            ->assertRedirect(route('en.affiliate.profile'))->assertSessionHas('error');
+        $details = ['name' => 'Partner', 'phone' => '01700000000', 'participant_type' => 'outsider', 'identity_number' => '1990123456789',
+            'date_of_birth' => now()->subYears(17)->toDateString(), 'address' => 'Nathullabad, Barishal', 'payout_method' => 'nagad', 'payout_number' => '০১৮১১-২২২৩৩৩'];
+        $this->from('/en/affiliate/dashboard/profile')->put('/en/affiliate/dashboard/profile', $details)
+            ->assertSessionHasErrorsIn('profile', ['date_of_birth', 'agree']);
+        $this->assertSame('PRs must be 18 or over.', session('errors')->getBag('profile')->first('date_of_birth'));
+        $this->put('/en/affiliate/dashboard/profile', ['date_of_birth' => '1999-02-14', 'agree' => '1'] + $details)
+            ->assertSessionHasNoErrors();
+        $affiliate = Affiliate::sole();
+        $this->assertSame(['outsider', '01811222333', 'nagad'], [$affiliate->participant_type, $affiliate->payout_number, $affiliate->payout_method]);
+        $this->assertNotNull($affiliate->agreed_at);
+        $this->assertNull($affiliate->verified_at);
+        $this->get('/en/affiliate/dashboard/profile')->assertSee('NID or birth registration number')->assertSee('Waiting for verification');
 
         $this->from('/en/affiliate/dashboard/programmes')
             ->post('/en/affiliate/dashboard/programmes', ['programme' => 'ambassador'])
@@ -133,7 +151,7 @@ class AffiliateRegistrationTest extends TestCase
         $this->get('/en/earn-with-us/programmes/ambassador')->assertOk()
             ->assertSee('UGV Admission Ambassador Programme');
         $this->get('/earn-with-us/programmes/partnership')->assertOk()
-            ->assertSee('অ্যাফিলিয়েট পার্টনারশিপ প্রোগ্রাম');
+            ->assertSee('PR পার্টনারশিপ প্রোগ্রাম');
         $this->get('/en/earn-with-us/programmes/nonsense')->assertNotFound();
     }
 
@@ -148,23 +166,73 @@ class AffiliateRegistrationTest extends TestCase
         $this->actingAs($user)->get('/en/affiliate/dashboard/programmes/nonsense')->assertNotFound();
     }
 
-    public function test_a_lead_needs_a_joined_programme_and_a_department_for_ambassadors(): void
+    public function test_an_ambassador_lead_follows_the_programme_rules(): void
     {
         $user = $this->partner(['ambassador']);
-        $lead = ['name' => 'Rafi Ahmed', 'phone' => '01811 223344', 'expected_on' => '2027-01-15'];
+        $user->affiliate->update(['phone' => '01999 000111']);
+        [$school, $area] = AffiliateProgramme::firstWhere('slug', 'ambassador')->fields;
+        $lead = ['programme' => 'ambassador', 'name' => 'Rafi Ahmed', 'phone' => '01811 223344', 'level' => 'undergraduate', 'course' => 'B.Sc in Computer Science & Engineering (CSE)',
+            'answers' => [$school->id => 'Barishal Zilla School', $area->id => 'Barishal Sadar']];
 
-        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', $lead + ['programme' => 'partnership'])
+        // The programme runs from 21 December 2026 to 31 March 2027.
+        $this->travelTo('2026-12-20 10:00');
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', $lead)->assertSessionHasErrorsIn('lead', 'programme');
+        $this->assertStringContainsString('opens on 21 December 2026', session('errors')->getBag('lead')->first('programme'));
+
+        $this->travelTo('2027-01-10 10:00');
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', ['programme' => 'partnership'] + $lead)
             ->assertSessionHasErrorsIn('lead', 'programme');
-        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', $lead + ['programme' => 'ambassador'])
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', array_diff_key($lead, ['level' => 1, 'course' => 1, 'answers' => 1]))
+            ->assertSessionHasErrorsIn('lead', ['level', 'course', $school->ruleKey(), $area->ruleKey()]);
+        // The course is one of UGV's programmes at the chosen level.
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', ['course' => 'Master of Public Health (MPH)'] + $lead)
             ->assertSessionHasErrorsIn('lead', 'course');
-
-        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', $lead + ['programme' => 'ambassador', 'course' => 'CSE'])
-            ->assertRedirect(route('en.affiliate.leads.index'));
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', $lead)
+            ->assertSessionHasNoErrors()->assertRedirect(route('en.affiliate.leads.index'));
 
         $saved = AffiliateLead::sole();
-        $this->assertSame('CSE', $saved->interest);
+        $this->assertSame(['undergraduate', 100, 'B.Sc in Computer Science & Engineering (CSE)', '01811223344'], [$saved->level, $saved->points, $saved->interest, $saved->phone_key]);
+        $this->assertSame('LD-270110-'.str_pad((string) $saved->id, 4, '0', STR_PAD_LEFT), $saved->reference);
+        $this->assertSame(100000, $saved->rewardDueMinor());
         $this->assertSame(AffiliateLead::PENDING, $saved->status);
         $this->actingAs($user)->get('/en/affiliate/dashboard/leads')->assertSee('Rafi Ahmed');
+
+        // One lead per mobile number, however it is written; and never your own number.
+        $other = $this->partner(['ambassador']);
+        $this->actingAs($other)->post('/en/affiliate/dashboard/leads', ['phone' => '+880 ১৮১১-২২৩৩৪৪'] + $lead)
+            ->assertSessionHasErrorsIn('lead', 'phone');
+        $this->assertStringContainsString('already registered', session('errors')->getBag('lead')->first('phone'));
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', ['phone' => '01999000111'] + $lead)
+            ->assertSessionHasErrorsIn('lead', 'phone');
+        $this->assertSame('You cannot register yourself as a lead.', session('errors')->getBag('lead')->first('phone'));
+
+        // A master's lead is worth 50 points; after 31 March 2027 no more leads.
+        $this->actingAs($other)->post('/en/affiliate/dashboard/leads', ['phone' => '01700 111222', 'level' => 'masters', 'course' => 'Master of Public Health (MPH)'] + $lead)->assertSessionHasNoErrors();
+        $this->assertSame(50000, AffiliateLead::latest('id')->first()->rewardDueMinor());
+        $this->travelTo('2027-04-01 09:00');
+        $this->actingAs($other)->post('/en/affiliate/dashboard/leads', ['phone' => '01700 333444'] + $lead)
+            ->assertSessionHasErrorsIn('lead', 'programme');
+    }
+
+    public function test_a_kingston_lead_earns_one_rate_for_any_class(): void
+    {
+        $user = $this->partner(['kingston-ambassador']);
+        $fields = AffiliateProgramme::firstWhere('slug', 'kingston-ambassador')->fields;
+        $answers = $fields->mapWithKeys(fn ($field) => [$field->id => 'Barishal'])->all();
+        // A school: the form asks for the class, never a university department.
+        $this->assertSame('Class for admission', $fields->first()->label);
+        $this->actingAs($user)->get('/en/affiliate/dashboard/programmes/kingston-ambassador')->assertOk()
+            ->assertSee('Class for admission')->assertDontSee('name="course"', escape: false);
+
+        $this->travelTo('2027-01-10 10:00');
+        // No level is sent: Kingston, a school, pays 80 points for any class.
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', [
+            'programme' => 'kingston-ambassador', 'name' => 'Mitu Rahman', 'phone' => '01799 887766', 'answers' => $answers,
+        ])->assertSessionHasNoErrors();
+
+        $saved = AffiliateLead::sole();
+        $this->assertSame(['admission', 80, 80000], [$saved->level, $saved->points, $saved->rewardDueMinor()]);
+        $this->actingAs($user)->get('/en/affiliate/dashboard/leads')->assertSee('Any class (Play to Class 5)');
     }
 
     public function test_only_paid_rewards_can_be_withdrawn_and_once_per_request(): void
@@ -175,12 +243,10 @@ class AffiliateRegistrationTest extends TestCase
         $affiliate->leads()->create(['programme' => 'ambassador', 'name' => 'B', 'phone' => '017', 'status' => AffiliateLead::CONFIRMED, 'reward_minor' => 900000]);
         $this->assertSame(500000, $affiliate->balanceMinor());
 
-        $request = ['method' => 'bkash', 'number' => '01711000000', 'holder' => 'Rafi Ahmed', 'request_key' => (string) Str::uuid()];
+        $request = ['request_key' => (string) Str::uuid()];
 
         $this->actingAs($user)->post('/en/affiliate/dashboard/wallet/withdrawals', ['amount' => 6000] + $request)
             ->assertSessionHasErrorsIn('withdraw', 'amount');
-        $this->actingAs($user)->post('/en/affiliate/dashboard/wallet/withdrawals', ['amount' => 3000, 'number' => '12345'] + $request)
-            ->assertSessionHasErrorsIn('withdraw', 'number');
 
         $this->actingAs($user)->post('/en/affiliate/dashboard/wallet/withdrawals', ['amount' => 3000] + $request)
             ->assertRedirect(route('en.affiliate.wallet'));
@@ -188,11 +254,34 @@ class AffiliateRegistrationTest extends TestCase
 
         $withdrawal = AffiliateWithdrawal::sole();
         $this->assertSame(300000, $withdrawal->amount_minor);
-        $this->assertSame(['number' => '01711000000', 'name' => 'Rafi Ahmed'], $withdrawal->destination);
+        $this->assertSame(['number' => $affiliate->payout_number, 'name' => $user->name], $withdrawal->destination);
         $this->assertSame(200000, $affiliate->balanceMinor());
 
         $withdrawal->update(['status' => AffiliateWithdrawal::REJECTED]);
         $this->assertSame(500000, $affiliate->balanceMinor());
+    }
+
+    public function test_the_dashboard_shows_points_stages_and_pr_status(): void
+    {
+        $user = $this->partner(['ambassador', 'kingston-ambassador']);
+        $affiliate = $user->affiliate;
+        $affiliate->leads()->create(['programme' => 'ambassador', 'name' => 'Tania Akter', 'phone' => '01711000001', 'level' => 'undergraduate', 'points' => 100,
+            'status' => AffiliateLead::PAID, 'reward_minor' => 100000]);
+        $affiliate->leads()->create(['programme' => 'kingston-ambassador', 'name' => 'Rakib Hasan', 'phone' => '01711000002', 'level' => 'admission', 'points' => 80,
+            'status' => AffiliateLead::ADMITTED, 'confirmed_on' => '2027-01-10']);
+
+        $this->actingAs($user)->get('/en/affiliate/dashboard')->assertOk()
+            ->assertSeeInOrder(['BDT 1,000', 'Balance to redeem', '100 points', 'Points earned', '1', 'Leads in progress', '1', 'Verified leads'])
+            ->assertSee('Your PR status')->assertSee('Waiting for verification')->assertSee($affiliate->code)
+            ->assertSee('No redemption requests yet.')
+            ->assertSee('aria-current="step"', escape: false);
+
+        $this->get('/en/affiliate/dashboard/leads')->assertOk()
+            ->assertSee(AffiliateLead::firstWhere('name', 'Rakib Hasan')->reference)
+            ->assertSee('Any class (Play to Class 5), 80 points', escape: false)
+            ->assertSeeInOrder(['Rakib Hasan', 'Submitted', 'Admission confirmed', 'Verified, points added'])
+            ->assertDontSee('Under review');
+        $this->get('/affiliate/dashboard')->assertOk()->assertSee('১০০ পয়েন্ট');
     }
 
     public function test_sign_in_sends_an_affiliate_to_the_affiliate_dashboard(): void
@@ -215,7 +304,7 @@ class AffiliateRegistrationTest extends TestCase
     private function partner(array $programmes = []): User
     {
         $user = User::factory()->create(['role' => User::AFFILIATE]);
-        $affiliate = Affiliate::enrol($user);
+        $affiliate = $this->withPrDetails(Affiliate::enrol($user));
         foreach ($programmes as $programme) {
             $affiliate->enrolments()->create(['programme' => $programme, 'status' => AffiliateEnrolment::APPROVED, 'approved_at' => now()]);
         }

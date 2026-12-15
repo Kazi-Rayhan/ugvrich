@@ -26,8 +26,10 @@ class AffiliateLeadFormTest extends TestCase
         $this->assertSame([Field::TEXT, Field::DATE], $partnership->fields->pluck('type')->all());
         $this->assertSame('Work order date', $partnership->confirmLabel());
 
+        // The ambassador form follows the proposal (6.2): previous institution and area.
         $ambassador = AffiliateProgramme::firstWhere('slug', 'ambassador');
-        $this->assertSame([Field::DATE], $ambassador->fields->pluck('type')->all());
+        $this->assertSame(['Previous institution', 'Area'], $ambassador->fields->pluck('label')->all());
+        $this->assertTrue($ambassador->fields->every->is_required);
         app()->setLocale('bn');
         $this->assertSame('ভর্তির তারিখ', $ambassador->confirmLabel());
     }
@@ -133,7 +135,7 @@ class AffiliateLeadFormTest extends TestCase
     public function test_admins_build_a_programmes_lead_form(): void
     {
         $this->actingAs(User::factory()->create(['role' => User::ADMIN]));
-        $this->get('/admin/affiliate-programmes')->assertOk()->assertSee('Affiliate Partnership Programme');
+        $this->get('/admin/affiliate-programmes')->assertOk()->assertSee('PR Partnership Programme');
 
         Livewire::test(CreateAffiliateProgramme::class)
             ->fillForm([
@@ -165,7 +167,7 @@ class AffiliateLeadFormTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
         $this->assertSame(['UGV Admission Ambassador', 'media/affiliate/ambassador.svg'], [$launch->fresh()->title, $launch->fresh()->thumbnail]);
-        $this->assertCount(1, $launch->fresh()->fields);
+        $this->assertCount(2, $launch->fresh()->fields);
     }
 
     private function programmeWithEveryField(array $attributes = []): AffiliateProgramme
@@ -191,7 +193,7 @@ class AffiliateLeadFormTest extends TestCase
     private function partner(array $programmes = []): User
     {
         $user = User::factory()->create(['role' => User::AFFILIATE]);
-        $affiliate = Affiliate::enrol($user);
+        $affiliate = $this->withPrDetails(Affiliate::enrol($user));
         foreach ($programmes as $programme) {
             $affiliate->enrolments()->create(['programme' => $programme, 'status' => AffiliateEnrolment::APPROVED, 'approved_at' => now()]);
         }

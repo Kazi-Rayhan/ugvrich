@@ -14,14 +14,16 @@ class AffiliateEnrolment extends Model
     /** Refer prospective students to the University. */
     public const AMBASSADOR = 'ambassador';
 
-    /** The slug of every live programme, in page order: the ones a partner may join. */
+    /** The slug of every programme a partner may join, in page order (never a group). */
     public static function programmes(): array
     {
-        return AffiliateProgramme::live()->pluck('slug')->all();
+        return AffiliateProgramme::joinable()->pluck('slug')->all();
     }
 
     public const PENDING = 'pending';
+
     public const APPROVED = 'approved';
+
     public const DECLINED = 'declined';
 
     protected $fillable = ['programme', 'status', 'approved_at'];

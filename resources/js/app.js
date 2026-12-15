@@ -4,6 +4,7 @@ import intersect from '@alpinejs/intersect';
 import ideaWizard from './idea-wizard';
 import ideaTeamScanner from './idea-team-scanner';
 import prototypeCarousel from './prototype-carousel';
+import './confirm-submit';
 
 Alpine.plugin(collapse);
 Alpine.plugin(intersect);

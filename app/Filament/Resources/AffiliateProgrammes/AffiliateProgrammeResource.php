@@ -11,6 +11,7 @@ use App\Models\ConsultancyApplication;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -27,6 +28,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * The Earn with us programmes and each one's lead form. Every text has an
@@ -41,16 +43,32 @@ class AffiliateProgrammeResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'People & Partners';
 
-    protected static ?string $navigationLabel = 'Affiliate programmes';
+    protected static ?string $navigationLabel = 'PR programmes';
 
-    protected static ?string $modelLabel = 'affiliate programme';
+    protected static ?string $modelLabel = 'PR programme';
 
     protected static ?string $recordTitleAttribute = 'title';
 
-    /** Rewards and partner data: administrators only. */
+    /** Rewards and partner data: only roles given the PR programme permissions. */
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->isAdmin();
+        return (bool) auth()->user()?->allowedTo('viewAny', AffiliateProgramme::class);
+    }
+
+    public static function canCreate(): bool
+    {
+        return (bool) auth()->user()?->allowedTo('create', AffiliateProgramme::class);
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return (bool) auth()->user()?->allowedTo('update', AffiliateProgramme::class);
+    }
+
+    /** Approving, sending back, closing and reopening. */
+    public static function canReview(): bool
+    {
+        return (bool) auth()->user()?->allowedTo('review', AffiliateProgramme::class);
     }
 
     /** Programmes consultants have sent for review. */
@@ -76,7 +94,7 @@ class AffiliateProgrammeResource extends Resource
     {
         $done = fn (string $title) => Notification::make()->success()->title($title)->send();
 
-        return [
+        return array_map(fn (Action $action) => $action->authorize(fn () => static::canReview()), [
             Action::make('approve')->label('Approve and publish')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                 ->visible(fn (AffiliateProgramme $record) => $record->status === AffiliateProgramme::PENDING)
                 ->requiresConfirmation()
@@ -108,7 +126,7 @@ class AffiliateProgrammeResource extends Resource
                     $record->update(['status' => AffiliateProgramme::LIVE]);
                     $done('Reopened');
                 }),
-        ];
+        ]);
     }
 
     public static function statusOptions(): array
@@ -169,11 +187,16 @@ class AffiliateProgrammeResource extends Resource
                 ...static::pair('short_title', 'Short title', max: 60),
                 ...static::pair('summary', 'One-line summary', 'textarea', 255, true),
                 Select::make('category')->options(static::categoryOptions())->required(),
+                Select::make('parent_id')->label('Group')
+                    ->relationship('parent', 'title', fn (Builder $query, ?AffiliateProgramme $record) => $query
+                        ->whereNull('parent_id')->when($record, fn (Builder $q) => $q->whereKeyNot($record->getKey())))
+                    ->disabled(fn (?AffiliateProgramme $record) => (bool) $record?->isGroup())
+                    ->helperText('Put this programme inside a group, such as Admission Ambassador. Partners join the programmes inside a group, never the group itself.'),
                 Select::make('owner_id')->label('Run by (consultant)')
                     ->relationship('owner', 'name', fn (Builder $query) => $query->whereHas(
                         'consultancyApplication', fn (Builder $q) => $q->where('status', ConsultancyApplication::APPROVED),
                     ))->searchable()->preload(false)
-                    ->helperText('An approved consultant, who then manages it and its leads from the expert dashboard. Leave empty for programmes the Affiliate Management Cell runs.'),
+                    ->helperText('An approved consultant, who then manages it and its leads from the expert dashboard. Leave empty for programmes the PR Management Cell runs.'),
                 TextInput::make('review_note')->label('Note to the owner')->maxLength(1000)->columnSpanFull()
                     ->helperText('Shown to the consultant while the programme is a draft.')
                     ->visible(fn (?AffiliateProgramme $record) => $record?->owner_id !== null),
@@ -188,6 +211,28 @@ class AffiliateProgrammeResource extends Resource
                 Toggle::make('asks_course')->label('Lead form asks for a UGV department'),
                 Toggle::make('is_sample')->label('Sample programme (shows a "details being finalised" note)'),
             ]),
+
+            Section::make('Points and period')->columns(2)->columnSpanFull()->collapsible()
+                ->description('For programmes that reward in points, such as Admission Ambassador. A lead picks a level and earns its points; confirming pays points × point value.')
+                ->schema([
+                    TextInput::make('point_value_minor')->label('Value of one point (BDT)')->numeric()->minValue(0)->step(0.01)
+                        ->formatStateUsing(fn ($state) => $state === null ? null : $state / 100)
+                        ->dehydrateStateUsing(fn ($state) => blank($state) ? null : (int) round(((float) $state) * 100))
+                        ->helperText('Leave empty to pay the fixed reward above instead.'),
+                    Grid::make(2)->schema([
+                        DatePicker::make('starts_on')->label('Leads open on'),
+                        DatePicker::make('ends_on')->label('Leads close after')->afterOrEqual('starts_on'),
+                    ]),
+                    Repeater::make('reward_tiers')->label('Levels')->columnSpanFull()->columns(4)->reorderable()
+                        ->addActionLabel('Add a level')->defaultItems(0)
+                        ->schema([
+                            TextInput::make('key')->label('Key')->required()->alphaDash()->maxLength(30)
+                                ->helperText('Stored on leads; do not change once leads use it.'),
+                            TextInput::make('label')->label('Name (English)')->required()->maxLength(60),
+                            TextInput::make('label_bn')->label('Name (Bangla)')->maxLength(60),
+                            TextInput::make('points')->numeric()->integer()->minValue(0)->required(),
+                        ]),
+                ]),
 
             Section::make('Media')->columns(2)->columnSpanFull()->schema([
                 FileUpload::make('thumbnail')->image()->disk('public')->directory('affiliate/programmes')
@@ -232,12 +277,12 @@ class AffiliateProgrammeResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('owner')->withCount(['fields', 'leads']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['owner', 'parent'])->withCount(['fields', 'leads']))
             ->defaultSort('position')
             ->reorderable('position')
             ->columns([
                 TextColumn::make('title')->searchable()->weight('semibold')
-                    ->description(fn (AffiliateProgramme $record) => $record->slug),
+                    ->description(fn (AffiliateProgramme $record) => $record->parent ? 'In '.$record->parent->title : $record->slug),
                 TextColumn::make('category')->formatStateUsing(fn (string $state) => static::categoryOptions()[$state] ?? $state),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state) => static::statusOptions()[$state] ?? $state)

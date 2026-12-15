@@ -32,19 +32,32 @@ class AffiliateController extends Controller
 
     public function landing()
     {
-        return view('affiliate.landing', ['programmes' => AffiliateProgramme::live()->get()]);
+        return view('affiliate.landing', ['programmes' => AffiliateProgramme::live()->topLevel()->with('liveChildren')->get()]);
     }
 
     public function programme(Request $request, string $programme)
     {
-        $programme = AffiliateProgramme::live()->where('slug', $programme)->firstOrFail();
+        $programme = AffiliateProgramme::live()->where('slug', $programme)->with(['liveChildren', 'parent.liveChildren'])->firstOrFail();
         $affiliate = $request->user()?->affiliate;
+
+        // The Admission Ambassador group and its universities share one detailed page.
+        if ($family = $programme->admissionFamily()) {
+            return view('affiliate.ambassador', [
+                'programme' => $programme,
+                'family' => $family,
+                'universities' => $family->liveChildren,
+                // The rules are the same at every university; a university page shows its own.
+                'rules' => $programme->is($family) ? ($family->liveChildren->first() ?? $family) : $programme,
+                'affiliate' => $affiliate,
+                'joined' => $affiliate?->enrolments()->where('status', '!=', AffiliateEnrolment::DECLINED)->pluck('programme')->all() ?? [],
+            ]);
+        }
 
         return view('affiliate.programme', [
             'programme' => $programme,
             'enrolment' => $affiliate?->enrolments()->where('programme', $programme->slug)->first(),
             'affiliate' => $affiliate,
-            'others' => AffiliateProgramme::live()->whereKeyNot($programme->id)->take(3)->get(),
+            'others' => AffiliateProgramme::live()->topLevel()->whereKeyNot(array_filter([$programme->id, $programme->parent_id]))->take(3)->get(),
         ]);
     }
 
@@ -78,7 +91,7 @@ class AffiliateController extends Controller
 
         return view('affiliate.join', [
             'step' => $step, 'email' => $email, 'user' => $user,
-            'chosen' => AffiliateProgramme::live()->where('slug', $request->session()->get(self::PROGRAMME_KEY))->first(),
+            'chosen' => AffiliateProgramme::joinable()->where('slug', $request->session()->get(self::PROGRAMME_KEY))->first(),
         ]);
     }
 

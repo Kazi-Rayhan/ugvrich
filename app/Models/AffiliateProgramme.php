@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -37,6 +38,9 @@ class AffiliateProgramme extends Model
     public const STATUSES = [self::DRAFT, self::PENDING, self::LIVE, self::CLOSED];
 
     /** The categories the page has a label for, in lang affiliate.categories. */
+    /** The group whose programmes take student leads that the Admission Office confirms. */
+    public const ADMISSION_GROUP = 'admission-ambassador';
+
     public const CATEGORIES = ['consultancy', 'education', 'training', 'research', 'innovation', 'careers'];
 
     protected array $translatable = [
@@ -52,11 +56,11 @@ class AffiliateProgramme extends Model
     ];
 
     protected $fillable = [
-        'slug', 'owner_id', 'category', 'status', 'position',
+        'slug', 'owner_id', 'parent_id', 'category', 'status', 'position',
         'title', 'title_bn', 'short_title', 'short_title_bn', 'summary', 'summary_bn',
         'description', 'description_bn', 'instructions', 'instructions_bn', 'incentive', 'incentive_bn',
         'eligibility', 'eligibility_bn', 'conduct', 'conduct_bn', 'confirm_label', 'confirm_label_bn',
-        'thumbnail', 'video_url', 'reward_minor', 'asks_course', 'is_sample', 'published_at', 'submitted_at', 'review_note',
+        'thumbnail', 'video_url', 'reward_minor', 'point_value_minor', 'reward_tiers', 'starts_on', 'ends_on', 'asks_course', 'is_sample', 'published_at', 'submitted_at', 'review_note',
     ];
 
     protected $casts = [
@@ -65,6 +69,10 @@ class AffiliateProgramme extends Model
         'incentive' => 'array',
         'incentive_bn' => 'array',
         'reward_minor' => 'integer',
+        'point_value_minor' => 'integer',
+        'reward_tiers' => 'array',
+        'starts_on' => 'date',
+        'ends_on' => 'date',
         'asks_course' => 'boolean',
         'is_sample' => 'boolean',
         'published_at' => 'datetime',
@@ -95,6 +103,24 @@ class AffiliateProgramme extends Model
         return $this->belongsTo(User::class, 'owner_id');
     }
 
+    /** The group this programme belongs to, such as Admission Ambassador. */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** The programmes inside this group, in page order. */
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('position')->orderBy('id');
+    }
+
+    /** The programmes inside this group that partners can see. */
+    public function liveChildren(): HasMany
+    {
+        return $this->children()->where('status', self::LIVE);
+    }
+
     /** The programme's own lead questions, in form order. */
     public function fields(): HasMany
     {
@@ -117,6 +143,40 @@ class AffiliateProgramme extends Model
         return $query->where('status', self::LIVE)->ordered();
     }
 
+    /** The slugs of the admission programmes (one per university), whose leads the Admission Office confirms. */
+    public static function admissionSlugs(): array
+    {
+        return static::query()->whereHas('parent', fn (Builder $q) => $q->where('slug', self::ADMISSION_GROUP))->pluck('slug')->all();
+    }
+
+    /**
+     * The Admission Ambassador group this programme belongs to: the group
+     * itself, or the group above a university's programme. Load parent first.
+     */
+    public function admissionFamily(): ?self
+    {
+        return match (true) {
+            $this->slug === self::ADMISSION_GROUP => $this,
+            $this->parent?->slug === self::ADMISSION_GROUP => $this->parent,
+            default => null,
+        };
+    }
+
+    /** Programmes that stand on their own: groups and ungrouped ones, never a group's members. */
+    public function scopeTopLevel(Builder $query): Builder
+    {
+        return $query->whereNull('parent_id');
+    }
+
+    /**
+     * What a partner joins and sends leads to: every live programme that is
+     * not a group. A group is only a page that gathers its programmes.
+     */
+    public function scopeJoinable(Builder $query): Builder
+    {
+        return $query->live()->whereDoesntHave('children');
+    }
+
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderBy('position')->orderBy('id');
@@ -127,10 +187,22 @@ class AffiliateProgramme extends Model
         return $this->status === self::LIVE;
     }
 
+    /** Whether this programme gathers others rather than taking partners itself. */
+    public function isGroup(): bool
+    {
+        return $this->relationLoaded('children') ? $this->children->isNotEmpty() : $this->children()->exists();
+    }
+
     /** The short name for tight places, or the full title. */
     public function shortName(): string
     {
         return $this->short_title ?: $this->title;
+    }
+
+    /** The university an Admission Ambassador programme runs at, from its English title: "UGV", "Kingston". */
+    public function university(): string
+    {
+        return Str::before((string) $this->inLocale('title', 'en'), ' ');
     }
 
     /** Whether its owner may still change it: anything but a closed programme. */
@@ -209,10 +281,87 @@ class AffiliateProgramme extends Model
             ->all();
     }
 
-    /** The reward line: "BDT 2,000" or, before one is set, "set in the Incentive Schedule". */
+    /** The reward line: points by level, "BDT 2,000", or before one is set "set in the Incentive Schedule". */
     public function rewardText(): string
     {
+        if ($this->hasTiers()) {
+            return collect($this->tiers())
+                ->map(fn (array $tier) => __('affiliate.reward.tier', [
+                    'level' => $tier['label'],
+                    'points' => Affiliate::digits(number_format($tier['points'])),
+                    'amount' => Affiliate::money($this->rewardForPoints($tier['points'])),
+                ]))
+                ->implode(__('affiliate.reward.tier_join'));
+        }
+
         return $this->reward_minor ? Affiliate::money($this->reward_minor) : __('affiliate.reward.schedule');
+    }
+
+    /** Whether the reward is in points, by level of study (or any other tier). */
+    public function hasTiers(): bool
+    {
+        return filled($this->reward_tiers) && $this->point_value_minor;
+    }
+
+    /**
+     * The tiers in the page's language, keyed by their stored key.
+     *
+     * @return array<string, array{label: string, points: int}>
+     */
+    public function tiers(): array
+    {
+        $bn = app()->getLocale() === 'bn';
+
+        return collect($this->reward_tiers ?? [])
+            ->filter(fn ($tier) => is_array($tier) && filled($tier['key'] ?? null))
+            ->mapWithKeys(fn (array $tier) => [$tier['key'] => [
+                'label' => ($bn ? ($tier['label_bn'] ?? null) : null) ?: ($tier['label'] ?? $tier['key']),
+                'points' => (int) ($tier['points'] ?? 0),
+            ]])
+            ->all();
+    }
+
+    /**
+     * The conditions without the lines that state the reward (points or
+     * taka), for pages seen before joining: the reward is shown to members only.
+     *
+     * @return list<string>
+     */
+    public function conditionsWithoutReward(): array
+    {
+        return array_values(array_filter(
+            (array) ($this->incentive ?? []),
+            fn ($line) => ! preg_match('/[0-9০-৯][0-9০-৯,]*\s*(points?|পয়েন্ট)|৳|টাকা/iu', (string) $line),
+        ));
+    }
+
+    public function pointsFor(?string $tier): ?int
+    {
+        return $this->tiers()[$tier]['points'] ?? null;
+    }
+
+    /** What a number of points is worth, in poisha. */
+    public function rewardForPoints(int $points): int
+    {
+        return $points * (int) $this->point_value_minor;
+    }
+
+    /** Whether leads may be sent on a day: inside the programme's period, where it has one. */
+    public function acceptsLeadsOn(\DateTimeInterface $day): bool
+    {
+        $day = Carbon::instance($day)->startOfDay();
+
+        return ! ($this->starts_on && $day->lt($this->starts_on)) && ! ($this->ends_on && $day->gt($this->ends_on));
+    }
+
+    /** Why leads cannot be sent today, or null when they can. */
+    public function leadWindowMessage(): ?string
+    {
+        return match (true) {
+            $this->starts_on && now()->startOfDay()->lt($this->starts_on) => __('affiliate.leads.opens_on', ['date' => Affiliate::date($this->starts_on)]),
+            $this->ends_on && now()->startOfDay()->gt($this->ends_on) => __('affiliate.leads.closed_on', ['date' => Affiliate::date($this->ends_on)]),
+            default => null,
+        };
     }
 
     /** Launch images ship in public/media; uploaded ones live on the public disk. */

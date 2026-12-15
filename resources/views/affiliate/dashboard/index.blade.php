@@ -20,22 +20,109 @@
         </div>
     </section>
 
+    {{-- Featured: the Admission Ambassador Programme, with where the PR stands at each school. --}}
+    @if ($featured)
+        @php
+            $members = $featured->liveChildren->filter(fn ($child) => $affiliate->hasJoined($child->slug));
+            $send = $members->first();
+        @endphp
+        <div class="earn amb-feature-wrap" data-theme="earn">
+            <section class="amb-feature" aria-labelledby="featured-title">
+                <div>
+                    <span class="amb-feature__badge"><x-ui-icon name="star" width="14" height="14" /> {{ __('affiliate.ambassador.featured.badge') }}</span>
+                    <h2 id="featured-title" class="amb-feature__title">
+                        <a href="{{ route('affiliate.programmes.show', $featured->slug) }}">{{ $featured->title }}</a>
+                    </h2>
+                    <p class="amb-feature__text">{{ $featured->summary }}</p>
+                    <ul class="amb-feature__list" role="list">
+                        @foreach ($featured->liveChildren as $child)
+                            @php $in = $affiliate->hasJoined($child->slug); @endphp
+                            <li class="amb-feature__item">
+                                <span class="amb-feature__name">{{ $child->title }}</span>
+                                <span @class(['amb-feature__status', 'amb-feature__status--in' => $in])>
+                                    @if ($in)<x-ui-icon name="check" width="16" height="16" />@endif
+                                    {{ $in ? __('affiliate.dashboard.joined_badge') : __('affiliate.ambassador.featured.not_joined') }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <div class="amb-feature__actions">
+                        @if ($send)
+                            <a class="earn-btn" href="{{ route('affiliate.leads.index', ['new' => $send->slug]) }}" data-lead-programme="{{ $send->slug }}">
+                                <x-ui-icon name="plus" width="18" height="18" /> {{ __('affiliate.ambassador.send_lead') }}
+                            </a>
+                            <a class="earn-btn earn-btn--quiet" href="{{ route('affiliate.programmes.show', $featured->slug) }}">{{ __('affiliate.ambassador.featured.open') }}</a>
+                        @else
+                            <a class="earn-btn" href="{{ route('affiliate.programmes.show', $featured->slug) }}#universities">{{ __('affiliate.ambassador.featured.join') }}</a>
+                            <a class="earn-btn earn-btn--quiet" href="{{ route('affiliate.programmes.show', $featured->slug) }}">{{ __('affiliate.ambassador.featured.open') }}</a>
+                        @endif
+                    </div>
+                </div>
+                <figure class="amb-feature__art">
+                    <img src="{{ asset('media/earn/ambassador.svg') }}" width="640" height="560" alt="" loading="lazy">
+                </figure>
+            </section>
+        </div>
+    @endif
+
     <dl class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         @foreach ([
-            'balance' => ['wallet', 'bg-navy-800 text-gold-300', Affiliate::taka($stats['balance'])],
-            'pending' => ['clock', 'bg-gold-100 text-gold-700', Affiliate::taka($stats['pending'] * 100)],
-            'confirmed' => ['check', 'bg-brand-100 text-brand-800', Affiliate::taka($stats['confirmed'] * 100)],
-            'earned' => ['chart', 'bg-navy-100 text-navy-700', Affiliate::taka($stats['earned'])],
+            'balance' => ['wallet', 'bg-navy-800 text-gold-300', Affiliate::money($stats['balance'])],
+            'points' => ['chart', 'bg-gold-100 text-gold-700', __('affiliate.dashboard.points_value', ['points' => Affiliate::digits(number_format($stats['points']))])],
+            'progress' => ['clock', 'bg-navy-100 text-navy-700', Affiliate::taka($stats['pending'] * 100)],
+            'verified' => ['check', 'bg-brand-100 text-brand-800', Affiliate::taka($stats['verified'] * 100)],
         ] as $key => [$icon, $tone, $value])
             <div class="flex items-center gap-3 rounded-2xl border border-ink-200 bg-white p-4 sm:p-5">
                 <span class="grid size-11 shrink-0 place-items-center rounded-xl {{ $tone }}"><x-ui-icon :name="$icon" class="size-5" /></span>
                 <div class="min-w-0">
-                    <dd class="font-display text-[22px] font-bold leading-tight tabular-nums text-ink-950 sm:text-[26px]">{{ $value }}</dd>
-                    <dt class="text-[14px] text-ink-600">{{ __('affiliate.dashboard.stats.'.$key) }}</dt>
+                    <dd class="font-display text-[20px] font-bold leading-tight tabular-nums text-ink-950 sm:text-[24px]">{{ $value }}</dd>
+                    <dt class="text-[14px] text-ink-600">{{ __('affiliate.dashboard.board.'.$key) }}</dt>
                 </div>
             </div>
         @endforeach
     </dl>
+
+    {{-- The PR's standing, beside the last redemption and where it is (proposal 6.1 and 6.4). --}}
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+        <section class="rounded-2xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="pr-title">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="pr-title" class="font-display text-[17px] font-bold">{{ __('affiliate.dashboard.pr_card') }}</h2>
+                @include('affiliate.dashboard.partials.status', [
+                    'status' => $affiliate->isBlocked() ? 'rejected' : ($affiliate->isVerified() ? 'confirmed' : 'pending'),
+                    'label' => $affiliate->verificationLabel(),
+                ])
+            </div>
+            <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-[14px]">
+                <div>
+                    <dt class="text-ink-600">{{ __('affiliate.pr.id') }}</dt>
+                    <dd class="font-mono font-semibold text-ink-950">{{ $affiliate->code }}</dd>
+                </div>
+                <div>
+                    <dt class="text-ink-600">{{ __('affiliate.dashboard.pr_wallet') }}</dt>
+                    <dd class="font-semibold text-ink-950">
+                        @if ($affiliate->payout_number)
+                            {{ __('affiliate.wallet.'.$affiliate->payout_method) }} ••{{ substr($affiliate->payout_number, -4) }}
+                        @else
+                            {{ __('affiliate.dashboard.pr_wallet_none') }}
+                        @endif
+                    </dd>
+                </div>
+            </dl>
+            <a href="{{ route('affiliate.profile') }}" class="mt-4 inline-block text-[14px] font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">{{ __('affiliate.dashboard.pr_edit') }}</a>
+        </section>
+
+        <section class="rounded-2xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="redemption-title">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="redemption-title" class="font-display text-[17px] font-bold">{{ __('affiliate.dashboard.redemption') }}</h2>
+                <a href="{{ route('affiliate.wallet') }}" class="text-[14px] font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">{{ __('affiliate.dashboard.redeem') }}</a>
+            </div>
+            @if ($redemption)
+                @include('affiliate.dashboard.partials.redemption', ['withdrawal' => $redemption])
+            @else
+                <p class="mt-3 border-t border-ink-100 pt-4 text-[15px] text-ink-600">{{ __('affiliate.dashboard.redemption_empty') }}</p>
+            @endif
+        </section>
+    </div>
 
     @if ($affiliate->enrolments->isEmpty())
         <a href="{{ route('affiliate.programmes.index') }}" class="flex items-center justify-between gap-4 rounded-2xl border-2 border-gold-300 bg-gold-100/60 p-5 font-semibold text-navy-800 hover:bg-gold-100 focus-visible:outline-2 focus-visible:outline-brand-600">
@@ -51,13 +138,16 @@
                 <a href="{{ route('affiliate.leads.index') }}" class="text-[14px] font-semibold text-brand-700 underline-offset-4 hover:underline">{{ __('affiliate.dashboard.all_leads') }}</a>
             </div>
             @forelse ($recent as $lead)
-                <div class="flex items-center gap-3 border-t border-ink-100 py-3 first-of-type:mt-3">
+                <div class="flex items-start gap-3 border-t border-ink-100 py-3 first-of-type:mt-3">
                     <span class="grid size-10 shrink-0 place-items-center rounded-full bg-gold-100 text-[13px] font-bold text-gold-700" aria-hidden="true">{{ $lead->initials() }}</span>
                     <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold text-ink-950">{{ $lead->name }}</p>
-                        <p class="truncate text-[13px] text-ink-600">{{ $lead->programmeName() }}</p>
+                        <p class="truncate text-[13px] text-ink-600">{{ $lead->programmeName() }}@if ($lead->reference), <span class="font-mono">{{ $lead->reference }}</span>@endif</p>
+                        @include('affiliate.dashboard.partials.lead-track', ['admission' => in_array($lead->programme, $admission, true)])
                     </div>
-                    @include('affiliate.dashboard.partials.status', ['status' => $lead->status, 'label' => __('affiliate.leads.statuses.'.$lead->status)])
+                    @if ($lead->stageIndex() === null)
+                        @include('affiliate.dashboard.partials.status', ['status' => $lead->status, 'label' => __('affiliate.leads.statuses.'.$lead->status)])
+                    @endif
                 </div>
             @empty
                 <p class="mt-3 border-t border-ink-100 pt-4 text-[15px] text-ink-600">{{ __('affiliate.dashboard.recent_empty') }}</p>
@@ -90,4 +180,6 @@
     </div>
 
     <x-portal-access />
+
+    @include('affiliate.dashboard.partials.lead-dialog')
 </x-affiliate-dashboard>

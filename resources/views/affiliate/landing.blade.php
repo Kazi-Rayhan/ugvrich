@@ -33,8 +33,9 @@
             <div class="earn-wrap">
                 <div class="earn-head">
                     <h2 id="programmes-title" class="earn-h2">{{ __('affiliate.programmes.heading') }}</h2>
+                    <p>{{ __('affiliate.programmes.lede') }}</p>
                 </div>
-                <ul class="earn-grid" role="list">
+                <ul @class(['earn-grid', 'earn-grid--two' => $programmes->count() === 2]) role="list">
                     @foreach ($programmes as $programme)
                         <li class="earn-card earn-pcard">
                             <div class="earn-pcard__media">
@@ -53,9 +54,13 @@
                                 <div class="earn-pcard__foot">
                                     <span class="earn-pcard__reward">
                                         <x-ui-icon name="check" width="16" height="16" />
-                                        {{ $programme->reward_minor !== null
-                                            ? __('affiliate.reward.amount', ['amount' => \App\Models\Affiliate::taka($programme->reward_minor)])
-                                            : __('affiliate.reward.schedule') }}
+                                        @if ($programme->liveChildren->isNotEmpty())
+                                            {{ __('affiliate.programmes.at', ['names' => $programme->liveChildren->map(fn ($child) => $child->university())->join(', ', __('affiliate.programmes.and'))]) }}
+                                        @else
+                                            {{ $programme->reward_minor !== null
+                                                ? __('affiliate.reward.amount', ['amount' => \App\Models\Affiliate::taka($programme->reward_minor)])
+                                                : __('affiliate.reward.schedule') }}
+                                        @endif
                                     </span>
                                     <span class="earn-pcard__more" aria-hidden="true">{{ __('affiliate.programmes.details') }}</span>
                                 </div>

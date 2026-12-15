@@ -1,7 +1,6 @@
 @php
     use App\Models\Affiliate;
     $bag = $errors->getBag('withdraw');
-    $provider = old('method', $lastMobile?->method ?? 'bkash');
     // Which account section is open: decided by the amount sent back after an error, else both until one is typed.
     $oldAmount = is_numeric(old('amount')) ? (int) round(old('amount') * 100) : null;
     $mobileOpen = $oldAmount === null ? null : \App\Models\AffiliateWithdrawal::isMobileAmount($oldAmount);
@@ -36,7 +35,7 @@
                     {!! $error('amount') !!}
                 </label>
                 <p id="withdraw-limits" class="-mt-2 text-[13px] text-ink-600">
-                    {{ __('affiliate.wallet.limits', ['minimum' => Affiliate::money($minimum), 'mobile' => Affiliate::money($mobileMax)]) }}
+                    {{ __($affiliate->mayUseBank() ? 'affiliate.wallet.limits' : 'affiliate.wallet.limits_mobile', ['minimum' => Affiliate::money($minimum), 'mobile' => Affiliate::money($mobileMax)]) }}
                 </p>
 
                 <fieldset class="aff-mobile grid gap-4 rounded-xl border border-ink-200 p-4" @disabled($mobileOpen === false)>
@@ -44,29 +43,23 @@
                         {{ __('affiliate.wallet.mobile_section') }}
                         <span class="font-normal text-ink-600">{{ __('affiliate.wallet.mobile_range', ['minimum' => Affiliate::money($minimum), 'mobile' => Affiliate::money($mobileMax)]) }}</span>
                     </legend>
-                    <div class="grid grid-cols-3 gap-1 rounded-xl bg-ink-100 p-1" role="radiogroup" aria-label="{{ __('affiliate.wallet.provider') }}">
-                        @foreach (\App\Models\AffiliateWithdrawal::MOBILE as $option)
-                            <label class="relative">
-                                <input type="radio" name="method" value="{{ $option }}" class="peer absolute size-px opacity-0" @checked($provider === $option)>
-                                <span class="flex min-h-11 cursor-pointer items-center justify-center rounded-lg text-[15px] font-semibold text-ink-600 peer-checked:bg-navy-800 peer-checked:text-gold-300 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600">{{ __('affiliate.wallet.'.$option) }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                    {!! $error('method') !!}
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <label class="grid gap-1.5 text-[14px] font-semibold">
-                            {{ __('affiliate.wallet.number') }}
-                            <input name="number" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01XXXXXXXXX" value="{{ old('number', $lastMobile?->destination['number'] ?? auth()->user()->affiliate?->phone) }}" class="{{ $field }}" @if ($bag->has('number')) aria-invalid="true" @endif>
-                            {!! $error('number') !!}
-                        </label>
-                        <label class="grid gap-1.5 text-[14px] font-semibold">
-                            {{ __('affiliate.wallet.holder') }}
-                            <input name="holder" type="text" autocomplete="name" value="{{ old('holder', $lastMobile?->destination['name'] ?? auth()->user()->name) }}" class="{{ $field }}" @if ($bag->has('holder')) aria-invalid="true" @endif>
-                            {!! $error('holder') !!}
-                        </label>
-                    </div>
+                    {{-- Payouts go only to the wallet registered in the PR's own name (proposal 6.4). --}}
+                    @if ($affiliate->payout_number)
+                        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ink-50 px-4 py-3">
+                            <p class="text-[15px]">
+                                <span class="block text-[13px] text-ink-600">{{ __('affiliate.wallet.registered') }}</span>
+                                <span class="font-semibold">{{ __('affiliate.wallet.'.$affiliate->payout_method) }} {{ Affiliate::digits($affiliate->payout_number) }}</span>
+                            </p>
+                            <a href="{{ route('affiliate.profile') }}" class="text-[14px] font-semibold text-brand-700 underline underline-offset-2">{{ __('affiliate.wallet.change_wallet') }}</a>
+                        </div>
+                    @else
+                        <p class="text-[14px] text-ink-700">{{ __('affiliate.pr.incomplete') }} <a href="{{ route('affiliate.profile') }}" class="font-semibold text-brand-700 underline underline-offset-2">{{ __('affiliate.pr.complete') }}</a></p>
+                    @endif
                 </fieldset>
 
+                @unless ($affiliate->mayUseBank())
+                    <p class="aff-bank aff-bank-note rounded-xl border border-gold-300 bg-gold-50 p-4 text-[14px] text-ink-800">{{ __('affiliate.wallet.mobile_only', ['amount' => Affiliate::money($mobileMax)]) }}</p>
+                @else
                 <fieldset class="aff-bank grid gap-4 rounded-xl border border-ink-200 p-4 sm:grid-cols-2" @disabled($mobileOpen === true)>
                     <legend class="px-1 text-[14px] font-semibold">
                         {{ __('affiliate.wallet.bank_section') }}
@@ -82,6 +75,7 @@
                         </label>
                     @endforeach
                 </fieldset>
+                @endunless
 
                 <button type="submit" @disabled($balance < $minimum)
                     class="min-h-12 w-full cursor-pointer rounded-lg bg-gold-400 px-5 text-[15px] font-bold text-navy-900 hover:bg-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-55">{{ __('affiliate.wallet.request') }}</button>
@@ -91,17 +85,7 @@
         <section class="h-fit rounded-2xl border border-ink-200 bg-white p-5 sm:p-6" aria-labelledby="requests-title">
             <h2 id="requests-title" class="font-display text-[17px] font-bold">{{ __('affiliate.wallet.recent') }}</h2>
             @forelse ($withdrawals as $withdrawal)
-                <div class="flex items-center gap-3 border-t border-ink-100 py-3 first-of-type:mt-3">
-                    @include('affiliate.dashboard.partials.status-icon', ['key' => ['paid' => 'confirmed', 'rejected' => 'rejected'][$withdrawal->status] ?? 'pending', 'icon' => ['paid' => 'check', 'rejected' => 'x'][$withdrawal->status] ?? 'clock'])
-                    <div class="min-w-0 flex-1">
-                        <p class="font-display font-bold tabular-nums">{{ Affiliate::money($withdrawal->amount_minor) }}</p>
-                        <p class="truncate text-[13px] text-ink-600">{{ __('affiliate.wallet.'.$withdrawal->method) }}, {{ $withdrawal->created_at->translatedFormat('j M') }}</p>
-                        @if ($withdrawal->note)
-                            <p class="text-[13px] text-ink-700">{{ $withdrawal->note }}</p>
-                        @endif
-                    </div>
-                    @include('affiliate.dashboard.partials.status', ['status' => $withdrawal->status, 'label' => __('affiliate.wallet.statuses.'.$withdrawal->status)])
-                </div>
+                @include('affiliate.dashboard.partials.redemption')
             @empty
                 <p class="mt-3 border-t border-ink-100 pt-4 text-[15px] text-ink-600">{{ __('affiliate.wallet.empty') }}</p>
             @endforelse
@@ -111,6 +95,8 @@
     <style>
         /* Once an amount is known, only the account section it allows is shown (and sent). */
         .aff-withdraw[data-mode="mobile"] .aff-bank, .aff-withdraw[data-mode="bank"] .aff-mobile { display: none; }
+        /* The mobile-only notice matters only once the amount is over the mobile limit. */
+        .aff-withdraw:not([data-mode="bank"]) .aff-bank-note { display: none; }
     </style>
     <script>
         (() => {

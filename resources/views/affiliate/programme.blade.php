@@ -16,8 +16,8 @@
     @endif
 
     <div class="mx-auto max-w-7xl px-5 pt-8 pb-20 sm:px-8 lg:pt-12">
-        <a href="{{ route('affiliate.landing') }}#programmes" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-            <x-ui-icon name="arrow-left" class="size-4" /> {{ __('affiliate.programmes.all') }}
+        <a href="{{ $programme->parent ? route('affiliate.programme', $programme->parent->slug) : route('affiliate.landing').'#programmes' }}" class="inline-flex items-center gap-1.5 text-[15px] font-semibold text-brand-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+            <x-ui-icon name="arrow-left" class="size-4" /> {{ $programme->parent?->title ?? __('affiliate.programmes.all') }}
         </a>
 
         <div class="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
@@ -31,6 +31,23 @@
                 @endif
 
                 @include('affiliate.partials.programme-about', ['programme' => $programme])
+
+                @if ($programme->liveChildren->isNotEmpty())
+                <section class="mt-12" aria-labelledby="choice-title">
+                    <h2 id="choice-title" class="font-display text-[clamp(1.5rem,2vw,2rem)] font-bold text-ink-950">{{ __('affiliate.programmes.choose') }}</h2>
+                    <ul class="mt-6 grid gap-4 sm:grid-cols-2">
+                        @foreach ($programme->liveChildren as $child)
+                            <li>
+                                <a href="{{ route('affiliate.programme', $child->slug) }}" class="group block h-full rounded-2xl border border-ink-200 bg-white p-5 hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                                    <span class="block font-display text-[19px] font-bold text-ink-950 group-hover:underline group-hover:underline-offset-4">{{ $child->title }}</span>
+                                    <span class="mt-2 block text-[15px] text-ink-600">{{ $child->summary }}</span>
+                                    <span class="mt-3 block text-[15px] font-semibold text-brand-700">{{ __('affiliate.programmes.details') }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+                @endif
 
                 @if (filled($programme->instructions))
                 <section class="mt-12" aria-labelledby="how-title">
@@ -81,7 +98,17 @@
 
                 <div class="mt-6 border-t border-ink-200 pt-6">
                     <h2 class="font-display text-[18px] font-bold text-ink-950">{{ __('affiliate.programmes.join_heading') }}</h2>
-                    @if ($affiliate)
+                    @if ($programme->liveChildren->isNotEmpty())
+                        <p class="mt-2 text-[15px] text-ink-600">{{ __('affiliate.programmes.choose_lede') }}</p>
+                        <div class="mt-5 grid gap-2">
+                            @foreach ($programme->liveChildren as $child)
+                                <a href="{{ route('affiliate.programme', $child->slug) }}"
+                                   class="login-pressable flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-5 text-center text-[15px] font-semibold text-white hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-navy-600">
+                                    {{ $child->shortName() }}
+                                </a>
+                            @endforeach
+                        </div>
+                    @elseif ($affiliate)
                         <p class="mt-2 text-[15px] text-ink-600">{{ __('affiliate.programmes.join_member') }}</p>
                         <a href="{{ route('affiliate.programmes.show', $key) }}"
                            class="login-pressable mt-5 flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-5 text-[16px] font-semibold text-white hover:bg-brand-700 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-navy-600">

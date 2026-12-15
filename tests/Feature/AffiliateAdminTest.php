@@ -2,16 +2,24 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\AdmissionMatching;
 use App\Filament\Resources\AffiliateLeads\Pages\EditAffiliateLead;
+use App\Filament\Resources\AffiliateLeads\Pages\ListAffiliateLeads;
 use App\Filament\Resources\AffiliateProgrammes\AffiliateProgrammeResource;
 use App\Filament\Resources\AffiliateProgrammes\Pages\EditAffiliateProgramme;
 use App\Filament\Resources\AffiliateProgrammes\Pages\ListAffiliateProgrammes;
+use App\Filament\Resources\Affiliates\Pages\ListAffiliates;
+use App\Filament\Resources\Affiliates\Pages\ViewAffiliate;
 use App\Filament\Resources\AffiliateWithdrawals\Pages\EditAffiliateWithdrawal;
+use App\Filament\Resources\AffiliateWithdrawals\Pages\ListAffiliateWithdrawals;
 use App\Models\Affiliate;
+use App\Models\AffiliateEnrolment;
 use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
 use App\Models\AffiliateWithdrawal;
 use App\Models\ConsultancyApplication;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\ServiceCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,6 +30,19 @@ use Tests\TestCase;
 class AffiliateAdminTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_the_admin_menu_has_a_pr_programme_group(): void
+    {
+        AffiliateProgramme::create(['title' => 'Hospital Referral', 'summary' => 'Refer patients.',
+            'category' => 'health', 'status' => AffiliateProgramme::PENDING, 'position' => 9]);
+        $this->actingAs(User::factory()->create(['role' => User::ADMIN]));
+
+        $this->get('/admin')->assertOk()
+            ->assertSeeInOrder(['PR Programme', 'PR programmes', '1', 'PR leads', 'PR withdrawals'])
+            ->assertSee('/admin/affiliate-programmes', escape: false)
+            ->assertSee('/admin/affiliate-leads', escape: false)
+            ->assertSee('/admin/affiliate-withdrawals', escape: false);
+    }
 
     public function test_staff_confirm_a_lead_and_pay_its_reward_into_the_wallet(): void
     {
@@ -54,6 +75,7 @@ class AffiliateAdminTest extends TestCase
             'amount_minor' => 200000, 'method' => AffiliateWithdrawal::BKASH, 'destination' => ['number' => '01711000000'],
             'status' => AffiliateWithdrawal::PROCESSING, 'request_key' => (string) Str::uuid(),
         ]);
+        Livewire::test(ListAffiliateWithdrawals::class)->callTableAction('certify', $withdrawal);
         $this->get('/admin/affiliate-withdrawals/'.$withdrawal->id.'/edit')->assertOk()->assertSee('bKash 01711000000');
 
         Livewire::test(EditAffiliateWithdrawal::class, ['record' => $withdrawal->id])
@@ -140,6 +162,102 @@ class AffiliateAdminTest extends TestCase
         ]);
         $this->get('/admin/affiliate-withdrawals')->assertOk()->assertSee('Nagad ••3344');
         $this->get('/admin/affiliate-withdrawals/'.$nagad->id.'/edit')->assertSee('Nagad 01811223344, Rafi');
+    }
+
+    public function test_the_pr_pages_go_by_role_permissions(): void
+    {
+        $role = Role::create(['name' => 'pr_desk', 'display_name' => 'PR desk', 'group' => Role::DASHBOARD]);
+        $role->permissions()->sync(Permission::where('name', User::ACCESS_PANEL)->pluck('id'));
+        $staff = User::factory()->create(['role' => User::ADMIN, 'role_id' => $role->id]);
+        AffiliateProgramme::create(['title' => 'Hospital Referral', 'summary' => 'Refer patients.',
+            'category' => 'health', 'status' => AffiliateProgramme::PENDING, 'position' => 9]);
+
+        $this->actingAs($staff)->get('/admin')->assertOk()->assertDontSee('PR withdrawals');
+        $this->get('/admin/affiliate-programmes')->assertForbidden();
+        $this->get('/admin/affiliate-withdrawals')->assertForbidden();
+
+        // Listing programmes, but not reviewing them or touching partner money.
+        $role->permissions()->attach(Permission::where('name', 'view_any_affiliate_programme')->value('id'));
+        $staff->forgetPermissions();
+        $this->get('/admin/affiliate-programmes')->assertOk()->assertSee('Hospital Referral')->assertDontSee('Approve and publish');
+        $this->get('/admin/affiliate-leads')->assertForbidden();
+
+        // The Consultancy Director role is given the whole programme by the migration.
+        $director = Role::where('name', 'consultancy_director')->firstOrFail();
+        $this->actingAs(User::factory()->create(['role' => User::ADMIN, 'role_id' => $director->id]));
+        $this->get('/admin')->assertOk()->assertSeeInOrder(['PR programmes', 'PR leads', 'PR withdrawals']);
+        $this->get('/admin/affiliate-programmes')->assertOk()->assertSee('Approve and publish');
+        $this->get('/admin/affiliate-leads')->assertOk();
+        $this->get('/admin/affiliate-withdrawals')->assertOk();
+    }
+
+    public function test_staff_verify_and_block_pr_partners(): void
+    {
+        $user = User::factory()->create(['role' => User::AFFILIATE, 'name' => 'Nila Das']);
+        $affiliate = $this->withPrDetails(Affiliate::enrol($user), ['participant_type' => Affiliate::STAFF, 'identity_number' => 'EMP-0042']);
+        $affiliate->enrolments()->create(['programme' => 'partnership', 'status' => AffiliateEnrolment::APPROVED, 'approved_at' => now()]);
+        $this->actingAs(User::factory()->create(['role' => User::ADMIN]));
+
+        $this->get('/admin')->assertOk()->assertSeeInOrder(['PR partners', '1', 'PR leads']);
+        $this->get('/admin/pr-partners')->assertOk()->assertSee('Nila Das')->assertSee('Waiting for verification');
+        $this->get('/admin/pr-partners/'.$affiliate->id)->assertOk()->assertSee('Employee ID')->assertSee('EMP-0042');
+
+        Livewire::test(ListAffiliates::class)->callTableAction('verify', $affiliate);
+        $this->assertNotNull($affiliate->fresh()->verified_at);
+
+        Livewire::test(ViewAffiliate::class, ['record' => $affiliate->id])
+            ->callAction('block', ['reason' => 'Fake leads were sent.'])
+            ->assertHasNoActionErrors();
+        $this->assertTrue($affiliate->fresh()->isBlocked());
+
+        // A blocked PR keeps their history but cannot send leads, and sees why.
+        $this->actingAs($user)->post('/en/affiliate/dashboard/leads', ['programme' => 'partnership', 'name' => 'A', 'phone' => '01712345678'])
+            ->assertSessionHasErrorsIn('lead', 'programme');
+        $this->get('/en/affiliate/dashboard')->assertSee('Fake leads were sent.');
+    }
+
+    public function test_a_lead_moves_from_the_admission_office_to_rich_verification(): void
+    {
+        $this->travelTo('2027-01-10 10:00');
+        $user = User::factory()->create(['role' => User::AFFILIATE]);
+        $affiliate = $this->withPrDetails(Affiliate::enrol($user));
+        $lead = $affiliate->leads()->create(['programme' => 'kingston-ambassador', 'name' => 'Rafi', 'phone' => '01811-223344',
+            'level' => 'undergraduate', 'points' => 100, 'interest' => 'CSE', 'status' => AffiliateLead::PENDING]);
+
+        // The Admission Office sees one page, and only the lead it searches for.
+        $office = User::factory()->create(['role' => User::ADMIN, 'role_id' => Role::where('name', 'admission_office')->value('id')]);
+        $this->actingAs($office)->get('/admin/admission-matching')->assertOk();
+        $this->get('/admin/affiliate-leads')->assertForbidden();
+        $this->get('/admin/pr-partners')->assertForbidden();
+        Livewire::test(AdmissionMatching::class)->assertCanNotSeeTableRecords([$lead])
+            ->searchTable('০১৮১১ ২২৩৩৪৪')->assertCanSeeTableRecords([$lead])
+            ->searchTable($lead->reference)->assertCanSeeTableRecords([$lead])
+            // An admission before the lead was registered does not count.
+            ->callTableAction('admit', $lead, ['admitted_on' => '2027-01-09'])->assertHasTableActionErrors(['admitted_on']);
+
+        $this->travelTo('2027-01-12 11:00');
+        Livewire::test(AdmissionMatching::class)->searchTable($lead->reference)
+            ->callTableAction('admit', $lead, ['admitted_on' => '2027-01-12'])->assertHasNoTableActionErrors();
+        $lead->refresh();
+        $this->assertSame([AffiliateLead::ADMITTED, '2027-01-12', $office->id], [$lead->status, $lead->confirmed_on->toDateString(), $lead->admitted_by]);
+        $this->assertSame('2027-01-19', $lead->verifyBy()->toDateString());
+
+        // RICH verifies within 7 days, and only once the PR's ID and age are checked.
+        $admin = User::factory()->create(['role' => User::ADMIN]);
+        $this->actingAs($admin)->get('/admin')->assertSeeInOrder(['PR leads', '1']);
+        Livewire::test(ListAffiliateLeads::class)->callTableAction('verify', $lead);
+        $this->assertSame(AffiliateLead::ADMITTED, $lead->fresh()->status);
+        $affiliate->update(['verified_at' => now()]);
+        Livewire::test(ListAffiliateLeads::class)->callTableAction('verify', $lead);
+        $this->assertSame([AffiliateLead::PAID, 100000, $admin->id], [$lead->fresh()->status, $lead->fresh()->reward_minor, $lead->fresh()->verified_by]);
+        $this->assertSame(100000, $affiliate->fresh()->balanceMinor());
+
+        // Cancelled within 30 days of admission: the reward leaves the wallet.
+        $this->travelTo('2027-02-05 09:00');
+        Livewire::test(ListAffiliateLeads::class)->callTableAction('cancel', $lead, ['reason' => 'Admission withdrawn']);
+        $this->assertSame(AffiliateLead::CANCELLED, $lead->fresh()->status);
+        $this->assertSame(0, $affiliate->fresh()->balanceMinor());
+        $this->actingAs($user)->get('/en/affiliate/dashboard/leads')->assertSee('Admission cancelled');
     }
 
     public function test_partners_cannot_open_the_affiliate_admin(): void
