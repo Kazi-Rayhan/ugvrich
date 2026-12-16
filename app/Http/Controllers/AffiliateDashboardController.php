@@ -292,9 +292,16 @@ class AffiliateDashboardController extends Controller
         return view('affiliate.dashboard.profile', ['affiliate' => $this->affiliate($request), 'user' => $request->user()]);
     }
 
+    /** Changing the password, on its own screen. */
+    public function password(Request $request)
+    {
+        return view('affiliate.dashboard.password', ['affiliate' => $this->affiliate($request), 'user' => $request->user()]);
+    }
+
     public function updateProfile(Request $request)
     {
         $affiliate = $this->affiliate($request);
+        $wasComplete = $affiliate->isComplete();
         // Mobile numbers may be typed with Bangla digits, spaces or dashes.
         $request->merge(['payout_number' => AffiliateLead::phoneKey($request->input('payout_number'))]);
         $data = $request->validateWithBag('profile', [
@@ -339,6 +346,11 @@ class AffiliateDashboardController extends Controller
         }
         $affiliate->save();
 
+        // Details just completed: on to the page they were sent here from, or the dashboard.
+        if (! $wasComplete && $affiliate->isComplete()) {
+            return redirect()->intended(route('affiliate.dashboard'))->with('status', __('affiliate.profile.completed'));
+        }
+
         return redirect()->route('affiliate.profile')->with('status', __('affiliate.profile.saved'));
     }
 
@@ -354,7 +366,7 @@ class AffiliateDashboardController extends Controller
 
         $request->user()->update(['password' => $data['password']]);
 
-        return redirect()->route('affiliate.profile')->with('status', __('affiliate.profile.password_saved'));
+        return redirect()->route('affiliate.password')->with('status', __('affiliate.profile.password_saved'));
     }
 
     private function affiliate(Request $request): Affiliate

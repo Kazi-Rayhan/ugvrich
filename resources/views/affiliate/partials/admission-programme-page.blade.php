@@ -87,20 +87,19 @@
                 @if ($best)
                     <aside class="earn-card apg-earn" aria-labelledby="apg-earn-title">
                         <p id="apg-earn-title" class="apg-earn__eyebrow">{{ $levels->count() > 1 ? __('affiliate.ambassador.page.up_to') : __('affiliate.ambassador.page.each') }}</p>
-                        <p class="apg-earn__amount">{{ Affiliate::money($best['amount']) }}</p>
+                        <p class="apg-earn__amount">{{ $points($best['points']) }}</p>
                         <p class="apg-earn__per">{{ __('affiliate.ambassador.page.per_admission') }}</p>
                         <ul class="apg-earn__levels" role="list">
                             @foreach ($levels as $level)
                                 <li>
                                     <span>{{ $level['label'] }}</span>
-                                    <span class="apg-earn__pts">{{ $points($level['points']) }}</span>
-                                    <strong>{{ Affiliate::money($level['amount']) }}</strong>
+                                    <strong>{{ $points($level['points']) }}</strong>
                                 </li>
                             @endforeach
                         </ul>
                         <p class="apg-earn__foot">
                             <x-ui-icon name="wallet" width="16" height="16" />
-                            {{ __('affiliate.ambassador.page.foot', ['value' => $pointValue]) }}
+                            {{ __('affiliate.ambassador.page.foot') }}
                         </p>
                     </aside>
                 @endif

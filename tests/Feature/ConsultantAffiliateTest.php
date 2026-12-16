@@ -225,7 +225,7 @@ class ConsultantAffiliateTest extends TestCase
 
     private function lead(AffiliateProgramme $programme): AffiliateLead
     {
-        $affiliate = Affiliate::enrol(User::factory()->create(['role' => User::AFFILIATE]));
+        $affiliate = $this->withPrDetails(Affiliate::enrol(User::factory()->create(['role' => User::AFFILIATE])));
         $affiliate->enrolments()->create(['programme' => $programme->slug, 'status' => AffiliateEnrolment::APPROVED]);
 
         return $affiliate->leads()->create([

@@ -9,6 +9,7 @@ use App\Models\AffiliateProgramme;
 use App\Models\AffiliateWithdrawal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -45,9 +46,12 @@ class AffiliateRegistrationTest extends TestCase
         $this->assertSame('01711 000000', $user->affiliate->phone);
         $this->assertTrue($user->isAffiliate());
 
-        $this->get('/en/affiliate/dashboard')->assertOk()
+        // PR details come first: the dashboard sends a new PR to the profile, and the welcome goes along.
+        $this->get('/en/affiliate/dashboard')->assertRedirect(route('en.affiliate.profile'));
+        $this->get('/en/affiliate/dashboard/profile')->assertOk()
             ->assertSee($user->affiliate->code)
-            ->assertSee('Your partner account is ready');
+            ->assertSee('Your partner account is ready')
+            ->assertSee('Complete your PR details to continue');
     }
 
     public function test_an_existing_email_joins_with_its_password_and_keeps_its_role(): void
@@ -105,16 +109,19 @@ class AffiliateRegistrationTest extends TestCase
         ]);
 
         // PR details come first (proposal 6.1): ID, age, address, payout wallet and consent.
-        $this->get('/en/affiliate/dashboard')->assertSee('Add your PR details');
+        $this->get('/en/affiliate/dashboard/programmes')->assertRedirect(route('en.affiliate.profile'))->assertSessionHas('pr_required');
         $this->post('/en/affiliate/dashboard/programmes', ['programme' => 'ambassador'])
-            ->assertRedirect(route('en.affiliate.profile'))->assertSessionHas('error');
+            ->assertRedirect(route('en.affiliate.profile'))->assertSessionHas('pr_required');
+        $this->assertSame(0, AffiliateEnrolment::count());
         $details = ['name' => 'Partner', 'phone' => '01700000000', 'participant_type' => 'outsider', 'identity_number' => '1990123456789',
             'date_of_birth' => now()->subYears(17)->toDateString(), 'address' => 'Nathullabad, Barishal', 'payout_method' => 'nagad', 'payout_number' => '০১৮১১-২২২৩৩৩'];
         $this->from('/en/affiliate/dashboard/profile')->put('/en/affiliate/dashboard/profile', $details)
             ->assertSessionHasErrorsIn('profile', ['date_of_birth', 'agree']);
         $this->assertSame('PRs must be 18 or over.', session('errors')->getBag('profile')->first('date_of_birth'));
+        // Complete now: on to the page they were sent away from.
         $this->put('/en/affiliate/dashboard/profile', ['date_of_birth' => '1999-02-14', 'agree' => '1'] + $details)
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasNoErrors()->assertRedirect('/en/affiliate/dashboard/programmes')
+            ->assertSessionHas('status', 'Your PR details are complete. You can carry on now.');
         $affiliate = Affiliate::sole();
         $this->assertSame(['outsider', '01811222333', 'nagad'], [$affiliate->participant_type, $affiliate->payout_number, $affiliate->payout_method]);
         $this->assertNotNull($affiliate->agreed_at);
@@ -133,6 +140,38 @@ class AffiliateRegistrationTest extends TestCase
         $this->assertSame(AffiliateEnrolment::APPROVED, $enrolment->status);
 
         $this->get('/en/affiliate/dashboard/programmes')->assertOk()->assertSee('Joined');
+    }
+
+    public function test_missing_pr_details_keep_the_dashboard_closed_but_the_profile_and_password_open(): void
+    {
+        $user = User::factory()->create(['role' => User::AFFILIATE, 'password' => 'old-secret']);
+        Affiliate::enrol($user);
+
+        foreach (['/en/affiliate/dashboard', '/en/affiliate/dashboard/leads', '/en/affiliate/dashboard/wallet', '/affiliate/dashboard/programmes'] as $page) {
+            $this->actingAs($user)->get($page)->assertRedirect(route(str_starts_with($page, '/en') ? 'en.affiliate.profile' : 'affiliate.profile'));
+        }
+        $this->get('/en/affiliate/dashboard/profile')->assertOk()->assertSee('Complete your PR details to continue');
+        $this->get('/en/affiliate/dashboard/profile/password')->assertOk()->assertSee('name="current_password"', escape: false);
+    }
+
+    public function test_the_password_is_changed_on_its_own_screen(): void
+    {
+        $user = $this->partner();
+        $user->update(['password' => 'old-secret']);
+
+        // The profile links to it rather than carrying the form.
+        $this->actingAs($user)->get('/en/affiliate/dashboard/profile')->assertOk()
+            ->assertDontSee('name="current_password"', escape: false)
+            ->assertSee('/en/affiliate/dashboard/profile/password', escape: false)
+            ->assertDontSee('Complete your PR details to continue');
+
+        $this->from('/en/affiliate/dashboard/profile/password')->put('/en/affiliate/dashboard/profile/password', [
+            'current_password' => 'wrong', 'password' => 'new-secret-1', 'password_confirmation' => 'new-secret-1',
+        ])->assertSessionHasErrorsIn('password', 'current_password');
+        $this->put('/en/affiliate/dashboard/profile/password', [
+            'current_password' => 'old-secret', 'password' => 'new-secret-1', 'password_confirmation' => 'new-secret-1',
+        ])->assertRedirect(route('en.affiliate.password'))->assertSessionHas('status');
+        $this->assertTrue(Hash::check('new-secret-1', $user->fresh()->password));
     }
 
     public function test_a_programme_chosen_before_sign_up_is_joined_with_the_account(): void

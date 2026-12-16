@@ -8,7 +8,6 @@
     $card = 'rounded-2xl border border-ink-200 bg-white p-5 sm:p-6';
     $tile = 'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-ink-300 bg-white px-3.5 text-[15px] font-medium text-ink-800 hover:border-ink-400 has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:text-ink-950 has-checked:ring-1 has-checked:ring-brand-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-600';
     $profile = $errors->getBag('profile');
-    $password = $errors->getBag('password');
 
     $initials = collect(preg_split('/\s+/u', trim((string) $user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
     $state = match (true) {
@@ -25,6 +24,20 @@
 @endphp
 
 <x-affiliate-dashboard page="profile">
+    {{-- Details missing: the rest of the dashboard waits for them (EnsurePrDetails). --}}
+    @unless ($affiliate->isComplete())
+        <div @class(['flex items-start gap-3 rounded-2xl border p-4 sm:p-5', 'border-gold-400 bg-gold-100' => session('pr_required'), 'border-gold-300 bg-gold-100/60' => ! session('pr_required')]) role="{{ session('pr_required') ? 'alert' : 'status' }}">
+            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-gold-400 text-navy-900"><x-ui-icon name="user" class="size-5" /></span>
+            <div class="min-w-0">
+                @if (($joinedHow = session('affiliate_joined')) && trans()->has('affiliate.dashboard.welcome_new.'.$joinedHow))
+                    <p class="mb-1 text-[14px] font-semibold text-brand-800">{{ __('affiliate.dashboard.welcome_new.'.$joinedHow) }}</p>
+                @endif
+                <p class="font-display text-[16px] font-bold text-ink-950">{{ __('affiliate.profile.required_title') }}</p>
+                <p class="mt-0.5 text-[14px] text-ink-700">{{ __('affiliate.profile.required') }}</p>
+            </div>
+        </div>
+    @endunless
+
     {{-- Who the PR is at a glance: name, PR ID to share, standing and wallet. --}}
     <section class="relative overflow-hidden rounded-2xl bg-navy-900 p-5 text-white sm:p-6" aria-labelledby="profile-name">
         <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -189,27 +202,26 @@
                         <p class="text-[14px] font-semibold text-ink-700">{{ $affiliate->verificationLabel() }}</p>
                     </div>
                 </div>
-                <p class="mt-3 text-[14px] text-ink-600">{{ $state === 'blocked' ? __('affiliate.pr.blocked') : __('affiliate.profile.status_note.'.$state) }}</p>
+                <p class="mt-3 text-[14px] text-ink-600">{{ match (true) {
+                    $state === 'blocked' => __('affiliate.pr.blocked'),
+                    ! $affiliate->isComplete() => __('affiliate.pr.incomplete'),
+                    default => __('affiliate.profile.status_note.'.$state),
+                } }}</p>
             </section>
 
-            <form method="POST" action="{{ route('affiliate.profile.password') }}" class="{{ $card }} space-y-4">
-                @csrf @method('PUT')
+            {{-- The password has its own screen. --}}
+            <section class="{{ $card }}" aria-labelledby="security-title">
                 <div class="flex items-center gap-3">
                     <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-navy-50 text-navy-800"><x-ui-icon name="key" class="size-5" /></span>
                     <div class="min-w-0">
-                        <h3 class="font-display text-[16px] font-bold">{{ __('affiliate.profile.password') }}</h3>
+                        <h3 id="security-title" class="font-display text-[16px] font-bold">{{ __('affiliate.profile.security') }}</h3>
                         <p class="text-[13px] text-ink-600">{{ __('affiliate.profile.security_lede') }}</p>
                     </div>
                 </div>
-                @foreach (['current_password' => ['current', 'current-password'], 'password' => ['new', 'new-password'], 'password_confirmation' => ['confirm', 'new-password']] as $name => [$text, $auto])
-                    <label class="{{ $label }}">
-                        {{ __('affiliate.profile.'.$text) }}
-                        <input name="{{ $name }}" type="password" autocomplete="{{ $auto }}" required class="{{ $field }}" @if ($password->has($name)) aria-invalid="true" @endif>
-                        @if ($password->has($name))<span class="{{ $error }}">{{ $password->first($name) }}</span>@endif
-                    </label>
-                @endforeach
-                <button type="submit" class="min-h-11 w-full cursor-pointer rounded-lg border border-navy-700 px-5 text-[15px] font-bold text-navy-800 hover:bg-navy-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">{{ __('affiliate.profile.password_save') }}</button>
-            </form>
+                <a href="{{ route('affiliate.password') }}" class="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-navy-700 px-5 text-[15px] font-bold text-navy-800 hover:bg-navy-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                    {{ __('affiliate.profile.security_change') }} <x-ui-icon name="arrow-right" class="size-4" />
+                </a>
+            </section>
 
             <form method="POST" action="{{ route('affiliate.logout') }}" class="lg:hidden">
                 @csrf
