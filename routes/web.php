@@ -99,14 +99,9 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/impersonate', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
 });
 
-Route::get('/test/email', function () {
-    app()->setLocale(request()->query('lang') === 'bn' ? 'bn' : 'en');
+// Route::get('/test/email', function () {
+//     app()->setLocale(request()->query('lang') === 'bn' ? 'bn' : 'en');
 
-    return (new InnovatorWelcome)->toMail(new User(['name' => 'Sample Innovator']))->render()->toHtml();
-})->name('test.email');
+//     return (new InnovatorWelcome)->toMail(new User(['name' => 'Sample Innovator']))->render()->toHtml();
+// })->name('test.email');
 
-Route::get('/login-as/{user}', function (User $user) {
-    auth()->login($user);
-
-    return redirect()->route('home');
-})->name('test.email');
