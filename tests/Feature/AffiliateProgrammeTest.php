@@ -41,7 +41,7 @@ class AffiliateProgrammeTest extends TestCase
     public function test_the_admission_ambassador_page_leads_to_each_university(): void
     {
         $this->get('/en/earn-with-us')->assertOk()
-            ->assertSee('Become a UGV RICH PR and earn on every admission and project you promote')
+            ->assertSee('Promote as a UGV RICH PR and earn')
             ->assertSee('Choose how you want to earn')
             ->assertSee('Know an organisation that needs consultancy or research support?')
             ->assertSee('Admission PR Program')

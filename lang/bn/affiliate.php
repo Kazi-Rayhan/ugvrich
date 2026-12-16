@@ -35,7 +35,7 @@ return [
 
     // "RICH-এর" carries a word joiner (U+2060) after the hyphen, so a line never breaks inside it.
     'hero' => [
-        'title' => 'UGV RICH-⁠এর PR হয়ে প্রচার করুন, প্রতিটি ভর্তি ও প্রকল্পে আয় করুন',
+        'title' => 'UGV RICH-⁠এর PR হয়ে প্রচার করুন, আয় করুন',
         'lede' => 'পরিচিত কারও দরকার বিশ্ববিদ্যালয়, স্কুল কিংবা বিশেষজ্ঞ সহায়তা? RICH PR হিসেবে তাঁকে আমাদের কাছে পাঠান, আর প্রতিটি ভর্তি বা প্রকল্পে আয় করুন।',
     ],
 

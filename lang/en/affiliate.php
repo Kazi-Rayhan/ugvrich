@@ -34,7 +34,7 @@ return [
     ],
 
     'hero' => [
-        'title' => 'Become a UGV RICH PR and earn on every admission and project you promote',
+        'title' => 'Promote as a UGV RICH PR and earn',
         'lede' => 'Someone you know needs a university, a school or expert help. Send them our way as a RICH PR, and earn on every admission or project that follows.',
     ],
 
