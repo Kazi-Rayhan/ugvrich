@@ -107,6 +107,7 @@ return [
         'choice' => 'Where will you send leads?',
         'heading' => 'Choose how you want to earn',
         'lede' => 'Recommend students and families to our university and school, or bring organisations to RICH’s consultancy and research services. Join one or both.',
+        'view' => 'See the programme',
         'details' => 'Details',
         'all' => 'All programmes',
         'placeholder' => 'The details of this programme are being finalised by the PR Management Cell.',
