@@ -279,9 +279,9 @@ class AffiliateProgrammeTest extends TestCase
     {
         $this->get('/')->assertOk()
             ->assertSee('data-pr-banner', escape: false)
-            ->assertSee('পরিচিত কেউ কি বিশ্ববিদ্যালয় বা স্কুল খুঁজছেন? RICH PR হয়ে আয় করুন।')
+            ->assertSee('UGV RICH-এর PR হয়ে প্রচারের মাধ্যমে আয় করুন।')
             ->assertSee('href="'.route('affiliate.landing').'"', escape: false);
-        $this->get('/en')->assertOk()->assertSee('Know someone choosing a university or a school? Become a RICH PR and earn.');
+        $this->get('/en')->assertOk()->assertSee('Become a UGV RICH PR and earn through promotion.');
 
         // Only the home page carries it.
         $this->get('/en/earn-with-us')->assertOk()->assertDontSee('data-pr-banner', escape: false);

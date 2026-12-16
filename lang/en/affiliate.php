@@ -27,8 +27,8 @@ return [
 
     'banner' => [
         'label' => 'PR programme',
-        'text' => 'Know someone choosing a university or a school? Become a RICH PR and earn.',
-        'short' => 'Become a RICH PR and earn.',
+        'text' => 'Become a UGV RICH PR and earn through promotion.',
+        'short' => 'Become a UGV RICH PR and earn through promotion.',
         'action' => 'Join now',
         'close' => 'Hide this message',
     ],
