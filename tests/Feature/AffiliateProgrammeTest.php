@@ -41,7 +41,7 @@ class AffiliateProgrammeTest extends TestCase
     public function test_the_admission_ambassador_page_leads_to_each_university(): void
     {
         $this->get('/en/earn-with-us')->assertOk()
-            ->assertSee('Point people the right way. Earn when they join.')
+            ->assertSee('Become a UGV RICH PR and earn on every admission and project you promote')
             ->assertSee('Choose how you want to earn')
             ->assertSee('Know an organisation that needs consultancy or research support?')
             ->assertSee('Admission PR Program')
@@ -69,7 +69,7 @@ class AffiliateProgrammeTest extends TestCase
             ->assertSee('/en/earn-with-us/programmes/ambassador', escape: false)
             ->assertSee('/en/earn-with-us/programmes/kingston-ambassador', escape: false)
             ->assertDontSee('21 December 2026')
-            ->assertSeeInOrder(['UGV Admission PR Program', 'Undergraduate', 'BDT 1,000', '100 points', 'Master’s', 'BDT 500', 'Kingston Admission PR Program', 'BDT 800', '80 points'], escape: false)
+            ->assertSeeInOrder(['UGV Admission PR Program', 'Undergraduate', '100 points', 'Master’s', '50 points', 'Kingston Admission PR Program', '80 points'], escape: false)
             ->assertSee('Full details and earnings')
             ->assertDontSee('id="points-title"', escape: false)
             ->assertSee('The admission must be final')
@@ -82,7 +82,7 @@ class AffiliateProgrammeTest extends TestCase
             ->assertDontSee('Can I send leads to both UGV and Kingston?')
             ->assertSee('/en/earn-with-us/join"', escape: false);
         $this->get('/earn-with-us/programmes/admission-ambassador')->assertOk()
-            ->assertSee('অ্যাডমিশন PR প্রোগ্রাম')->assertSee('UGV RICH কর্তৃক যাচাইকৃত')->assertSee('১০০ পয়েন্ট')->assertSee('১,০০০ টাকা')->assertSee('UGV RICH কর্তৃক যাচাইকৃত শিক্ষা প্রতিষ্ঠান')->assertDontSee('দুই সহযোগী প্রতিষ্ঠান')->assertSee('ইউনিভার্সিটি অব গ্লোবাল ভিলেজ');
+            ->assertSee('অ্যাডমিশন PR প্রোগ্রাম')->assertSee('UGV RICH কর্তৃক যাচাইকৃত')->assertSee('১০০ পয়েন্ট')->assertDontSee('১,০০০ টাকা')->assertSee('UGV RICH কর্তৃক যাচাইকৃত শিক্ষা প্রতিষ্ঠান')->assertDontSee('দুই সহযোগী প্রতিষ্ঠান')->assertSee('ইউনিভার্সিটি অব গ্লোবাল ভিলেজ');
 
         $this->get('/en/earn-with-us/programmes/kingston-ambassador')->assertOk()
             ->assertSee('Kingston Admission PR Program')
@@ -279,7 +279,7 @@ class AffiliateProgrammeTest extends TestCase
     {
         $this->get('/')->assertOk()
             ->assertSee('data-pr-banner', escape: false)
-            ->assertSee('UGV RICH-এর PR হয়ে প্রচারের মাধ্যমে আয় করুন।')
+            ->assertSee("UGV RICH-\u{2060}এর PR হয়ে প্রচারের মাধ্যমে আয় করুন।")
             ->assertSee('href="'.route('affiliate.landing').'"', escape: false);
         $this->get('/en')->assertOk()->assertSee('Become a UGV RICH PR and earn through promotion.');
 

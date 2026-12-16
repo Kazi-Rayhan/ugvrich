@@ -34,7 +34,7 @@ return [
     ],
 
     'hero' => [
-        'title' => 'Point people the right way. Earn when they join.',
+        'title' => 'Become a UGV RICH PR and earn on every admission and project you promote',
         'lede' => 'Someone you know needs a university, a school or expert help. Send them our way as a RICH PR, and earn on every admission or project that follows.',
     ],
 
@@ -78,7 +78,7 @@ return [
             ['Who can I refer?', 'Anyone you know who is choosing where to study: a student finishing college and ready for university, or parents looking for a school for their young child. Register them before they apply.'],
             ['Does it cost anything to join?', 'No. Signing up is free, and you can register your first student as soon as your PR details are in.'],
             ['When do I earn?', 'When the admission is final: the admission fee and the first instalment are paid. The Admission Office matches it to your lead, and RICH verifies it within 7 days.'],
-            ['What if another PR registered the same student?', 'The first valid lead counts. A mobile number is accepted only once in each programme, so register your student early, before they reach the admission office.'],
+            ['What if another PR registered the same student?', 'The first valid lead counts. A mobile number is accepted only once in each programme, so register your student early: at least a day before the admission, or the lead does not count.'],
             ['Can I send leads to more than one institution?', 'Yes. Join each one from your dashboard. Each keeps its own leads, and all your earnings reach the same wallet.'],
             ['Do I have to wait for approval before sending leads?', 'No. Fill in your PR details and start at once. RICH checks your details before any points are added.'],
             ['How do I receive the money?', 'Request redemption from your wallet. Once the Director of UGV-RICH certifies it, Accounts sends it to the bKash or Nagad number in your PR details within 7 days, and the transaction ID appears on your dashboard.'],
@@ -112,7 +112,7 @@ return [
             'points_lede' => 'Every admission you bring is counted in points. Points are worth money, and you can turn them into cash from your wallet.',
             'step' => 'Step :n',
             'system' => [
-                ['Register the student', 'Send the lead from your dashboard before the student applies. The first valid lead counts.'],
+                ['Register the student', 'Send the lead from your dashboard at least a day before the admission. The first valid lead counts.'],
                 ['Earn points on admission', 'When the admission is final, the points for its level are set aside for you.'],
                 ['RICH verifies within 7 days', 'RICH checks the admission against your lead and adds the points to your wallet.'],
                 ['Redeem for :value a point', 'Request redemption at any time. Accounts pays your bKash or Nagad within 7 days.'],

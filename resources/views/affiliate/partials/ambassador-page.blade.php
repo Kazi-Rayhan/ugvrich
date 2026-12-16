@@ -137,8 +137,7 @@
                                             <div class="amb-uni__rate">
                                                 <dt>{{ $tier['label'] }}</dt>
                                                 <dd>
-                                                    <strong>{{ Affiliate::money($university->rewardForPoints($tier['points'])) }}</strong>
-                                                    <span>{{ __('affiliate.reward.points', ['points' => $digits(number_format($tier['points']))]) }}</span>
+                                                    <strong>{{ __('affiliate.reward.points', ['points' => $digits(number_format($tier['points']))]) }}</strong>
                                                 </dd>
                                             </div>
                                         @endforeach

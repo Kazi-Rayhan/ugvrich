@@ -236,10 +236,14 @@ class AffiliateAdminTest extends TestCase
             ->callTableAction('admit', $lead, ['admitted_on' => '2027-01-09'])->assertHasTableActionErrors(['admitted_on']);
 
         $this->travelTo('2027-01-12 11:00');
+        // The lead was registered on 10 January: an admission that same day is too late for it.
         Livewire::test(AdmissionMatching::class)->searchTable($lead->reference)
-            ->callTableAction('admit', $lead, ['admitted_on' => '2027-01-12'])->assertHasNoTableActionErrors();
+            ->callTableAction('admit', $lead, ['admitted_on' => '2027-01-10'])->assertHasTableActionErrors(['admitted_on']);
+        // A day after it was registered, it counts.
+        Livewire::test(AdmissionMatching::class)->searchTable($lead->reference)
+            ->callTableAction('admit', $lead, ['admitted_on' => '2027-01-11'])->assertHasNoTableActionErrors();
         $lead->refresh();
-        $this->assertSame([AffiliateLead::ADMITTED, '2027-01-12', $office->id], [$lead->status, $lead->confirmed_on->toDateString(), $lead->admitted_by]);
+        $this->assertSame([AffiliateLead::ADMITTED, '2027-01-11', $office->id], [$lead->status, $lead->confirmed_on->toDateString(), $lead->admitted_by]);
         $this->assertSame('2027-01-19', $lead->verifyBy()->toDateString());
 
         // RICH verifies within 7 days, and only once the PR's ID and age are checked.

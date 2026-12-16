@@ -37,6 +37,9 @@ class AffiliateLead extends Model
     /** RICH verifies a confirmed admission within this many days (proposal 6.3). */
     public const VERIFY_DAYS = 7;
 
+    /** A lead counts only if it was registered at least this many days before the admission. */
+    public const DAYS_BEFORE_ADMISSION = 1;
+
     /** An admission cancelled within this many days earns nothing (proposal 4.ঙ). */
     public const CANCEL_DAYS = 30;
 
@@ -103,6 +106,12 @@ class AffiliateLead extends Model
         $digits = preg_replace('/\D/', '', strtr((string) $phone, ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9']));
 
         return $digits === '' ? null : substr($digits, -11);
+    }
+
+    /** The earliest admission date this lead can count for: a day after it was registered. */
+    public function earliestAdmissionOn(): Carbon
+    {
+        return $this->created_at->copy()->startOfDay()->addDays(self::DAYS_BEFORE_ADMISSION);
     }
 
     /** The day RICH should have verified a confirmed admission by. */

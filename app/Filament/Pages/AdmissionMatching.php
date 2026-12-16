@@ -82,10 +82,11 @@ class AdmissionMatching extends Page implements HasTable
                     ->schema(fn (AffiliateLead $record) => [
                         DatePicker::make('admitted_on')->label('Admission date')->required()->native(false)->displayFormat('j M Y')
                             ->default(now()->toDateString())
-                            // A lead registered after the admission does not count (6.2.3); nor does one after the programme ends (4.চ).
-                            ->minDate($record->created_at->toDateString())
+                            // A lead counts only if registered at least a day before the admission (6.2.3); nor after the programme ends (4.চ).
+                            ->minDate($record->earliestAdmissionOn()->toDateString())
                             ->maxDate(collect([now(), $record->programmeRecord?->ends_on])->filter()->min()->toDateString())
-                            ->validationMessages(['after_or_equal' => 'The lead was registered after this date, so it does not count.']),
+                            ->helperText('The lead was registered on '.$record->created_at->format('j M Y').'. It counts for an admission on '.$record->earliestAdmissionOn()->format('j M Y').' or later.')
+                            ->validationMessages(['after_or_equal' => 'A lead must be registered at least '.AffiliateLead::DAYS_BEFORE_ADMISSION.' day before the admission, so it does not count for this date.']),
                     ])
                     ->action(function (AffiliateLead $record, array $data) {
                         DB::transaction(function () use ($record, $data) {
