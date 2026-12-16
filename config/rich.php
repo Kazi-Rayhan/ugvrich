@@ -49,6 +49,28 @@ return [
         ],
     ],
 
+    // Kingston International School's classes, as the school names them
+    // (name, Bangla name, code, age, the equivalent class, in Bangla), by the
+    // Admission PR level each earns at: every class alike.
+    'kingston_classes' => [
+        'admission' => [
+            ['Foundation', 'ফাউন্ডেশন', 'EY1', '3–4', 'Play', 'প্লে'],
+            ['Discovery', 'ডিসকভারি', 'EY2', '4–5', 'Nursery', 'নার্সারি'],
+            ['Preparation', 'প্রিপারেশন', 'EY3', '5–6', 'KG', 'কেজি'],
+            ['Explorer', 'এক্সপ্লোরার', 'L1', '6–7', 'Class 1', 'প্রথম শ্রেণি'],
+            ['Thinker', 'থিংকার', 'L2', '7–8', 'Class 2', 'দ্বিতীয় শ্রেণি'],
+            ['Creator', 'ক্রিয়েটর', 'L3', '8–9', 'Class 3', 'তৃতীয় শ্রেণি'],
+            ['Leader', 'লিডার', 'L4', '9–10', 'Class 4', 'চতুর্থ শ্রেণি'],
+            ['Young Scholar', 'ইয়াং স্কলার', 'L5', '10–11', 'Class 5', 'পঞ্চম শ্রেণি'],
+        ],
+    ],
+
+    // Each admission programme's institution logo, by programme slug.
+    'admission_logos' => [
+        'ambassador' => 'media/affiliate/ugv-logo.png',
+        'kingston-ambassador' => 'media/affiliate/kingston-logo.png',
+    ],
+
     // Department names as the research plan's own tables write them.
     'research_departments' => [
         'English' => 'English',

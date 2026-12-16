@@ -149,9 +149,9 @@ class AffiliateRegistrationTest extends TestCase
     public function test_public_programme_pages_exist_only_for_known_programmes(): void
     {
         $this->get('/en/earn-with-us/programmes/ambassador')->assertOk()
-            ->assertSee('UGV Admission Ambassador Programme');
+            ->assertSee('UGV Admission PR Program');
         $this->get('/earn-with-us/programmes/partnership')->assertOk()
-            ->assertSee('PR পার্টনারশিপ প্রোগ্রাম');
+            ->assertSee('UGV RICH কনসালটেন্সি PR প্রোগ্রাম');
         $this->get('/en/earn-with-us/programmes/nonsense')->assertNotFound();
     }
 

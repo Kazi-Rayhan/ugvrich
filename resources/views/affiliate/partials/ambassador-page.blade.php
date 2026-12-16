@@ -107,16 +107,43 @@
                     </div>
                     <ul class="amb-unis" role="list">
                         @foreach ($universities as $university)
-                            @php $here = $university->is($programme); @endphp
+                            @php
+                                $here = $university->is($programme);
+                                $logo = config('rich.admission_logos.'.$university->slug);
+                                $kindKey = 'affiliate.ambassador.institutions.'.$university->slug.'.kind';
+                            @endphp
                             <li @class(['earn-card amb-uni', 'amb-uni--here' => $here])>
-                                <h3 class="amb-uni__name">
-                                    @if ($here)
-                                        <span aria-current="page">{{ $university->title }}</span>
-                                    @else
-                                        <a href="{{ $pageOf($university) }}">{{ $university->title }}</a>
+                                <div class="amb-uni__head">
+                                    @if ($logo)
+                                        <span class="amb-uni__logo"><img src="{{ asset($logo) }}" alt="" width="56" height="56" loading="lazy" decoding="async"></span>
                                     @endif
-                                </h3>
+                                    <div class="amb-uni__id">
+                                        @if (trans()->has($kindKey))
+                                            <p class="amb-uni__kind">{{ __($kindKey) }}</p>
+                                        @endif
+                                        <h3 class="amb-uni__name">
+                                            @if ($here)
+                                                <span aria-current="page">{{ $university->title }}</span>
+                                            @else
+                                                <a href="{{ $pageOf($university) }}">{{ $university->title }}</a>
+                                            @endif
+                                        </h3>
+                                    </div>
+                                </div>
                                 <p class="amb-uni__text">{{ $university->summary }}</p>
+                                @if ($university->hasTiers())
+                                    <dl class="amb-uni__rates">
+                                        @foreach ($university->tiers() as $tier)
+                                            <div class="amb-uni__rate">
+                                                <dt>{{ $tier['label'] }}</dt>
+                                                <dd>
+                                                    <strong>{{ Affiliate::money($university->rewardForPoints($tier['points'])) }}</strong>
+                                                    <span>{{ __('affiliate.reward.points', ['points' => $digits(number_format($tier['points']))]) }}</span>
+                                                </dd>
+                                            </div>
+                                        @endforeach
+                                    </dl>
+                                @endif
                                 @if ($dashboard && in_array($university->slug, $joined, true))
                                     <p class="amb-uni__here">
                                         <x-ui-icon name="check" width="16" height="16" />
@@ -131,8 +158,9 @@
                                 <div class="amb-uni__actions">
                                     @include('affiliate.partials.ambassador-action', ['p' => $university])
                                     @unless ($here)
-                                        <a class="earn-link" href="{{ $pageOf($university) }}">
-                                            {{ __('affiliate.programmes.details') }}<span class="visually-hidden">: {{ $university->title }}</span>
+                                        <a class="earn-link amb-uni__more" href="{{ $pageOf($university) }}">
+                                            {{ __('affiliate.ambassador.card_details') }}<span class="visually-hidden">: {{ $university->title }}</span>
+                                            <x-ui-icon name="arrow-right" width="16" height="16" />
                                         </a>
                                     @endunless
                                 </div>
@@ -183,129 +211,4 @@
             </div>
         </section>
 
-        {{-- How it works: the programme's steps, beside the lead's way to a payout. --}}
-        @if (filled($rules->instructions))
-            <section id="how" class="earn-section" aria-labelledby="how-title">
-                <div class="earn-wrap amb-how">
-                    <div class="amb-how__steps">
-                        <h2 id="how-title" class="earn-h2">{{ __('affiliate.ambassador.steps_heading') }}</h2>
-                        <ol class="earn-path amb-path" role="list">
-                            @foreach ($rules->instructions ?? [] as $i => $line)
-                                <li class="earn-step">
-                                    <span class="earn-step__num" aria-hidden="true">{{ $digits($i + 1) }}</span>
-                                    <p class="earn-step__body amb-step">{{ $line }}</p>
-                                </li>
-                            @endforeach
-                        </ol>
-                    </div>
-                    <figure class="amb-art amb-art--how">
-                        <img src="{{ asset('media/earn/ambassador-journey.svg') }}" width="440" height="560" alt="" loading="lazy">
-                    </figure>
-                </div>
-            </section>
-        @endif
-
-        {{-- The stages a lead moves through, as the dashboard shows them. --}}
-        <section class="earn-section earn-section--navy" aria-labelledby="stages-title">
-            <div class="earn-wrap">
-                <div class="earn-head">
-                    <h2 id="stages-title" class="earn-h2">{{ __('affiliate.ambassador.stages_heading') }}</h2>
-                    <p>{{ __('affiliate.ambassador.stages_lede') }}</p>
-                </div>
-                <ol class="amb-stages" role="list">
-                    @foreach (__('affiliate.ambassador.stages') as $i => [$title, $body])
-                        <li class="amb-stage">
-                            <span class="amb-stage__num" aria-hidden="true"><x-ui-icon :name="['document', 'academic', 'shield', 'wallet', 'check'][$i] ?? 'check'" width="20" height="20" /></span>
-                            <h3 class="amb-stage__title">{{ $title }}</h3>
-                            <p>{{ $body }}</p>
-                        </li>
-                    @endforeach
-                </ol>
-            </div>
-        </section>
-
-        {{-- Who can join, and the conditions every admission must meet. --}}
-        @if (filled($eligibility) || $conditions)
-            <section class="earn-section" aria-labelledby="who-title">
-                <div class="earn-wrap amb-rules">
-                    @if (filled($eligibility))
-                        <div>
-                            <h2 id="who-title" class="earn-h2">{{ __('affiliate.programmes.who') }}</h2>
-                            <p class="amb-rules__lede">{{ $eligibility }}</p>
-                            <img class="amb-rules__art" src="{{ asset('media/earn/ambassador-people.svg') }}" width="520" height="320" alt="" loading="lazy">
-                        </div>
-                    @endif
-                    @if ($conditions)
-                        <div>
-                            <h2 class="amb-h3">{{ __('affiliate.ambassador.conditions_heading') }}</h2>
-                            <ul class="amb-list" role="list">
-                                @foreach ($conditions as $line)
-                                    <li><x-ui-icon name="check" width="18" height="18" /><span>{{ $line }}</span></li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
-                </div>
-            </section>
-        @endif
-
-        {{-- The code of conduct: the consent box in the PR details links here. --}}
-        @if ($rulesList)
-            <section id="conduct" class="earn-section earn-section--tint" aria-labelledby="conduct-title">
-                <div class="earn-wrap earn-split">
-                    <div class="earn-split__head">
-                        <h2 id="conduct-title" class="earn-h2">{{ __('affiliate.programmes.conduct') }}</h2>
-                        <p>{{ __('affiliate.ambassador.conduct_lede') }}</p>
-                        <img class="earn-split__art" src="{{ asset('media/earn/terms.svg') }}" width="400" height="340" alt="" loading="lazy">
-                    </div>
-                    <ol class="amb-conduct" role="list">
-                        @foreach ($rulesList as $i => $line)
-                            <li><span class="amb-conduct__num" aria-hidden="true">{{ $digits($i + 1) }}</span><p>{{ $line }}</p></li>
-                        @endforeach
-                    </ol>
-                </div>
-            </section>
-        @endif
-
-        {{-- Questions, folded. --}}
-        <section id="faq" class="earn-section" aria-labelledby="faq-title">
-            <div class="earn-wrap earn-split">
-                <div class="earn-split__head">
-                    <h2 id="faq-title" class="earn-h2">{{ __('affiliate.ambassador.faq_heading') }}</h2>
-                    <img class="earn-split__art" src="{{ asset('media/earn/ambassador-faq.svg') }}" width="400" height="340" alt="" loading="lazy">
-                </div>
-                <div class="earn-terms">
-                    @foreach (__('affiliate.ambassador.faq') as [$question, $answer])
-                        <details class="earn-term">
-                            <summary>{{ $question }}</summary>
-                            <p>{{ $answer }}</p>
-                        </details>
-                    @endforeach
-                </div>
-            </div>
-        </section>
-
-        {{-- Close: the one action again. --}}
-        <section class="earn-close" aria-labelledby="close-title">
-            <div class="earn-wrap">
-                <div class="earn-close__panel">
-                    <img class="earn-close__art" src="{{ asset('media/earn/plane.svg') }}" width="420" height="300" alt="" loading="lazy">
-                    <div class="earn-close__text">
-                        @if ($dashboard)
-                            <h2 id="close-title" class="earn-h2">{{ __('affiliate.ambassador.dash_close_heading') }}</h2>
-                            <p>{{ $joinedHere->isNotEmpty() ? __('affiliate.ambassador.dash_close_lede') : __('affiliate.ambassador.dash_close_join') }}</p>
-                        @else
-                            <h2 id="close-title" class="earn-h2">{{ __('affiliate.ambassador.close_heading') }}</h2>
-                            <p>{{ __('affiliate.ambassador.close_lede') }}</p>
-                        @endif
-                    </div>
-                    <div class="earn-close__form">
-                        @if ($mainFor)
-                            @include('affiliate.partials.ambassador-action', ['p' => $mainFor, 'large' => true])
-                        @else
-                            <a class="earn-btn earn-btn--lg" href="{{ $mainHref }}">{{ $mainText }}</a>
-                        @endif
-                    </div>
-                </div>
-            </div>
-        </section>
+        @include('affiliate.partials.ambassador-sections')

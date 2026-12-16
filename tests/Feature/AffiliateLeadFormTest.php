@@ -135,7 +135,7 @@ class AffiliateLeadFormTest extends TestCase
     public function test_admins_build_a_programmes_lead_form(): void
     {
         $this->actingAs(User::factory()->create(['role' => User::ADMIN]));
-        $this->get('/admin/affiliate-programmes')->assertOk()->assertSee('PR Partnership Programme');
+        $this->get('/admin/affiliate-programmes')->assertOk()->assertSee('UGV RICH Consultancy PR Program');
 
         Livewire::test(CreateAffiliateProgramme::class)
             ->fillForm([

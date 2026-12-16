@@ -17,7 +17,7 @@
             </div>
         </section>
 
-        {{-- Programmes, right after the promise: the admission programme leads, with UGV and Kingston one tap away. --}}
+        {{-- Programmes, right after the promise: the admission programme leads. --}}
         <section id="programmes" class="earn-section earn-section--tint" aria-labelledby="programmes-title">
             <div class="earn-wrap">
                 <div class="earn-head">
@@ -41,26 +41,11 @@
                                     <a href="{{ route('affiliate.programme', $programme->slug) }}">{{ $programme->title }}</a>
                                 </h3>
                                 <p class="earn-prow__tag">{{ $programme->summary }}</p>
-                                @if ($family)
-                                    <ul class="earn-prow__places" role="list">
-                                        @foreach ($programme->liveChildren as $child)
-                                            <li>
-                                                <a class="earn-prow__place" href="{{ route('affiliate.programme', $child->slug) }}">
-                                                    <span class="earn-prow__place-name">
-                                                        <x-ui-icon :name="$loop->first ? 'academic' : 'building'" width="18" height="18" />
-                                                        {{ $child->university() }}
-                                                    </span>
-                                                    <span class="earn-prow__place-text">{{ $child->summary }}</span>
-                                                </a>
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                @endif
                                 <div class="earn-prow__foot">
                                     <span class="earn-pcard__reward">
                                         <x-ui-icon name="check" width="16" height="16" />
                                         @if ($family)
-                                            {{ __('affiliate.programmes.at', ['names' => $programme->liveChildren->map(fn ($child) => $child->university())->join(', ', __('affiliate.programmes.and'))]) }}
+                                            {{ trans_choice('affiliate.programmes.at', $programme->liveChildren->count(), ['count' => \App\Models\Affiliate::digits((string) $programme->liveChildren->count())]) }}
                                         @else
                                             {{ $programme->reward_minor !== null
                                                 ? __('affiliate.reward.amount', ['amount' => \App\Models\Affiliate::taka($programme->reward_minor)])
