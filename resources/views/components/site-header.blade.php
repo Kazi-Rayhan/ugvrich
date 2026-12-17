@@ -293,13 +293,21 @@
                 @foreach ($links as $i => $link)
                     <div class="border-b border-white/10" @isset($link['panel']) x-data="{ sub: false }" @endisset>
                         @isset($link['panel'])
-                            <button type="button" @click="sub = ! sub" :aria-expanded="sub"
-                                    class="flex w-full items-center gap-3 py-3.5 text-left">
-                                <span class="flex-1 font-display text-[17px] font-semibold tracking-tight">{{ $link['label'] }}</span>
+                            <div class="flex items-center gap-3">
+                                @if ($link['key'] === 'innovation')
+                                    <a href="{{ route($link['route']) }}" class="flex-1 py-3.5 font-display text-[17px] font-semibold tracking-tight">{{ $link['label'] }}</a>
+                                @endif
+                                <button type="button" @click="sub = ! sub" :aria-expanded="sub"
+                                        aria-label="{{ $link['label'] }}"
+                                        @class(['flex items-center justify-center gap-3 py-3.5 text-left', 'w-11' => $link['key'] === 'innovation', 'w-full' => $link['key'] !== 'innovation'])>
+                                    @if ($link['key'] !== 'innovation')
+                                        <span class="flex-1 font-display text-[17px] font-semibold tracking-tight">{{ $link['label'] }}</span>
+                                    @endif
                                 <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20">
                                     <x-ui-icon name="plus" class="h-3.5 w-3.5 transition-transform duration-300" ::class="sub && 'rotate-45'" />
                                 </span>
-                            </button>
+                                </button>
+                            </div>
 
                             <div x-show="sub" x-collapse>
                                 <div class="grid gap-0.5 pb-4 ps-1">
