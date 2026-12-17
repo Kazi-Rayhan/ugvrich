@@ -57,19 +57,21 @@
                 <x-media-frame :src="$cover" :alt="$item['name']" :seed="$item['name'].' '.($item['tagline'] ?? '')"
                                icon="lightbulb" ratio="aspect-[16/10] sm:aspect-[21/9]" />
 
-                <figcaption class="absolute left-5 top-5 flex flex-wrap items-center gap-2 sm:left-7 sm:top-7">
-                    <span class="rounded-lg bg-white/90 px-2.5 py-1 font-numeric text-[12px] font-bold tabular-nums text-ink-900 backdrop-blur-sm">
-                        {{ $num(str_pad($index + 1, 2, '0', STR_PAD_LEFT)) }}
-                    </span>
-                    <span @class([
-                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.08em] shadow-[0_8px_18px_-10px_rgba(7,20,38,0.6)]',
-                        'bg-brand-600 text-white' => ! $isProposed,
-                        'bg-gold-300 text-navy-900' => $isProposed,
-                    ])>
-                        <x-ui-icon :name="$isProposed ? 'lightbulb' : 'cog'" class="h-3.5 w-3.5" />
-                        {{ $isProposed ? __('site.innovation.type.proposed') : __('site.innovation.type.current') }}
-                    </span>
-                </figcaption>
+                @unless (request()->route('slug') === 'sun-car-solar-utility-vehicle')
+                    <figcaption class="absolute left-5 top-5 flex flex-wrap items-center gap-2 sm:left-7 sm:top-7">
+                        <span class="rounded-lg bg-white/90 px-2.5 py-1 font-numeric text-[12px] font-bold tabular-nums text-ink-900 backdrop-blur-sm">
+                            {{ $num(str_pad($index + 1, 2, '0', STR_PAD_LEFT)) }}
+                        </span>
+                        <span @class([
+                            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.08em] shadow-[0_8px_18px_-10px_rgba(7,20,38,0.6)]',
+                            'bg-brand-600 text-white' => ! $isProposed,
+                            'bg-gold-300 text-navy-900' => $isProposed,
+                        ])>
+                            <x-ui-icon :name="$isProposed ? 'lightbulb' : 'cog'" class="h-3.5 w-3.5" />
+                            {{ $isProposed ? __('site.innovation.type.proposed') : __('site.innovation.type.current') }}
+                        </span>
+                    </figcaption>
+                @endunless
             </figure>
         </div>
     </section>
