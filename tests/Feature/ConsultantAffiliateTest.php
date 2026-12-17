@@ -25,7 +25,7 @@ class ConsultantAffiliateTest extends TestCase
         Storage::fake('public');
         $consultant = $this->consultant();
 
-        $this->actingAs($consultant)->get(self::BASE)->assertOk()->assertSee('You have no referral programmes yet.');
+        $this->actingAs($consultant)->get(self::BASE)->assertOk()->assertSee('You have no PR programmes yet.');
         $this->get(self::BASE.'/new')->assertOk()->assertSee('Lead form')->assertSee('name="questions[n0][label]"', escape: false);
 
         $this->post(self::BASE, $this->programmeForm([
@@ -164,7 +164,7 @@ class ConsultantAffiliateTest extends TestCase
     public function test_the_dashboard_menu_links_to_referral_programmes(): void
     {
         $this->actingAs($this->consultant())->get('/en/expert/dashboard')->assertOk()
-            ->assertSee('Referral programmes')
+            ->assertSee('PR programmes')
             ->assertSee(route('en.expert.affiliate.leads.index'), escape: false);
     }
 
@@ -225,7 +225,7 @@ class ConsultantAffiliateTest extends TestCase
 
     private function lead(AffiliateProgramme $programme): AffiliateLead
     {
-        $affiliate = Affiliate::enrol(User::factory()->create(['role' => User::AFFILIATE]));
+        $affiliate = $this->withPrDetails(Affiliate::enrol(User::factory()->create(['role' => User::AFFILIATE])));
         $affiliate->enrolments()->create(['programme' => $programme->slug, 'status' => AffiliateEnrolment::APPROVED]);
 
         return $affiliate->leads()->create([

@@ -14,18 +14,176 @@ class AffiliateProgrammeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_launch_programmes_are_seeded_live_in_page_order(): void
+    public function test_earn_with_us_runs_pr_partnership_and_admission_ambassador(): void
     {
-        $this->assertSame(
-            ['partnership', 'ambassador', 'corporate-training', 'research-collaboration', 'startup-scout', 'internship-placement'],
-            AffiliateProgramme::live()->pluck('slug')->all(),
-        );
-        $this->assertSame(AffiliateEnrolment::programmes(), AffiliateProgramme::live()->pluck('slug')->all());
+        $this->assertSame(['partnership', 'admission-ambassador'], AffiliateProgramme::live()->topLevel()->pluck('slug')->all());
+        $this->assertSame(['ambassador', 'kingston-ambassador'], AffiliateProgramme::firstWhere('slug', 'admission-ambassador')->liveChildren->pluck('slug')->all());
 
-        $ambassador = AffiliateProgramme::firstWhere('slug', 'ambassador');
-        $this->assertTrue($ambassador->asks_course);
-        $this->assertCount(4, $ambassador->inLocale('instructions', 'bn'));
-        $this->assertTrue(AffiliateProgramme::firstWhere('slug', 'startup-scout')->is_sample);
+        // Partners join a university's programme, never the group; the samples are closed, not deleted.
+        $this->assertSame(['partnership', 'ambassador', 'kingston-ambassador'], AffiliateEnrolment::programmes());
+        $this->assertSame(
+            ['corporate-training', 'research-collaboration', 'startup-scout', 'internship-placement'],
+            AffiliateProgramme::where('status', AffiliateProgramme::CLOSED)->ordered()->pluck('slug')->all(),
+        );
+
+        // Kingston is a school (Play to Class 5): one rate, and its form asks for the class, not a department.
+        $ugv = AffiliateProgramme::firstWhere('slug', 'ambassador');
+        $kingston = AffiliateProgramme::firstWhere('slug', 'kingston-ambassador');
+        $this->assertTrue($ugv->asks_course);
+        $this->assertFalse($kingston->asks_course);
+        $this->assertSame('Kingston অ্যাডমিশন PR প্রোগ্রাম', $kingston->inLocale('title', 'bn'));
+        $this->assertSame(['undergraduate' => 100, 'masters' => 50], array_map(fn ($tier) => $tier['points'], $ugv->tiers()));
+        $this->assertSame(['admission' => 80], array_map(fn ($tier) => $tier['points'], $kingston->tiers()));
+        $this->assertSame(['Class for admission', 'Previous institution', 'Area'], $kingston->fields->pluck('label')->all());
+        $this->assertSame([true, false, true], $kingston->fields->pluck('is_required')->map(fn ($v) => (bool) $v)->all());
+    }
+
+    public function test_the_admission_ambassador_page_leads_to_each_university(): void
+    {
+        $this->get('/en/earn-with-us')->assertOk()
+            ->assertSee('Promote as a UGV RICH PR and earn')
+            ->assertSee('Choose how you want to earn')
+            ->assertSee('Know an organisation that needs consultancy or research support?')
+            ->assertSee('Admission PR Program')
+            ->assertSee('verified and trusted by UGV RICH')
+            ->assertDontSee('For students finishing college')
+            ->assertSee('Earn on every admission at 2 verified institutions')
+            ->assertDontSee('Kingston Admission PR Program')
+            ->assertDontSee('Startup Scout');
+
+        // The group page: an institution card each (logo, rates, details), then steps,
+        // stages, conduct and questions. Only the cards name the institutions.
+        $this->get('/en/earn-with-us/programmes/admission-ambassador')->assertOk()
+            ->assertSee('Institutions verified by UGV RICH')
+            ->assertDontSee('Two sister institutions')
+            ->assertSee('media/affiliate/ugv-logo.png')
+            ->assertSee('media/affiliate/kingston-logo.png')
+            ->assertSee('Kingston International School')
+            ->assertSee('a trilingual Play to Class 5 school')
+            ->assertSee('Does it cost anything to join?')
+            ->assertSee('Students, teachers and staff of the institutions in this programme')
+            ->assertDontSee('at Kingston International School, all teachers and staff')
+            ->assertSee('from a child’s first classroom to a university degree, at institutions UGV RICH has verified and trusts', escape: false)
+            ->assertDontSee('first classroom at Kingston International School')
+            ->assertDontSee('Regular students of the university')
+            ->assertSee('/en/earn-with-us/programmes/ambassador', escape: false)
+            ->assertSee('/en/earn-with-us/programmes/kingston-ambassador', escape: false)
+            ->assertDontSee('21 December 2026')
+            ->assertSeeInOrder(['UGV Admission PR Program', 'Undergraduate', '100 points', 'Master’s', '50 points', 'Kingston Admission PR Program', '80 points'], escape: false)
+            ->assertSee('Full details and earnings')
+            ->assertDontSee('id="points-title"', escape: false)
+            ->assertSee('The admission must be final')
+            ->assertDontSee('7 April 2027')->assertDontSee('id="dates-title"', escape: false)
+            ->assertSeeInOrder(['How you earn', 'Register the student', 'Get a lead ID', 'Admission confirmed', 'Points added', 'Get paid'])
+            ->assertDontSee('as a lead on the portal, with their consent')
+            ->assertSeeInOrder(['Submitted', 'Admission confirmed', 'Verified, points added', 'Redemption requested', 'Paid'])
+            ->assertSee('id="conduct-title"', escape: false)
+            ->assertSee('Can I send leads to more than one institution?')
+            ->assertDontSee('Can I send leads to both UGV and Kingston?')
+            ->assertSee('/en/earn-with-us/join"', escape: false);
+        $this->get('/earn-with-us/programmes/admission-ambassador')->assertOk()
+            ->assertSee('অ্যাডমিশন PR প্রোগ্রাম')->assertSee('UGV RICH কর্তৃক যাচাইকৃত')->assertSee('১০০ পয়েন্ট')->assertDontSee('১,০০০ টাকা')->assertSee('UGV RICH কর্তৃক যাচাইকৃত শিক্ষা প্রতিষ্ঠান')->assertDontSee('দুই সহযোগী প্রতিষ্ঠান')->assertSee('ইউনিভার্সিটি অব গ্লোবাল ভিলেজ');
+
+        $this->get('/en/earn-with-us/programmes/kingston-ambassador')->assertOk()
+            ->assertSee('Kingston Admission PR Program')
+            ->assertSee('Kingston International School, Barishal')
+            ->assertSee('media/affiliate/kingston-logo.png')
+            ->assertSee('How the point system works')
+            ->assertSee('80 points')->assertSee('BDT 800')
+            ->assertSee('What you earn for each class')
+            ->assertSeeInOrder(['Foundation', 'Equivalent to Play', 'EY1', 'Age 3–4', 'Discovery', 'Preparation', 'Explorer', 'Thinker', 'Creator', 'Leader', 'Young Scholar', 'Equivalent to Class 5', 'L5'], escape: false)
+            ->assertSee('How your earnings add up')
+            ->assertSee('BDT 20,000') // 25 admissions
+            ->assertSee('Each admission, in any class from Play to Class 5: 80 points')
+            ->assertSee('UGV Admission PR Program') // the other institution, one step away
+            ->assertSee('All teachers and staff of Kingston International School')
+            ->assertSee('/en/earn-with-us/join?programme=kingston-ambassador', escape: false)
+            ->assertSee('/en/earn-with-us/programmes/admission-ambassador', escape: false);
+        $this->get('/en/earn-with-us/programmes/ambassador')->assertOk()
+            ->assertSee('University of Global Village, Barishal')
+            ->assertSee('Earn up to')
+            ->assertSee('What you earn for each UGV programme')
+            ->assertSee('All 15 programmes')
+            ->assertSeeInOrder(['Undergraduate', 'B.Sc in Computer Science &amp; Engineering (CSE)', '100 points', 'BDT 1,000', 'Master’s', 'Master of Public Health (MPH)', '50 points', 'BDT 500'], escape: false)
+            ->assertSee('BDT 25,000') // 25 undergraduate admissions
+            ->assertSee('Kingston Admission PR Program');
+        $this->get('/earn-with-us/programmes/ambassador')->assertOk()
+            ->assertSee('UGV-এর প্রতিটি প্রোগ্রামে আপনার আয়')->assertSee('১০০ পয়েন্ট')->assertSee('১,০০০ টাকা');
+        $this->get('/en/earn-with-us/programmes/startup-scout')->assertNotFound();
+
+        $user = $this->partner();
+        $this->actingAs($user)->get('/en/earn-with-us/programmes/admission-ambassador')->assertOk()
+            ->assertSee('Join this programme')
+            ->assertSee('100 points');
+        $this->get('/en/affiliate/dashboard/programmes/kingston-ambassador')->assertOk()
+            ->assertDontSee('100 points')->assertDontSee('BDT 1,000')->assertSee('The admission must be final');
+        $this->get('/en/affiliate/dashboard/programmes')->assertOk()
+            ->assertSeeInOrder(['UGV RICH Consultancy PR Program', 'Admission PR Program', 'UGV Admission PR Program', 'Kingston Admission PR Program']);
+        $this->post('/en/affiliate/dashboard/programmes', ['programme' => 'admission-ambassador'])->assertSessionHasErrors('programme');
+        $this->post('/en/affiliate/dashboard/programmes', ['programme' => 'kingston-ambassador'])->assertSessionHasNoErrors();
+        $this->assertTrue($user->affiliate->fresh()->load('enrolments')->hasJoined('kingston-ambassador'));
+
+        // Kingston, a school, pays one rate for any class. On the group page the cards
+        // show every rate; the members' table below lists only the programmes joined.
+        $this->get('/en/earn-with-us/programmes/kingston-ambassador')->assertOk()
+            ->assertSeeInOrder(['80 points', 'BDT 10'])
+            ->assertSeeInOrder(['Any class (Play to Class 5)', '80', 'BDT 800'], escape: false)
+            ->assertSee('Each admission, in any class from Play to Class 5: 80 points')
+            ->assertDontSee('Master’s', escape: false);
+        $this->get('/en/earn-with-us/programmes/admission-ambassador')->assertOk()
+            ->assertSee('id="points-title"', escape: false)
+            ->assertSeeInOrder(['id="points-title"', 'Kingston', 'Any class (Play to Class 5)', 'BDT 800', 'id="how-title"'], escape: false);
+        $this->get('/en/earn-with-us/programmes/ambassador')->assertOk()->assertSee('How the point system works');
+        $this->get('/earn-with-us/programmes/kingston-ambassador')->assertOk()->assertSee('৮০ পয়েন্ট')->assertSee('৮০০ টাকা');
+        $this->get('/en/affiliate/dashboard/programmes/kingston-ambassador')->assertOk()
+            ->assertSee('80 points')->assertSee('BDT 800')
+            // One rate: the lead form states it instead of asking for a level.
+            ->assertSee('Each confirmed admission, in any class, earns 80 points.')
+            ->assertDontSee('name="level"', escape: false);
+        // The level is filled in for the PR, so it is never what a lead is refused for.
+        $this->post('/en/affiliate/dashboard/leads', ['programme' => 'kingston-ambassador', 'name' => 'Mitu Rahman', 'phone' => '01799887766'])
+            ->assertSessionHasErrorsIn('lead', 'programme')
+            ->assertSessionDoesntHaveErrors('level', null, 'lead');
+    }
+
+    public function test_the_dashboard_opens_the_admission_ambassador_programme_in_full(): void
+    {
+        $user = $this->partner();
+
+        // Featured on the dashboard home, with where the PR stands at each.
+        $this->actingAs($user)->get('/en/affiliate/dashboard')->assertOk()
+            ->assertSee('Featured programme')
+            ->assertSeeInOrder(['UGV Admission PR Program', 'Not joined yet', 'Kingston Admission PR Program', 'Not joined yet'])
+            ->assertSee('/en/affiliate/dashboard/programmes/admission-ambassador#universities', escape: false);
+
+        // The programme page: the dashboard's programme layout with the full detail, and join forms that ask first.
+        $this->get('/en/affiliate/dashboard/programmes/admission-ambassador')->assertOk()
+            ->assertSee('id="universities"', escape: false)
+            ->assertSee('bKash or Nagad')
+            ->assertSeeInOrder(['Join UGV', 'Join Kingston'])
+            ->assertSee('id="conduct"', escape: false)
+            ->assertSee('id="stages-title"', escape: false)
+            ->assertSee('Before you start')
+            ->assertSee('data-confirm-title', escape: false)
+            ->assertSee('name="programme" value="kingston-ambassador"', escape: false)
+            ->assertDontSee('/en/earn-with-us/join', escape: false)
+            ->assertDontSee('id="points-title"', escape: false);
+
+        // Once joined: "Send a lead" opens the lead dialog, and the rates appear.
+        $this->post('/en/affiliate/dashboard/programmes', ['programme' => 'kingston-ambassador'])->assertSessionHasNoErrors();
+        $this->get('/en/affiliate/dashboard/programmes/admission-ambassador')->assertOk()
+            ->assertSee('data-lead-programme="kingston-ambassador"', escape: false)
+            ->assertSeeInOrder(['Join UGV', 'Lead for Kingston'])
+            ->assertSee('id="lead-dialog"', escape: false)
+            ->assertSee('id="points-title"', escape: false);
+        $this->get('/en/affiliate/dashboard/programmes/kingston-ambassador')->assertOk()
+            ->assertSee('Kingston Admission PR Program')
+            ->assertSee('data-lead-programme="kingston-ambassador"', escape: false)
+            ->assertSee('80 points');
+        $this->get('/en/affiliate/dashboard')->assertOk()
+            ->assertSeeInOrder(['Kingston Admission PR Program', 'Joined'])
+            ->assertSee('data-lead-programme="kingston-ambassador"', escape: false);
+        $this->get('/affiliate/dashboard')->assertOk()->assertSee('বিশেষ প্রোগ্রাম');
     }
 
     public function test_text_follows_the_page_language_and_falls_back_to_english(): void
@@ -62,9 +220,9 @@ class AffiliateProgrammeTest extends TestCase
 
         $this->get('/en/earn-with-us/programmes/partnership')->assertNotFound();
         $this->actingAs($user)->get('/en/affiliate/dashboard/programmes/partnership')->assertOk()
-            ->assertSee('Affiliate Partnership Programme')
+            ->assertSee('UGV RICH Consultancy PR Program')
             ->assertDontSee('data-lead-programme="partnership"', escape: false);
-        $this->actingAs($user)->get('/en/affiliate/dashboard/leads')->assertOk()->assertSee('Affiliate Partnership');
+        $this->actingAs($user)->get('/en/affiliate/dashboard/leads')->assertOk()->assertSee('Consultancy PR');
         $this->actingAs($user)->post('/en/affiliate/dashboard/leads', ['programme' => 'partnership', 'name' => 'Nila', 'phone' => '01711223344'])
             ->assertSessionHasErrorsIn('lead', 'programme');
 
@@ -117,6 +275,34 @@ class AffiliateProgrammeTest extends TestCase
         $this->assertSame('https://player.vimeo.com/video/76979871', $this->programme(['video_url' => 'https://vimeo.com/76979871'])->videoEmbedUrl());
     }
 
+    public function test_the_home_page_invites_visitors_to_the_pr_programme(): void
+    {
+        $this->get('/')->assertOk()
+            ->assertSee('data-pr-banner', escape: false)
+            ->assertSee("UGV RICH-\u{2060}এর PR হয়ে প্রচারের মাধ্যমে আয় করুন।")
+            ->assertSee('href="'.route('affiliate.landing').'"', escape: false);
+        $this->get('/en')->assertOk()->assertSee('Become a UGV RICH PR and earn through promotion.');
+
+        // Only the home page carries it.
+        $this->get('/en/earn-with-us')->assertOk()->assertDontSee('data-pr-banner', escape: false);
+    }
+
+    public function test_joining_asks_for_confirmation_first(): void
+    {
+        $user = $this->partner();
+
+        $this->actingAs($user)->get('/en/affiliate/dashboard/programmes')->assertOk()
+            ->assertSee('data-confirm-title="Join UGV RICH Consultancy PR Program?"', escape: false)
+            ->assertSee('data-confirm-yes="Yes, join"', escape: false)
+            ->assertSee('PR partners');
+        $this->actingAs($user)->get('/affiliate/dashboard/programmes/ambassador')->assertOk()
+            ->assertSee('data-confirm-title="ইউজিভি অ্যাডমিশন PR প্রোগ্রাম-এ যোগ দেবেন?"', escape: false);
+
+        // The confirmation is in the browser; the join itself is unchanged.
+        $this->actingAs($user)->post('/en/affiliate/dashboard/programmes', ['programme' => 'ambassador'])->assertRedirect();
+        $this->assertTrue($user->affiliate->fresh()->load('enrolments')->hasJoined('ambassador'));
+    }
+
     private function programme(array $attributes = []): AffiliateProgramme
     {
         return AffiliateProgramme::create($attributes + [
@@ -131,7 +317,7 @@ class AffiliateProgrammeTest extends TestCase
     private function partner(array $programmes = []): User
     {
         $user = User::factory()->create(['role' => User::AFFILIATE]);
-        $affiliate = Affiliate::enrol($user);
+        $affiliate = $this->withPrDetails(Affiliate::enrol($user));
         foreach ($programmes as $programme) {
             $affiliate->enrolments()->create(['programme' => $programme, 'status' => AffiliateEnrolment::APPROVED, 'approved_at' => now()]);
         }

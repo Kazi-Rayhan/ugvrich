@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\IdeaAgreementController;
 use App\Http\Controllers\Admin\IdeaSubmissionExportController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\SalesPrintController;
@@ -7,7 +8,10 @@ use App\Http\Controllers\Admin\SendIdeaOwnerMessageController;
 use App\Http\Controllers\Admin\SignatureImageController;
 use App\Http\Controllers\Admin\UpdateIdeaBudgetRowController;
 use App\Http\Controllers\Admin\UpdateIdeaOwnerShareController;
+use App\Http\Controllers\Admin\UpdateIdeaTimelinePhaseController;
+use App\Http\Controllers\Admin\VerifyIdeaTimelineController;
 use App\Http\Controllers\ConsultancyExpertController;
+use App\Http\Controllers\IdeaSubmissionController;
 use App\Http\Middleware\SetLocale;
 use App\Models\User;
 use App\Notifications\InnovatorWelcome;
@@ -58,7 +62,7 @@ Route::middleware('auth')->prefix('admin/print')->name('sales.')->group(function
 Route::middleware('auth')->get('/admin/export/idea-submissions', IdeaSubmissionExportController::class)
     ->name('exports.idea-submissions');
 
-Route::middleware('auth')->get('/admin/idea-submissions/{idea}/attachments/{index}', [\App\Http\Controllers\IdeaSubmissionController::class, 'attachment'])
+Route::middleware('auth')->get('/admin/idea-submissions/{idea}/attachments/{index}', [IdeaSubmissionController::class, 'attachment'])
     ->where('index', '[0-4]|letter')->name('admin.ideas.attachment');
 
 Route::middleware('auth')->post('/admin/idea-submissions/{idea}/budget/{index}', UpdateIdeaBudgetRowController::class)
@@ -70,19 +74,19 @@ Route::middleware('auth')->put('/admin/idea-submissions/{idea}/owner-share', Upd
 Route::middleware(['auth', 'throttle:10,1'])->post('/admin/idea-submissions/{idea}/contact', SendIdeaOwnerMessageController::class)
     ->whereNumber('idea')->name('admin.ideas.contact');
 
-Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/{index}', \App\Http\Controllers\Admin\UpdateIdeaTimelinePhaseController::class)
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/{index}', UpdateIdeaTimelinePhaseController::class)
     ->whereNumber(['idea', 'index'])->name('admin.ideas.timeline.update');
 
-Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/verify', \App\Http\Controllers\Admin\VerifyIdeaTimelineController::class)
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/verify', VerifyIdeaTimelineController::class)
     ->whereNumber('idea')->name('admin.ideas.timeline.verify');
 
-Route::middleware('auth')->get('/admin/idea-submissions/{idea}/agreement', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'show'])
+Route::middleware('auth')->get('/admin/idea-submissions/{idea}/agreement', [IdeaAgreementController::class, 'show'])
     ->whereNumber('idea')->name('admin.ideas.agreement.print');
 
-Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/start', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'moveToProjectPhases'])
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/timeline/start', [IdeaAgreementController::class, 'moveToProjectPhases'])
     ->whereNumber('idea')->name('admin.ideas.phases.move');
 
-Route::middleware('auth')->post('/admin/idea-submissions/{idea}/agreement/signed', [\App\Http\Controllers\Admin\IdeaAgreementController::class, 'recordSigned'])
+Route::middleware('auth')->post('/admin/idea-submissions/{idea}/agreement/signed', [IdeaAgreementController::class, 'recordSigned'])
     ->whereNumber('idea')->name('admin.ideas.agreement.signed');
 
 Route::middleware('auth')->get('/admin/signatures/{signature}/image', SignatureImageController::class)
@@ -95,8 +99,9 @@ Route::prefix('en')->name('en.')->group(function () {
     Route::get('/impersonate', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
 });
 
-Route::get('/test/email', function () {
-    app()->setLocale(request()->query('lang') === 'bn' ? 'bn' : 'en');
+// Route::get('/test/email', function () {
+//     app()->setLocale(request()->query('lang') === 'bn' ? 'bn' : 'en');
 
-    return (new InnovatorWelcome)->toMail(new User(['name' => 'Sample Innovator']))->render()->toHtml();
-})->name('test.email');
+//     return (new InnovatorWelcome)->toMail(new User(['name' => 'Sample Innovator']))->render()->toHtml();
+// })->name('test.email');
+

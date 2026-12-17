@@ -125,6 +125,20 @@
                 @if (session('status'))
                     <p role="status" class="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900">{{ session('status') }}</p>
                 @endif
+                @if (session('error'))
+                    <p role="alert" class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-medium text-rose-900">{{ session('error') }}</p>
+                @endif
+                @php($partner = auth()->user()?->affiliate)
+                @if ($partner && $page !== 'profile' && ($reason = $partner->cannotSendReason()))
+                    <div class="flex flex-col gap-3 rounded-2xl border border-gold-300 bg-gold-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                        <p class="flex items-start gap-3 text-[15px] text-ink-800">
+                            <x-ui-icon name="user" class="mt-0.5 size-5 shrink-0 text-gold-700" /> {{ $reason }}
+                        </p>
+                        @unless ($partner->isBlocked())
+                            <a href="{{ route('affiliate.profile') }}" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-navy-800 px-5 text-[15px] font-bold text-white hover:bg-navy-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">{{ __('affiliate.pr.complete') }}</a>
+                        @endunless
+                    </div>
+                @endif
                 {{ $slot }}
             </div>
         </main>

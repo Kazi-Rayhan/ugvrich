@@ -64,6 +64,10 @@
     @keydown.escape.window="panel = null; open = false"
     class="sticky top-0 z-50">
 
+    @if (request()->routeIs('home', 'en.home'))
+        <x-pr-banner />
+    @endif
+
     <div class="relative" @mouseleave="leave()">
 
         <div class="header-accent h-[3px]" aria-hidden="true"></div>

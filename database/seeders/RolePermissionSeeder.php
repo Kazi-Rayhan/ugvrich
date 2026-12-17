@@ -2,27 +2,31 @@
 
 namespace Database\Seeders;
 
-use App\Helpers\PolicyHelper;
 use App\Filament\Pages\ManageSiteSettings;
 use App\Filament\Pages\ReportsAnalytics;
+use App\Helpers\PolicyHelper;
+use App\Models\Affiliate;
+use App\Models\AffiliateLead;
+use App\Models\AffiliateProgramme;
+use App\Models\AffiliateWithdrawal;
 use App\Models\Client;
-use App\Models\CourseBatch;
-use App\Models\ConsultancyRequest;
 use App\Models\ConsultancyApplication;
 use App\Models\ConsultancyEngagementPolicy;
-use App\Models\ExpertWalletEntry;
-use App\Models\FinanceAccount;
-use App\Models\FinanceTransaction;
+use App\Models\ConsultancyRequest;
 use App\Models\ContactMessage;
 use App\Models\CoreArea;
+use App\Models\CourseBatch;
 use App\Models\Expert;
+use App\Models\ExpertWalletEntry;
 use App\Models\Facility;
 use App\Models\Faq;
+use App\Models\FinanceAccount;
+use App\Models\FinanceTransaction;
 use App\Models\FundingOpportunity;
 use App\Models\IdeaSubmission;
-use App\Models\InnovatorRegistrationPolicy;
 use App\Models\Innovation;
 use App\Models\InnovationArea;
+use App\Models\InnovatorRegistrationPolicy;
 use App\Models\Order;
 use App\Models\Partner;
 use App\Models\Payment;
@@ -31,12 +35,12 @@ use App\Models\Post;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\Publication;
+use App\Models\ResearcherProfile;
 use App\Models\ResearchFunding;
 use App\Models\ResearchIdea;
 use App\Models\ResearchManuscript;
 use App\Models\ResearchProposal;
 use App\Models\ResearchReview;
-use App\Models\ResearcherProfile;
 use App\Models\ResearchSupport;
 use App\Models\Role;
 use App\Models\Service;
@@ -83,6 +87,11 @@ class RolePermissionSeeder extends Seeder
         ConsultancyApplication::class => ['viewAny', 'manageReviewers', 'viewEngagement', 'assignEngagement', 'viewWallet'],
         ConsultancyEngagementPolicy::class => ['viewAny', 'update'],
         ExpertWalletEntry::class => ['viewAny', 'viewDestination', 'review', 'markPaid'],
+        // Earn with us (PR): programmes and their review, partners' leads, payouts.
+        Affiliate::class => ['viewAny', 'update'],
+        AffiliateProgramme::class => ['viewAny', 'create', 'update', 'review'],
+        AffiliateLead::class => ['viewAny', 'update', 'admit'],
+        AffiliateWithdrawal::class => ['viewAny', 'update', 'certify'],
         FinanceAccount::class => ['viewAny', 'create', 'update'],
         FinanceTransaction::class => ['viewAny', 'create', 'reverse'],
         ContactMessage::class => ['viewAny', 'view', 'create', 'update', 'delete'],
@@ -135,6 +144,10 @@ class RolePermissionSeeder extends Seeder
         ConsultancyApplication::class => 'Consultancy experts',
         ConsultancyEngagementPolicy::class => 'Consultancy experts',
         ExpertWalletEntry::class => 'Consultancy experts',
+        Affiliate::class => 'PR programme',
+        AffiliateProgramme::class => 'PR programme',
+        AffiliateLead::class => 'PR programme',
+        AffiliateWithdrawal::class => 'PR programme',
         FinanceAccount::class => 'Finance',
         FinanceTransaction::class => 'Finance',
         ContactMessage::class => 'Inbox',
@@ -172,6 +185,10 @@ class RolePermissionSeeder extends Seeder
     protected array $labels = [
         StudentMembership::class => 'apprenticeship application',
         InnovatorRegistrationPolicy::class => 'innovator policy',
+        Affiliate::class => 'PR partner',
+        AffiliateProgramme::class => 'PR programme',
+        AffiliateLead::class => 'PR lead',
+        AffiliateWithdrawal::class => 'PR withdrawal',
     ];
 
     public function run(): void
@@ -230,7 +247,15 @@ class RolePermissionSeeder extends Seeder
         $thing = $this->labels[$model] ?? str(class_basename($model))->headline()->lower();
         $a = preg_match('/^[aeiou]/', $thing) ? 'an' : 'a';
 
-        return match ($action) {
+        return match (true) {
+            $model === Affiliate::class && $action === 'update' => 'Verify or block a PR partner',
+            $model === AffiliateProgramme::class && $action === 'review' => 'Approve, send back, close or reopen a PR programme',
+            $model === AffiliateLead::class && $action === 'update' => 'Verify a PR lead and add its reward to the wallet',
+            $model === AffiliateLead::class && $action === 'admit' => 'Find a lead by mobile or lead ID and confirm the admission',
+            $model === AffiliateWithdrawal::class && $action === 'update' => 'Pay or refuse a certified PR redemption',
+            $model === AffiliateWithdrawal::class && $action === 'certify' => 'Certify PR redemption requests for payment',
+            default => null,
+        } ?? match ($action) {
             'viewAny' => "List {$thing} records",
             'view' => "Open {$a} {$thing} record",
             'create' => "Add {$a} {$thing} record",

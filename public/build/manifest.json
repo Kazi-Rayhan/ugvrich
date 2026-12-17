@@ -145,8 +145,17 @@
     "file": "assets/summernote-tk6LuLER.woff2",
     "src": "node_modules/summernote/dist/font/summernote.woff2"
   },
+  "node_modules/sweetalert2/dist/sweetalert2.all.js": {
+    "file": "assets/sweetalert2.all-16u268jw.js",
+    "name": "sweetalert2.all",
+    "src": "node_modules/sweetalert2/dist/sweetalert2.all.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime-CbXtAM7H.js"
+    ]
+  },
   "resources/css/app.css": {
-    "file": "assets/app-BTiL4NpA.css",
+    "file": "assets/app-Brslv4Ky.css",
     "name": "app",
     "names": [
       "app.css"
@@ -173,14 +182,16 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-C5MT3xUO.js",
+    "file": "assets/app-9KnZpKDa.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
+      "_rolldown-runtime-CbXtAM7H.js",
       "_idea-team-scanner-D8-V8H5K.js"
     ],
     "dynamicImports": [
+      "node_modules/sweetalert2/dist/sweetalert2.all.js",
       "resources/js/suncar.js"
     ]
   },

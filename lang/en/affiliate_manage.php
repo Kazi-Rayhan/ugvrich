@@ -11,7 +11,7 @@ return [
     'programme' => [
         'intro' => 'Create a programme partners can join, and decide what each lead must tell you. Staff review a programme before it goes live.',
         'new' => 'New programme',
-        'empty' => 'You have no referral programmes yet.',
+        'empty' => 'You have no PR programmes yet.',
         'leads' => ':count leads',
         'waiting' => ':count waiting',
         'edit' => 'Edit',

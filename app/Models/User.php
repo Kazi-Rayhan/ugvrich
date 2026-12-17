@@ -91,7 +91,7 @@ class User extends Authenticatable implements FilamentUser
         self::EXPERT => 'Consultancy expert',
         self::INNOVATION_EXPERT => 'Innovation expert',
         self::CLIENT => 'Client',
-        self::AFFILIATE => 'Affiliate partner',
+        self::AFFILIATE => 'PR partner',
     ];
 
     public function client(): HasOne

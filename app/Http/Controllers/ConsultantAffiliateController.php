@@ -154,7 +154,7 @@ class ConsultantAffiliateController extends Controller
     {
         $this->openLead($request, $lead);
         $programme = $lead->programmeRecord;
-        $fixed = $programme->reward_minor;
+        $fixed = $lead->rewardDueMinor();
 
         $data = $request->validateWithBag('confirm', [
             'confirmed_on' => ['required', 'date', 'before_or_equal:'.now()->addYear()->toDateString()],

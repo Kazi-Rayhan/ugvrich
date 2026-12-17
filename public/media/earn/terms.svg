@@ -1,4 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 340" fill="none" aria-hidden="true">
+  <style>
+    /* Motion: transform, opacity and dash offset only; none when the reader asks for less. */
+    .tw, .pop, .spin, .fly { transform-box: fill-box; transform-origin: center; }
+    .grow { transform-box: fill-box; transform-origin: 50% 100%; }
+    @media (prefers-reduced-motion: no-preference) {
+      .fl { animation: fl 4.6s ease-in-out infinite; }
+      .fl2 { animation: fl 5.4s ease-in-out -1.8s infinite; }
+      .fl3 { animation: fl 4.2s ease-in-out -3s infinite; }
+      .fls { animation: fls 3.8s ease-in-out infinite; }
+      .fls2 { animation: fls 3.8s ease-in-out -1.3s infinite; }
+      .fls3 { animation: fls 3.8s ease-in-out -2.6s infinite; }
+      .tw { animation: tw 2.4s ease-in-out infinite; }
+      .tw2 { animation: tw 2.4s ease-in-out -0.8s infinite; }
+      .tw3 { animation: tw 2.4s ease-in-out -1.6s infinite; }
+      .blink { animation: blink 2.8s ease-in-out infinite; }
+      .flow { animation: flow 9s linear infinite; }
+      .spin { animation: spin 50s linear infinite; }
+      .pop { animation: pop 2.4s ease-in-out infinite; }
+      .grow { animation: grow 2.8s ease-in-out infinite; }
+      .grow2 { animation-delay: -0.7s; }
+      .grow3 { animation-delay: -1.4s; }
+      .grow4 { animation-delay: -2.1s; }
+      .fly { animation: fly 4s ease-in-out infinite; }
+      .write { animation: write 1.6s ease-in-out infinite; }
+      .sign { stroke-dasharray: 140; animation: sign 3.6s ease-in-out infinite; }
+    }
+    @keyframes fl { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+    @keyframes fls { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes tw { 0%, 100% { opacity: .35; transform: scale(.65); } 50% { opacity: 1; transform: scale(1.1); } }
+    @keyframes blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    @keyframes flow { to { stroke-dashoffset: -168; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pop { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    @keyframes grow { 0%, 100% { transform: scaleY(.84); } 50% { transform: scaleY(1); } }
+    @keyframes fly { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(8px, -10px) rotate(-3deg); } }
+    @keyframes write { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(3px, -2px); } 75% { transform: translate(-2px, 2px); } }
+    @keyframes sign { 0% { stroke-dashoffset: 140; } 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -140; } }
+  </style>
   <defs>
     <linearGradient id="seal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f8a3f"/><stop offset="1" stop-color="#1f4a1f"/></linearGradient>
     <linearGradient id="pen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f4280"/><stop offset="1" stop-color="#022251"/></linearGradient>
@@ -7,7 +45,7 @@
 
   <!-- backdrop -->
   <path d="M60 120c10-62 80-100 150-96s140 40 156 104-14 150-86 180-170 22-206-34S50 182 60 120Z" fill="#eaf4e7"/>
-  <circle cx="206" cy="176" r="138" stroke="#316d31" stroke-opacity=".2" stroke-width="2" stroke-dasharray="3 10"/>
+  <circle cx="206" cy="176" r="138" stroke="#316d31" stroke-opacity=".2" stroke-width="2" stroke-dasharray="3 10" class="spin"/>
 
   <!-- back sheet -->
   <g transform="rotate(-7 190 170)">
@@ -34,9 +72,10 @@
 
   <!-- signature line -->
   <path d="M148 244h76" stroke="#d9e1ec" stroke-width="2" stroke-linecap="round"/>
-  <path d="M152 236c8-14 14-14 14-4s-2 10 6 2 10-12 14-6 4 8 12 2 8-6 14-2" stroke="#0f4280" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="sign" d="M152 236c8-14 14-14 14-4s-2 10 6 2 10-12 14-6 4 8 12 2 8-6 14-2" stroke="#0f4280" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 
   <!-- seal -->
+  <g class="pop">
   <g transform="translate(272 236)" filter="url(#d)">
     <path d="M-14 22-22 56l22-12 22 12-8-34Z" fill="#275727"/>
     <circle r="34" fill="url(#seal)"/>
@@ -45,8 +84,10 @@
     <circle r="26" stroke="#fdfefc" stroke-opacity=".45" stroke-width="2" stroke-dasharray="2 5"/>
     <path d="m-11 0 7 7 15-16" stroke="#fdfefc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
+  </g>
 
   <!-- pen -->
+  <g class="write">
   <g transform="translate(-34 30) rotate(38 96 214)" filter="url(#d)">
     <rect x="86" y="130" width="20" height="104" rx="10" fill="url(#pen)"/>
   </g>
@@ -56,9 +97,10 @@
     <path d="M93 246h6l-3 7Z" fill="#3d2a05"/>
     <rect x="102" y="136" width="4" height="46" rx="2" fill="#fdfefc" fill-opacity=".35"/>
   </g>
+  </g>
 
   <!-- sparkles -->
-  <path d="M332 92h16m-8-8v16M58 176h12m-6-6v12" stroke="#316d31" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="336" cy="300" r="5" fill="#e3b33f"/>
-  <circle cx="84" cy="86" r="4" fill="#0f4280" fill-opacity=".5"/>
+  <path class="blink" d="M332 92h16m-8-8v16M58 176h12m-6-6v12" stroke="#316d31" stroke-width="3" stroke-linecap="round"/>
+  <circle class="tw" cx="336" cy="300" r="5" fill="#e3b33f"/>
+  <circle class="tw2" cx="84" cy="86" r="4" fill="#0f4280" fill-opacity=".5"/>
 </svg>

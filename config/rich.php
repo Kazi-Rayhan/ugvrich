@@ -25,6 +25,52 @@ return [
         'GED' => 'General Education Department (GED)',
     ],
 
+    // UGV's programmes as ugv.edu.bd/courses lists them, by the Admission
+    // Ambassador level each earns at. A UGV lead names one of them.
+    'ugv_courses' => [
+        'undergraduate' => [
+            'B.Sc in Computer Science & Engineering (CSE)',
+            'B.Sc in Electrical & Electronic Engineering (EEE)',
+            'B.Sc in Civil Engineering (CE)',
+            'B.Sc in Mechanical Engineering (ME)',
+            'Bachelor of Business Administration (BBA)',
+            'Bachelor of Arts in English (Hons)',
+            'Bachelor of Arts in Islamic Studies',
+        ],
+        'masters' => [
+            'M.Sc in Computer Science & Engineering (1.5 years)',
+            'M.Sc in Computer Science & Engineering (2 years)',
+            'Master of Business Administration (MBA, 1 year)',
+            'Master of Business Administration (MBA, 2 years)',
+            'Executive Master of Business Administration (EMBA)',
+            'Master of Public Health (MPH)',
+            'Master of Arts in English (1 year)',
+            'Master of Arts in English (2 years)',
+        ],
+    ],
+
+    // Kingston International School's classes, as the school names them
+    // (name, Bangla name, code, age, the equivalent class, in Bangla), by the
+    // Admission PR level each earns at: every class alike.
+    'kingston_classes' => [
+        'admission' => [
+            ['Foundation', 'ফাউন্ডেশন', 'EY1', '3–4', 'Play', 'প্লে'],
+            ['Discovery', 'ডিসকভারি', 'EY2', '4–5', 'Nursery', 'নার্সারি'],
+            ['Preparation', 'প্রিপারেশন', 'EY3', '5–6', 'KG', 'কেজি'],
+            ['Explorer', 'এক্সপ্লোরার', 'L1', '6–7', 'Class 1', 'প্রথম শ্রেণি'],
+            ['Thinker', 'থিংকার', 'L2', '7–8', 'Class 2', 'দ্বিতীয় শ্রেণি'],
+            ['Creator', 'ক্রিয়েটর', 'L3', '8–9', 'Class 3', 'তৃতীয় শ্রেণি'],
+            ['Leader', 'লিডার', 'L4', '9–10', 'Class 4', 'চতুর্থ শ্রেণি'],
+            ['Young Scholar', 'ইয়াং স্কলার', 'L5', '10–11', 'Class 5', 'পঞ্চম শ্রেণি'],
+        ],
+    ],
+
+    // Each admission programme's institution logo, by programme slug.
+    'admission_logos' => [
+        'ambassador' => 'media/affiliate/ugv-logo.png',
+        'kingston-ambassador' => 'media/affiliate/kingston-logo.png',
+    ],
+
     // Department names as the research plan's own tables write them.
     'research_departments' => [
         'English' => 'English',

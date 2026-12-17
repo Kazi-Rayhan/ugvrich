@@ -2,39 +2,43 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\AdmissionMatching;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\IdeaBoard;
 use App\Filament\Pages\ManageSiteSettings;
 use App\Filament\Pages\ReportsAnalytics;
+use App\Filament\Resources\AffiliateLeads\AffiliateLeadResource;
+use App\Filament\Resources\AffiliateProgrammes\AffiliateProgrammeResource;
+use App\Filament\Resources\Affiliates\AffiliateResource;
+use App\Filament\Resources\AffiliateWithdrawals\AffiliateWithdrawalResource;
 use App\Filament\Resources\Clients\ClientResource;
 use App\Filament\Resources\ConsultancyApplications\ConsultancyApplicationResource;
 use App\Filament\Resources\ConsultancyEngagementPolicies\ConsultancyEngagementPolicyResource;
 use App\Filament\Resources\ConsultancyEngagements\ConsultancyEngagementResource;
-use App\Filament\Resources\ExpertWallets\ExpertWalletResource;
-use App\Filament\Resources\WalletWithdrawals\WalletWithdrawalResource;
 use App\Filament\Resources\ConsultancyRequests\ConsultancyRequestResource;
-use App\Filament\Resources\CourseBatches\CourseBatchResource;
 use App\Filament\Resources\ContactMessages\ContactMessageResource;
 use App\Filament\Resources\CoreAreas\CoreAreaResource;
+use App\Filament\Resources\CourseBatches\CourseBatchResource;
 use App\Filament\Resources\Experts\ExpertResource;
-use App\Filament\Resources\ResearcherUsers\ResearcherUserResource;
+use App\Filament\Resources\ExpertWallets\ExpertWalletResource;
 use App\Filament\Resources\Facilities\FacilityResource;
 use App\Filament\Resources\Faqs\FaqResource;
 use App\Filament\Resources\FinanceAccounts\FinanceAccountResource;
 use App\Filament\Resources\FinanceTransactions\FinanceTransactionResource;
 use App\Filament\Resources\FundingOpportunities\FundingOpportunityResource;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
-use App\Filament\Resources\InnovatorRegistrationPolicies\InnovatorRegistrationPolicyResource;
 use App\Filament\Resources\InnovationAreas\InnovationAreaResource;
 use App\Filament\Resources\Innovations\InnovationResource;
+use App\Filament\Resources\InnovatorRegistrationPolicies\InnovatorRegistrationPolicyResource;
 use App\Filament\Resources\Innovators\InnovatorResource;
 use App\Filament\Resources\Orders\OrderResource;
 use App\Filament\Resources\Partners\PartnerResource;
 use App\Filament\Resources\Permissions\PermissionResource;
 use App\Filament\Resources\Posts\PostResource;
-use App\Filament\Resources\Proposals\ProposalResource;
 use App\Filament\Resources\Projects\ProjectResource;
+use App\Filament\Resources\Proposals\ProposalResource;
 use App\Filament\Resources\Publications\PublicationResource;
+use App\Filament\Resources\ResearcherUsers\ResearcherUserResource;
 use App\Filament\Resources\ResearchFundings\ResearchFundingResource;
 use App\Filament\Resources\ResearchIdeas\ResearchIdeaResource;
 use App\Filament\Resources\ResearchManuscripts\ResearchManuscriptResource;
@@ -51,6 +55,7 @@ use App\Filament\Resources\StudentTeams\StudentTeamResource;
 use App\Filament\Resources\Subscribers\SubscriberResource;
 use App\Filament\Resources\Testimonials\TestimonialResource;
 use App\Filament\Resources\Users\UserResource;
+use App\Filament\Resources\WalletWithdrawals\WalletWithdrawalResource;
 use App\Filament\Resources\WorkOrders\WorkOrderResource;
 use App\Models\ConsultancyRequest;
 use App\Models\ContactMessage;
@@ -180,6 +185,21 @@ class AdminNavigation
                         ->isActiveWhen(fn () => request()->routeIs(FinanceTransactionResource::getRouteBaseName().'.transfers')),
                 ]),
 
+            // Earn with us: programmes and their review, partners' leads, payouts.
+            NavigationGroup::make('PR Programme')
+                ->icon(Heroicon::OutlinedMegaphone)
+                ->collapsible()
+                ->items([
+                    $this->admin('PR programmes', AffiliateProgrammeResource::class),
+                    $this->admin('PR partners', AffiliateResource::class),
+                    NavigationItem::make('Admission matching')
+                        ->url(fn () => AdmissionMatching::getUrl())
+                        ->visible(fn () => AdmissionMatching::canAccess())
+                        ->isActiveWhen(fn () => request()->routeIs(AdmissionMatching::getRouteName())),
+                    $this->admin('PR leads', AffiliateLeadResource::class),
+                    $this->admin('PR withdrawals', AffiliateWithdrawalResource::class),
+                ]),
+
             NavigationGroup::make('Research Frontend')
                 ->icon(Heroicon::OutlinedGlobeAlt)
                 ->collapsible()
@@ -251,6 +271,19 @@ class AdminNavigation
                     $this->resource('Subscribers', null, SubscriberResource::class),
                 ]),
         ]);
+    }
+
+    /**
+     * A link to a PR page, shown to whoever its permissions let in, carrying
+     * the page's own badge (what is waiting for review, checking or payment).
+     */
+    protected function admin(string $label, string $resource): NavigationItem
+    {
+        return NavigationItem::make($label)
+            ->url(fn () => $resource::getUrl('index'))
+            ->visible(fn () => $resource::canAccess())
+            ->badge(fn () => $resource::getNavigationBadge(), fn () => $resource::getNavigationBadgeColor())
+            ->isActiveWhen(fn () => request()->routeIs($resource::getRouteBaseName().'.*'));
     }
 
     /** A plain link to a resource's list, active anywhere inside that resource. */

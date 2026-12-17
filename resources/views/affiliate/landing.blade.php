@@ -17,8 +17,54 @@
             </div>
         </section>
 
+        {{-- Programmes, right after the promise: the admission programme leads. --}}
+        <section id="programmes" class="earn-section earn-section--tint" aria-labelledby="programmes-title">
+            <div class="earn-wrap">
+                <div class="earn-head">
+                    <h2 id="programmes-title" class="earn-h2">{{ __('affiliate.programmes.heading') }}</h2>
+                    <p>{{ __('affiliate.programmes.lede') }}</p>
+                </div>
+                <ul class="earn-plist" role="list">
+                    @foreach ($programmes->sortByDesc(fn ($p) => $p->liveChildren->isNotEmpty())->values() as $programme)
+                        @php($family = $programme->liveChildren->isNotEmpty())
+                        <li @class(['earn-card earn-prow', 'earn-prow--lead' => $family])>
+                            <div class="earn-prow__media">
+                                @if ($thumb = $programme->thumbnailUrl())
+                                    <img src="{{ $thumb }}" width="1600" height="800" alt="" loading="lazy">
+                                @endif
+                                @if (trans()->has('affiliate.categories.'.$programme->category))
+                                    <span class="earn-chip">{{ __('affiliate.categories.'.$programme->category) }}</span>
+                                @endif
+                            </div>
+                            <div class="earn-prow__body">
+                                <h3 class="earn-prow__name">
+                                    <a href="{{ route('affiliate.programme', $programme->slug) }}">{{ $programme->title }}</a>
+                                </h3>
+                                <p class="earn-prow__tag">{{ $programme->summary }}</p>
+                                <div class="earn-prow__foot">
+                                    <span class="earn-pcard__reward">
+                                        <x-ui-icon name="check" width="16" height="16" />
+                                        @if ($family)
+                                            {{ trans_choice('affiliate.programmes.at', $programme->liveChildren->count(), ['count' => \App\Models\Affiliate::digits((string) $programme->liveChildren->count())]) }}
+                                        @else
+                                            {{ $programme->reward_minor !== null
+                                                ? __('affiliate.reward.amount', ['amount' => \App\Models\Affiliate::taka($programme->reward_minor)])
+                                                : __('affiliate.reward.schedule') }}
+                                        @endif
+                                    </span>
+                                    <a @class(['earn-btn', 'earn-btn--quiet' => ! $family]) href="{{ route('affiliate.programme', $programme->slug) }}">
+                                        {{ __('affiliate.programmes.view') }}<span class="visually-hidden">: {{ $programme->title }}</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        </section>
+
         {{-- From referral to reward: the whole process, animated. --}}
-        <section id="how" class="earn-section earn-section--tight" aria-labelledby="how-title">
+        <section id="how" class="earn-section" aria-labelledby="how-title">
             <div class="earn-wrap">
                 <div class="earn-head">
                     <h2 id="how-title" class="earn-h2">{{ __('affiliate.process.heading') }}</h2>
@@ -28,43 +74,6 @@
             </div>
         </section>
 
-        {{-- Programmes: one card each, the whole card opens its page. --}}
-        <section id="programmes" class="earn-section earn-section--tint" aria-labelledby="programmes-title">
-            <div class="earn-wrap">
-                <div class="earn-head">
-                    <h2 id="programmes-title" class="earn-h2">{{ __('affiliate.programmes.heading') }}</h2>
-                </div>
-                <ul class="earn-grid" role="list">
-                    @foreach ($programmes as $programme)
-                        <li class="earn-card earn-pcard">
-                            <div class="earn-pcard__media">
-                                @if ($thumb = $programme->thumbnailUrl())
-                                    <img src="{{ $thumb }}" width="1600" height="800" alt="" loading="lazy">
-                                @endif
-                                @if (trans()->has('affiliate.categories.'.$programme->category))
-                                    <span class="earn-chip">{{ __('affiliate.categories.'.$programme->category) }}</span>
-                                @endif
-                            </div>
-                            <div class="earn-pcard__body">
-                                <h3 class="earn-pcard__name">
-                                    <a href="{{ route('affiliate.programme', $programme->slug) }}">{{ $programme->title }}</a>
-                                </h3>
-                                <p class="earn-pcard__tag">{{ $programme->summary }}</p>
-                                <div class="earn-pcard__foot">
-                                    <span class="earn-pcard__reward">
-                                        <x-ui-icon name="check" width="16" height="16" />
-                                        {{ $programme->reward_minor !== null
-                                            ? __('affiliate.reward.amount', ['amount' => \App\Models\Affiliate::taka($programme->reward_minor)])
-                                            : __('affiliate.reward.schedule') }}
-                                    </span>
-                                    <span class="earn-pcard__more" aria-hidden="true">{{ __('affiliate.programmes.details') }}</span>
-                                </div>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-            </div>
-        </section>
 
         {{-- The common rules, folded. --}}
         <section id="policy" class="earn-section" aria-labelledby="policy-title">

@@ -1,6 +1,17 @@
 @php
     $hasProgramme = count($joinedProgrammes) > 0;
     $inline = $newFor && $hasProgramme;
+    // The stages worth filtering by: admission ones always, deal ones for PR Partnership, stopped ones once they happen.
+    $other = collect(array_keys($joinedProgrammes))->diff($admission)->isNotEmpty() || ($counts['review'] ?? 0) || ($counts['confirmed'] ?? 0);
+    $filters = array_filter([
+        'pending' => 'clock',
+        'review' => $other ? 'users' : null,
+        'admitted' => 'users',
+        'confirmed' => $other ? 'check' : null,
+        'paid' => 'wallet',
+        'not_confirmed' => ($counts['not_confirmed'] ?? 0) ? 'x' : null,
+        'cancelled' => ($counts['cancelled'] ?? 0) ? 'x' : null,
+    ]);
 @endphp
 
 <x-affiliate-dashboard page="leads">
@@ -17,8 +28,8 @@
         @include('affiliate.dashboard.partials.lead-dialog', ['affiliate' => $affiliate, 'preselect' => $newFor, 'inline' => true])
     @endif
 
-    <nav aria-label="{{ __('affiliate.leads.filter') }}" class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        @foreach (['pending' => 'clock', 'review' => 'users', 'confirmed' => 'check', 'paid' => 'wallet'] as $key => $icon)
+    <nav aria-label="{{ __('affiliate.leads.filters') }}" class="grid grid-cols-2 gap-3 sm:grid-cols-3 {{ [3 => 'xl:grid-cols-3', 4 => 'xl:grid-cols-4'][count($filters)] ?? 'xl:grid-cols-5' }}">
+        @foreach ($filters as $key => $icon)
             <a href="{{ route('affiliate.leads.index', $status === $key ? [] : ['status' => $key]) }}" @if ($status === $key) aria-current="true" @endif
                class="flex items-center gap-3 rounded-2xl border border-ink-200 bg-white p-4 hover:border-ink-300 focus-visible:outline-2 focus-visible:outline-brand-600 aria-[current=true]:border-2 aria-[current=true]:border-gold-400">
                 @include('affiliate.dashboard.partials.status-icon', ['key' => $key, 'icon' => $icon])
@@ -61,7 +72,10 @@
                                         <span class="grid size-9 shrink-0 place-items-center rounded-full bg-gold-100 text-[12.5px] font-bold text-gold-700" aria-hidden="true">{{ $lead->initials() }}</span>
                                         <span class="min-w-0">
                                             <span class="block font-semibold text-ink-950">{{ $lead->name }}</span>
-                                            <span class="block text-[13px] text-ink-600">{{ $lead->phone }}</span>
+                                            <span class="block text-[13px] text-ink-600">{{ $lead->phone }}@if ($lead->reference), <span class="font-mono">{{ $lead->reference }}</span>@endif</span>
+                                            @if ($lead->level)
+                                                <span class="block text-[13px] text-ink-600">{{ $lead->levelLabel() }}, {{ __('affiliate.dashboard.points_value', ['points' => \App\Models\Affiliate::digits((string) $lead->points)]) }}</span>
+                                            @endif
                                             <span class="block text-[13px] text-ink-600 sm:hidden">{{ $lead->programmeName() }}@if ($lead->interest), {{ $lead->interest }}@endif</span>
                                             @if ($answers = $lead->answerList())
                                                 <details class="mt-1 text-[13px]">
@@ -91,8 +105,12 @@
                                 </td>
                                 <td class="hidden px-3 py-3 whitespace-nowrap text-ink-700 sm:table-cell">{{ ($lead->expected_on ?? $lead->created_at)->translatedFormat('j M Y') }}</td>
                                 <td class="py-3 pr-4 pl-2 sm:px-5">
-                                    @include('affiliate.dashboard.partials.status', ['status' => $lead->status, 'label' => __('affiliate.leads.statuses.'.$lead->status)])
-                                    @if ($lead->confirmed_on && in_array($lead->status, ['confirmed', 'paid'], true))
+                                    @if ($lead->stageIndex() === null)
+                                        @include('affiliate.dashboard.partials.status', ['status' => $lead->status, 'label' => __('affiliate.leads.statuses.'.$lead->status)])
+                                    @else
+                                        <div class="min-w-44">@include('affiliate.dashboard.partials.lead-track', ['admission' => in_array($lead->programme, $admission, true)])</div>
+                                    @endif
+                                    @if ($lead->confirmed_on && in_array($lead->status, ['admitted', 'confirmed', 'paid'], true))
                                         <span class="mt-1 block text-[13px] text-ink-600">{{ $lead->programmeRecord?->confirmLabel() ?? __('affiliate.leads.confirmed_on') }}: {{ $lead->confirmed_on->translatedFormat('j M Y') }}</span>
                                     @endif
                                     @if ($lead->reason)<span class="mt-1 block max-w-40 sm:max-w-60 text-[13px] text-ink-600">{{ $lead->reason }}</span>@endif
