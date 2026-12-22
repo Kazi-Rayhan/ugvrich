@@ -1,7 +1,8 @@
 @php
+    $isBangla = app()->getLocale() === 'bn';
     // Wrap the configured highlight word so the accent survives edits to the heading from the admin panel.
-    $heading = e((string) $site->get('hero_heading'));
-    $highlight = trim((string) $site->get('hero_highlight', 'innovation'));
+    $heading = e($isBangla ? 'UGV RICH-এর PR হয়ে প্রচারের মাধ্যমে আয় করুন।' : (string) $site->get('hero_heading'));
+    $highlight = trim($isBangla ? 'PR' : (string) $site->get('hero_highlight', 'innovation'));
 
     $headingHtml = $highlight === ''
         ? $heading
@@ -52,6 +53,12 @@
             </p>
 
             <div class="hero-actions reveal mt-9 flex flex-wrap items-start gap-4">
+                @if ($isBangla)
+                    <a href="{{ route('affiliate.join') }}" class="btn hero-action hero-action-primary">
+                        এখনই যোগ দিন
+                        <x-ui-icon name="arrow-up-right" class="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </a>
+                @else
                 <a href="{{ route('innovation.index') }}" class="btn hero-action hero-action-primary">
                     {{ __('site.home.explore_innovation') }}
                     <x-ui-icon name="arrow-up-right" class="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -64,10 +71,11 @@
                     {{ __('site.actions.collaborate_with_us') }}
                     <x-ui-icon name="arrow-up-right" class="h-4 w-4 shrink-0" aria-hidden="true" />
                 </a>
+                @endif
             </div>
         </div>
 
-        @php($bangla = app()->getLocale() === 'bn')
+        @php($bangla = $isBangla)
         <div class="reveal relative mx-auto w-full max-w-[560px]">
             <div class="flex items-center justify-between text-xs font-semibold tracking-wide text-white/80">
                 <span class="flex items-center gap-2"><span class="size-2 rounded-full bg-lime-300"></span>UGV SUN CAR</span>
