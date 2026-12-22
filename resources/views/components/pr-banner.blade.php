@@ -11,7 +11,7 @@
             <span class="hidden sm:inline">{{ __('affiliate.banner.text') }}</span>
             <span class="sm:hidden">{{ __('affiliate.banner.short') }}</span>
         </p>
-        <a href="{{ route('affiliate.join') }}"
+        <a href="{{ route('affiliate.landing') }}"
            class="inline-flex min-h-8 shrink-0 items-center rounded-full bg-gold-400 px-3.5 text-[13px] font-bold whitespace-nowrap text-navy-900 transition-colors hover:bg-gold-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-300">
             {{ __('affiliate.banner.action') }}
         </a>

@@ -24,39 +24,36 @@
                     <h2 id="programmes-title" class="earn-h2">{{ __('affiliate.programmes.heading') }}</h2>
                     <p>{{ __('affiliate.programmes.lede') }}</p>
                 </div>
-                <ul class="earn-plist" role="list">
-                    @foreach ($programmes->sortByDesc(fn ($p) => $p->liveChildren->isNotEmpty())->values() as $programme)
-                        @php($family = $programme->liveChildren->isNotEmpty())
-                        <li @class(['earn-card earn-prow', 'earn-prow--lead' => $family])>
-                            <div class="earn-prow__media">
-                                @if ($thumb = $programme->thumbnailUrl())
-                                    <img src="{{ $thumb }}" width="1600" height="800" alt="" loading="lazy">
-                                @endif
-                                @if (trans()->has('affiliate.categories.'.$programme->category))
-                                    <span class="earn-chip">{{ __('affiliate.categories.'.$programme->category) }}</span>
-                                @endif
-                            </div>
-                            <div class="earn-prow__body">
-                                <h3 class="earn-prow__name">
-                                    <a href="{{ route('affiliate.programme', $programme->slug) }}">{{ $programme->title }}</a>
-                                </h3>
-                                <p class="earn-prow__tag">{{ $programme->summary }}</p>
-                                <div class="earn-prow__foot">
-                                    <span class="earn-pcard__reward">
-                                        <x-ui-icon name="check" width="16" height="16" />
-                                        @if ($family)
-                                            {{ trans_choice('affiliate.programmes.at', $programme->liveChildren->count(), ['count' => \App\Models\Affiliate::digits((string) $programme->liveChildren->count())]) }}
-                                        @else
-                                            {{ $programme->reward_minor !== null
-                                                ? __('affiliate.reward.amount', ['amount' => \App\Models\Affiliate::taka($programme->reward_minor)])
-                                                : __('affiliate.reward.schedule') }}
-                                        @endif
-                                    </span>
-                                    <a @class(['earn-btn', 'earn-btn--quiet' => ! $family]) href="{{ route('affiliate.programme', $programme->slug) }}">
-                                        {{ __('affiliate.programmes.view') }}<span class="visually-hidden">: {{ $programme->title }}</span>
-                                    </a>
-                                </div>
-                            </div>
+                {{-- The admission programme and every RICH service share one set of earning choice cards. --}}
+                <ul class="earn-choice-grid mt-10" aria-label="{{ __('affiliate.programmes.heading') }}">
+                    @if ($admissionProgramme)
+                        <li>
+                            <a href="{{ route('affiliate.programme', $admissionProgramme->slug) }}" class="earn-choice-card earn-choice-card--featured">
+                                <span class="earn-choice-card__top">
+                                    <span class="earn-choice-card__badge"><x-ui-icon name="academic" class="size-4" />{{ __('affiliate.service_list.featured') }}</span>
+                                    <span class="earn-choice-card__index">01</span>
+                                </span>
+                                <x-service-vector-art category="admission" icon="academic" />
+                                <span class="earn-choice-card__title">{{ __('affiliate.service_list.admission_title') }}</span>
+                                <span class="earn-choice-card__description">{{ __('affiliate.service_list.admission_description') }}</span>
+                                <span class="earn-choice-card__action">{{ __('affiliate.service_list.card_action') }} <x-ui-icon name="arrow-up-right" class="size-4" /></span>
+                            </a>
+                        </li>
+                    @endif
+                    @foreach ($services as $service)
+                        @php($serviceTitle = trans()->has('affiliate.service_cards.'.$service->slug.'.name') ? __('affiliate.service_cards.'.$service->slug.'.name') : $service->name)
+                        @php($serviceMotivation = trans()->has('affiliate.service_motivation.'.$service->slug) ? __('affiliate.service_motivation.'.$service->slug) : __('affiliate.service_list.service_description', ['service' => $serviceTitle]))
+                        <li>
+                            <a href="{{ route('affiliate.service-programme', $service) }}" class="earn-choice-card">
+                                <span class="earn-choice-card__top">
+                                    <span class="earn-choice-card__category">{{ trans()->has('affiliate.service_categories.'.$service->category->slug) ? __('affiliate.service_categories.'.$service->category->slug) : $service->category->name }}</span>
+                                    <span class="earn-choice-card__index">{{ str_pad((string) ($loop->iteration + ($admissionProgramme ? 1 : 0)), 2, '0', STR_PAD_LEFT) }}</span>
+                                </span>
+                                <x-service-vector-art :category="$service->category->slug" :icon="$service->icon ?? 'sparkles'" />
+                                <span class="earn-choice-card__title">{{ $serviceTitle }}</span>
+                                <span class="earn-choice-card__description">{{ $serviceMotivation }}</span>
+                                <span class="earn-choice-card__action">{{ __('affiliate.service_list.card_action') }} <x-ui-icon name="arrow-up-right" class="size-4" /></span>
+                            </a>
                         </li>
                     @endforeach
                 </ul>

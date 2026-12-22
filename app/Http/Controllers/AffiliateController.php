@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Affiliate;
 use App\Models\AffiliateEnrolment;
 use App\Models\AffiliateProgramme;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +33,11 @@ class AffiliateController extends Controller
 
     public function landing()
     {
-        return view('affiliate.landing', ['programmes' => AffiliateProgramme::live()->topLevel()->with('liveChildren')->get()]);
+        return view('affiliate.landing', [
+            'programmes' => AffiliateProgramme::live()->topLevel()->with('liveChildren')->get(),
+            'admissionProgramme' => AffiliateProgramme::live()->where('slug', 'admission-ambassador')->first(),
+            'services' => Service::active()->with('category')->orderBy('sort_order')->get(),
+        ]);
     }
 
     public function programme(Request $request, string $programme)
@@ -58,6 +63,17 @@ class AffiliateController extends Controller
             'enrolment' => $affiliate?->enrolments()->where('programme', $programme->slug)->first(),
             'affiliate' => $affiliate,
             'others' => AffiliateProgramme::live()->topLevel()->whereKeyNot(array_filter([$programme->id, $programme->parent_id]))->take(3)->get(),
+        ]);
+    }
+
+    public function serviceProgramme(Service $service)
+    {
+        $service->load('category');
+        abort_unless($service->is_active && $service->category?->is_active, 404);
+
+        return view('affiliate.service-programme', [
+            'service' => $service,
+            'programme' => AffiliateProgramme::joinable()->where('slug', 'partnership')->firstOrFail(),
         ]);
     }
 

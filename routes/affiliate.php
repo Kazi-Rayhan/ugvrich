@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/earn-with-us', [AffiliateController::class, 'landing'])->name('affiliate.landing');
 Route::get('/earn-with-us/programmes/{programme}', [AffiliateController::class, 'programme'])
     ->where('programme', '[a-z0-9-]+')->name('affiliate.programme');
+Route::get('/earn-with-us/programmes/services/{service}', [AffiliateController::class, 'serviceProgramme'])
+    ->where('service', '[a-z0-9-]+')->name('affiliate.service-programme');
 Route::get('/earn-with-us/join', [AffiliateController::class, 'join'])->name('affiliate.join');
 Route::post('/earn-with-us/join/email', [AffiliateController::class, 'checkEmail'])
     ->middleware('throttle:20,1')->name('affiliate.join.email');
