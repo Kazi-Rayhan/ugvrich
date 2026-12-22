@@ -36,18 +36,38 @@ return [
     'hero' => [
         'title' => 'Your Network Can Create Opportunities. Make It Count!',
         'lede' => 'Become a Professional Representative (PR), connect people with UGV RICH services and earn incentives for successful, verified referrals.',
+        'discover' => 'Discover How PR Works',
     ],
 
     'intro' => [
         'heading' => 'What is a Professional Representative (PR)?',
         'lede' => 'A Professional Representative (PR) helps people find the services they need through UGV RICH and earns incentives for successful referrals.',
+        // Phrases of the definition above that the page highlights; each must appear in it word for word.
+        'highlights' => ['helps people', 'find the services they need', 'earns incentives', 'successful referrals'],
+        'diagram' => ['People', 'PR', 'UGV RICH', 'Services & Solutions'],
+        'examples_lede' => 'Think about it!',
         'examples' => [
-            ['Educational admission', 'Someone wants to join a recognized educational institution.'],
-            ['E-commerce website', 'A business needs an online store to reach more customers.'],
-            ['Expert support', 'Someone needs software, professional training or technical support.'],
+            ['Educational admission', 'Admission to a recognized educational institution'],
+            ['E-commerce website', 'An online store for a business'],
+            ['Software development', 'Website and app development solutions'],
+            ['Professional training and technical support', 'Skills development and technical assistance'],
         ],
-        'connect' => 'You do not have to provide these services yourself. Connect people with UGV RICH; our team takes care of the solutions. When a referral is completed and verified, you may earn incentives under the applicable terms.',
-        'platform' => 'UGV RICH brings different services and opportunities together on one professional platform. As a PR, explore different functions and connect people with the solutions that fit their needs.',
+        // The need behind each example, in the same order as the examples.
+        'example_needs' => [
+            'Someone wants admission to a recognized educational institution.',
+            'Your friend wants an e-commerce website for their business.',
+            'Someone needs a software solution or mobile application.',
+            'Someone is looking for professional training or technical support.',
+        ],
+        'story_beats' => ['The need', 'You connect', 'UGV RICH solution'],
+        'examples_full' => 'Think about it! Someone you know wants to get admitted to a recognized educational institution. Another person needs an e-commerce website for their business. Someone else is looking for software development, professional training or technical support.',
+        'connect' => 'You don’t have to provide these services yourself. Just connect them with UGV RICH. We take care of the solutions, and you get the opportunity to earn incentives when your referral is successfully completed and verified.',
+        'platform' => 'UGV RICH brings multiple services and opportunities together on one professional platform. As a PR, you can explore different functions, connect people with the right solutions and turn everyday connections into earning opportunities.',
+        'flow' => ['People’s needs', 'You · PR', 'UGV RICH', 'Relevant function', 'Verified referral', 'Incentives'],
+        'nodes' => ['Education', 'Business', 'Technology', 'Training', 'Solutions'],
+        'roles_heading' => 'You Connect. We Handle the Solutions.',
+        'pr_role' => ['Identify people’s needs.', 'Introduce the relevant UGV RICH function.', 'Submit referrals.'],
+        'rich_role' => ['Review the referral.', 'Coordinate the required service.', 'Work toward delivering the solution.'],
     ],
     'how' => [
         'heading' => 'How It Works',

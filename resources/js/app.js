@@ -694,3 +694,8 @@ document.addEventListener('pointerout', (event) => {
     releasePull(pulled);
     tilted = pulled = null;
 });
+
+/* The PR story on Earn with us: tabs, step timing and parallax, loaded only there. */
+if (document.querySelector('[data-pr-story]')) {
+    import('./pr-story.js');
+}

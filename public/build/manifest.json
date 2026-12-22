@@ -155,7 +155,7 @@
     ]
   },
   "resources/css/app.css": {
-    "file": "assets/app-BmYTeBD4.css",
+    "file": "assets/app-CMlsKLHD.css",
     "name": "app",
     "names": [
       "app.css"
@@ -182,7 +182,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-9KnZpKDa.js",
+    "file": "assets/app-D7ECekCE.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -192,7 +192,8 @@
     ],
     "dynamicImports": [
       "node_modules/sweetalert2/dist/sweetalert2.all.js",
-      "resources/js/suncar.js"
+      "resources/js/suncar.js",
+      "resources/js/pr-story.js"
     ]
   },
   "resources/js/consultancy-registration.js": {
@@ -207,6 +208,12 @@
     "css": [
       "assets/consultancy-registration-BLCtooBO.css"
     ]
+  },
+  "resources/js/pr-story.js": {
+    "file": "assets/pr-story-CUHmm0Wy.js",
+    "name": "pr-story",
+    "src": "resources/js/pr-story.js",
+    "isDynamicEntry": true
   },
   "resources/js/summernote.js": {
     "file": "assets/summernote-Doj0KogD.js",

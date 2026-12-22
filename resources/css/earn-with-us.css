@@ -1023,22 +1023,3 @@ html, body { overflow-x: clip; }
     .amb-journey__icon { width: 64px; height: 64px; }
     .amb-journey__icon svg { width: 24px; height: 24px; }
 }
-
-/* Professional representative introduction and four step explanation */
-.earn-pr-intro { background: linear-gradient(180deg, var(--color-paper-2, #f3f6f2), var(--color-paper, #fbfcfa)); }
-.earn-pr-intro__eyebrow { color: var(--color-accent, #316d31); font: 800 .75rem/1.2 var(--font-display, sans-serif); letter-spacing: .12em; text-transform: uppercase; margin-bottom: .7rem; }
-.earn-pr-examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 2rem 0; padding: 0; list-style: none; }
-.earn-pr-example { min-height: 170px; padding: 1.4rem; border: 1px solid var(--color-rule, #dfe7df); border-radius: 1.1rem; background: var(--color-surface, #fff); box-shadow: 0 12px 30px rgba(13, 35, 55, .055); }
-.earn-pr-example__number { display: inline-grid; place-items: center; width: 2.3rem; height: 2.3rem; margin-bottom: 1rem; border-radius: .75rem; background: #e9f2e8; color: #316d31; font-weight: 800; }
-.earn-pr-example h3, .earn-how-card h3 { margin: 0 0 .45rem; color: var(--color-ink, #102033); font-size: 1.12rem; font-weight: 750; }
-.earn-pr-example p, .earn-how-card p, .earn-pr-intro__copy p { color: var(--color-ink-2, #526273); line-height: 1.75; }
-.earn-pr-intro__copy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; max-width: 70rem; }
-.earn-how-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 2rem 0 0; padding: 0; list-style: none; }
-.earn-how-card { position: relative; min-height: 210px; padding: 1.5rem 1.25rem; overflow: hidden; border: 1px solid var(--color-rule, #dfe7df); border-radius: 1.15rem; background: var(--color-surface, #fff); box-shadow: 0 12px 30px rgba(13, 35, 55, .055); }
-.earn-how-card::after { content: ""; position: absolute; left: 1.25rem; right: 1.25rem; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: #dce9da; }
-.earn-how-card--last { border-color: #d4b04b; background: linear-gradient(155deg, #fffaf0, #fff 72%); }
-.earn-how-card--last::after { background: #dcae25; }
-.earn-how-card__number { display: block; margin-bottom: 1.5rem; color: #b68a1c; font: 800 .8rem/1 var(--font-display, sans-serif); letter-spacing: .08em; }
-.earn-how-tagline { margin: 1.6rem 0 0; color: var(--color-accent-2, #244f2a); font-size: clamp(1.1rem, 2vw, 1.5rem); font-weight: 800; text-align: center; }
-@media (max-width: 60rem) { .earn-how-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 42rem) { .earn-pr-examples, .earn-how-grid, .earn-pr-intro__copy { grid-template-columns: minmax(0, 1fr); } .earn-pr-example, .earn-how-card { min-height: 0; } }
