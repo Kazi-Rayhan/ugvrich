@@ -145,6 +145,28 @@
 .rx.is-deck .c-route.rx-b { scale: 1; clip-path: inset(0 100% 0 0); }
 .rx.is-deck .c-route.rx-b.is-on { clip-path: inset(0 0 0 0); }
 
+/* always moving: the picture drifts a little with every bit of scroll */
+.rx.is-deck .rx-slide__art > * { transform: translateY(calc((0.5 - var(--p)) * 7vh)) scale(calc(0.97 + var(--p) * 0.05)); }
+.rx.is-deck .rx-chain, .rx.is-deck .rx-journey__steps { transform: translateY(calc((0.5 - var(--p)) * 4vh)); }
+
+/* ------------------------------------------------------------------ the hand-off between slides
+ | A paper plane (the referral) flies across the seam with a dotted trail,
+ | so the change of slide reads as movement, never as an empty screen. */
+.rx-seam { position: absolute; z-index: 6; top: -100px; left: 0; width: 100%; height: 200px; pointer-events: none; }
+.rx-seam__sky { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rx-seam__trail { fill: none; stroke: var(--rx-gold); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0.1 10; }
+.rx-seam__reveal { fill: none; stroke: #fff; stroke-width: 40; stroke-dasharray: 0 100; }
+.rx-seam__plane {
+    position: absolute; top: 0; left: 0; width: 44px; height: 36px; margin: -18px 0 0 -22px; opacity: 0;
+    filter: drop-shadow(0 6px 10px rgb(10 20 36 / 0.3)); transition: opacity 250ms;
+}
+.rx-seam.is-flying .rx-seam__plane { opacity: 1; }
+.rx-seam__plane svg { display: block; width: 100%; height: 100%; }
+.rx-seam__wing { fill: var(--rx-gold); stroke: var(--rx-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.rx-seam__fold { fill: #c99a2e; }
+.rx:not(.is-deck) .rx-seam { display: none; }
+.rx-fn { position: relative; }
+
 /* ------------------------------------------------------------------ slide · network */
 .rx-slide--hero { background: radial-gradient(40rem 30rem at 72% 45%, rgb(47 107 52 / 0.35), transparent 70%), radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 0) 0 0 / 32px 32px, var(--rx-night); }
 .rx-slide--hero .rx-slide__title { color: #fff; }
@@ -185,22 +207,37 @@
 }
 .rx-chain__stop:has(+ .rx-chain__stop) { z-index: 0; }
 
-/* ------------------------------------------------------------------ slide · the people around you */
-.rx-slide--people { background: var(--rx-card); }
-.rx-crowd { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 3vw, 48px); width: 100%; max-width: 1000px; margin: 0; padding: 0; list-style: none; }
-.rx-crowd__person { display: grid; justify-items: center; gap: 12px; text-align: center; }
-.rx-crowd__bubble {
-    position: relative; display: grid; place-items: center; width: 64px; height: 52px; border: 1.5px solid var(--rx-line); border-radius: 18px;
-    background: #fff; color: var(--rx-green); animation: rx-bob 3.6s ease-in-out infinite alternate;
+/* ------------------------------------------------------------------ slide · the people around you: a chat */
+.rx-slide--people { background: radial-gradient(36rem 28rem at 75% 50%, rgb(47 107 52 / 0.1), transparent 70%), var(--rx-card); }
+.rx-phone {
+    width: min(100%, 440px); padding: 14px 14px 18px; border: 1.5px solid var(--rx-line); border-radius: 34px;
+    background: #fff; box-shadow: 0 30px 60px -30px rgb(10 20 36 / 0.35), 0 0 0 10px rgb(10 20 36 / 0.03);
 }
-.rx-crowd__bubble::after { content: ""; position: absolute; bottom: -9px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border: 1.5px solid var(--rx-line); border-radius: 50%; background: #fff; }
-.rx-crowd__bubble .rx-ico { width: 28px; height: 28px; }
-.rx-crowd__person:nth-child(2) .rx-crowd__bubble { animation-delay: -0.9s; }
-.rx-crowd__person:nth-child(3) .rx-crowd__bubble { animation-delay: -1.8s; }
-.rx-crowd__person:nth-child(4) .rx-crowd__bubble { animation-delay: -2.7s; }
-.rx-crowd__face { display: grid; place-items: center; width: clamp(84px, 9vw, 120px); aspect-ratio: 1; margin-top: 10px; border-radius: 50%; background: #c9d3e0; color: #fff; }
-.rx-crowd__face .rx-ico { width: 55%; height: 55%; }
-.rx-crowd__label { max-width: 18ch; font: 700 clamp(0.95rem, 0.4vw + 0.85rem, 1.1rem)/1.35 var(--font-display); }
+.rx-phone__bar { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 10px 14px; border-bottom: 1px solid var(--rx-line); font: 800 1rem var(--font-display); }
+.rx-phone__dots { display: flex; gap: 5px; }
+.rx-phone__dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--rx-line); }
+.rx-phone__live { width: 9px; height: 9px; margin-left: auto; border-radius: 50%; background: #3fb950; box-shadow: 0 0 0 4px rgb(63 185 80 / 0.2); animation: rx-blink 1.6s ease-in-out infinite; }
+.rx-chat { display: grid; gap: 12px; margin: 0; padding: 4px 4px 0; list-style: none; }
+.rx-msg { display: flex; align-items: flex-end; gap: 10px; }
+.rx-msg__face { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--rx-green); color: #fff; }
+.rx-msg__face .rx-ico { width: 18px; height: 18px; }
+.rx-msg--1 .rx-msg__face { background: var(--rx-gold); color: var(--rx-gold-ink); }
+.rx-msg--2 .rx-msg__face { background: var(--rx-ink); color: var(--rx-gold); }
+.rx-msg--3 .rx-msg__face { background: #5b7fa6; }
+.rx-msg__bubble {
+    max-width: 30ch; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--rx-paper);
+    font: 500 0.98rem/1.45 var(--font-body); color: var(--rx-ink);
+}
+.rx-msg__bubble b { display: block; margin-bottom: 2px; color: var(--rx-ink-3); font: 700 0.72rem/1.3 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; }
+:lang(bn) .rx-msg__bubble { line-height: 1.6; }
+:lang(bn) .rx-msg__bubble b { letter-spacing: 0; }
+.rx-msg--you { justify-content: flex-end; margin-top: 6px; }
+.rx-msg--you .rx-msg__bubble { border-radius: 18px 18px 6px 18px; background: var(--rx-green); color: #fff; font-weight: 700; }
+.rx-msg--you .rx-msg__bubble b { color: rgb(255 255 255 / 0.7); }
+.rx-msg--you .rx-msg__face { background: var(--rx-gold); color: var(--rx-gold-ink); box-shadow: 0 0 0 5px rgb(232 184 74 / 0.3); }
+/* messages slide up into the thread instead of scaling in */
+.rx.is-deck .rx-msg.rx-b { scale: 1; translate: 0 18px; transition: opacity 450ms var(--rx-ease), translate 600ms var(--rx-ease); }
+.rx.is-deck .rx-msg.rx-b.is-on { translate: 0 0; }
 
 /* ------------------------------------------------------------------ slides · the four stories */
 .rx-slide--edu { background: var(--rx-card); }
@@ -243,7 +280,7 @@
 .rx-roles2__floor span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgb(255 255 255 / 0.07); color: var(--rx-green-l); }
 /* the referral token: scroll carries it along the top edge, from the PR half to RICH */
 .rx-roles2__token {
-    --q: clamp(0, (var(--p) - 0.3) / 0.2, 1);
+    --q: clamp(0, (var(--p) - 0.28) / 0.22, 1);
     position: absolute; z-index: 2; top: 0; left: 50%; display: grid; place-items: center; width: 64px; height: 64px; margin: -32px 0 0 -32px;
     border-radius: 50%; background: var(--rx-gold); color: var(--rx-gold-ink); box-shadow: 0 0 0 10px rgb(232 184 74 / 0.25);
     translate: calc((var(--q) * 2 - 1) * 18vw) 0; rotate: calc(var(--q) * 20deg);
@@ -259,7 +296,7 @@
 .rx-journey__wave path { fill: none; stroke-width: 3; stroke-linecap: round; }
 .rx-journey__base { stroke: var(--rx-line); stroke-dasharray: 2 8; }
 .rx-journey__wave--fill path { stroke: var(--rx-green); }
-.rx-journey__wave--fill { clip-path: inset(0 calc(100% - 12.5% - clamp(0, (var(--p) - 0.12) / 0.6, 1) * 75%) 0 0); }
+.rx-journey__wave--fill { clip-path: inset(0 calc(100% - 12.5% - clamp(0, (var(--p) - 0.08) / 0.66, 1) * 75%) 0 0); }
 .rx-journey__steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 2.4vw, 32px); margin: 0; padding: 0; list-style: none; }
 .rx-stop { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; }
 .rx-stop:nth-child(even) { padding-top: 160px; }
@@ -276,9 +313,9 @@
 .rx.is-in-deck .rx-dots { opacity: 1; pointer-events: auto; }
 .rx-dots a { display: block; width: 10px; height: 10px; border: 1.5px solid var(--rx-ink-3); border-radius: 999px; background: transparent; transition: height 300ms var(--rx-ease), background-color 300ms, border-color 300ms; }
 .rx-dots a:hover { border-color: var(--rx-green); }
-.rx-dots a.is-current { height: 28px; border-color: var(--rx-green); background: var(--rx-green); }
+.rx-dots a.is-current { height: 34px; border-color: var(--rx-green); background: linear-gradient(var(--rx-green) calc(var(--dp, 0) * 100%), transparent 0); }
 .rx.on-dark .rx-dots a { border-color: rgb(255 255 255 / 0.5); }
-.rx.on-dark .rx-dots a.is-current { border-color: var(--rx-gold); background: var(--rx-gold); }
+.rx.on-dark .rx-dots a.is-current { border-color: var(--rx-gold); background: linear-gradient(var(--rx-gold) calc(var(--dp, 0) * 100%), transparent 0); }
 .rx:not(.is-deck) .rx-dots { display: none; }
 
 /* ------------------------------------------------------------------ smaller screens */
@@ -294,8 +331,11 @@
     .rx-chain__mark b { font-size: 10px; }
     .rx-chain__stop:not(:last-child)::after { top: 56px; left: 25px; width: 3px; height: 10px; background: repeating-linear-gradient(180deg, var(--rx-line) 0 6px, transparent 6px 12px); }
     .rx-chain__bar { top: 56px; left: 25px; width: 3px; height: 10px; transform-origin: top; transform: scaleY(clamp(0, (var(--p) - var(--a)) / (var(--b) - var(--a)), 1)); }
-    .rx-crowd { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; }
-    .rx-crowd__face { width: 64px; }
+    .rx-phone { padding: 10px 10px 12px; border-radius: 26px; }
+    .rx-phone__bar { padding: 4px 8px 10px; margin-bottom: 6px; }
+    .rx-chat { gap: 8px; }
+    .rx-msg__face { width: 30px; height: 30px; }
+    .rx-msg__bubble { padding: 7px 11px; font-size: 0.86rem; }
     .rx-roles2__halves { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; }
     .rx-roles2__half, .rx-roles2__half--pr { justify-items: start; gap: 12px; padding: 18px 24px; }
     .rx-roles2 li { font-size: 1rem; }
@@ -469,6 +509,7 @@
 /* ------------------------------------------------------------------ keyframes */
 @keyframes rx-spin { to { transform: rotate(360deg); } }
 @keyframes rx-nudge { 50% { transform: translateY(4px); } }
+@keyframes rx-blink { 50% { opacity: 0.35; } }
 @keyframes rx-draw { from { stroke-dashoffset: 100; } }
 @keyframes rx-draw-dots { from { opacity: 0; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @keyframes rx-travel { 0% { stroke-dashoffset: 0; opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { stroke-dashoffset: -94; opacity: 0; } }

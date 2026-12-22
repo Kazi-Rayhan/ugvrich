@@ -319,7 +319,15 @@ return [
             'kicker' => 'Look around',
             'title' => 'Everyone you know needs something.',
             'line' => 'A seat. A store. An app. A skill.',
-            'crowd' => ['A student', 'A shop owner', 'A startup', 'A team'],
+            'chat_title' => 'Messages',
+            'chats' => [
+                ['Cousin', 'Any good university I can still apply to?'],
+                ['Friend', 'I want to start selling online. Where do I begin?'],
+                ['Startup founder', 'We need an app built. Know anyone?'],
+                ['Team lead', 'My team needs proper training.'],
+            ],
+            'you' => 'You',
+            'reply' => 'I know just the place.',
         ],
         'tale' => 'Story',
         'stories' => [

@@ -61,7 +61,7 @@
         --}}
 
         {{-- ================================================================ slide · network --}}
-        <section id="top" class="rx-slide rx-slide--hero rx-dark" data-rx-slide style="--len: 190" aria-labelledby="earn-title">
+        <section id="top" class="rx-slide rx-slide--hero rx-dark" data-rx-slide style="--len: 150" aria-labelledby="earn-title">
             <div class="rx-slide__stage">
                 <div class="earn-wrap rx-slide__grid">
                     <div class="rx-slide__text">
@@ -85,7 +85,7 @@
                                     <path class="rx-spark" d="M280 260 L{{ $x }} {{ $y }}" pathLength="100" style="--d: {{ 2 + $i * 0.55 }}s"/>
                                 @endforeach
                                 @foreach ($orbitLinks as $i => [$p, $s])
-                                    <g class="rx-b" data-at="{{ 0.06 + $s * 0.05 }}">
+                                    <g class="rx-b" data-at="{{ 0.08 + $s * 0.14 }}">
                                         <path class="rx-link rx-link--faint" d="M{{ $orbitPeople[$p][0] }} {{ $orbitPeople[$p][1] }} L{{ $orbitServices[$s][0] }} {{ $orbitServices[$s][1] }}"/>
                                         <path class="rx-spark rx-spark--gold" d="M{{ $orbitPeople[$p][0] }} {{ $orbitPeople[$p][1] }} L{{ $orbitServices[$s][0] }} {{ $orbitServices[$s][1] }}" pathLength="100" style="--d: {{ 0.4 + $i * 0.45 }}s"/>
                                     </g>
@@ -100,7 +100,7 @@
                             </g>
                             <g data-depth="1">
                                 @foreach ($orbitServices as $i => [$x, $y])
-                                    <g class="rx-b" data-at="{{ 0.08 + $i * 0.05 }}" transform="translate({{ $x }} {{ $y }})"><g class="rx-tile" style="--b: {{ $i * 0.7 }}s">
+                                    <g class="rx-b" data-at="{{ 0.06 + $i * 0.14 }}" transform="translate({{ $x }} {{ $y }})"><g class="rx-tile" style="--b: {{ $i * 0.7 }}s">
                                         <rect x="-28" y="-28" width="56" height="56" rx="16"/>
                                         <use href="#rx-i-{{ $orbitIcons[$i] }}" x="-12" y="-12" width="24" height="24"/>
                                         <text y="48" text-anchor="middle">{{ $nodes[$i] ?? '' }}</text>
@@ -122,23 +122,33 @@
         </section>
 
         {{-- ================================================================ slide · the people around you --}}
-        <section id="people" class="rx-slide rx-slide--people" data-rx-slide style="--len: 180" aria-labelledby="examples-title">
+        <section id="people" class="rx-slide rx-slide--people" data-rx-slide style="--len: 170" aria-labelledby="examples-title">
+            @include('affiliate.partials.pr-story-seam', ['n' => 1])
             <div class="rx-slide__stage">
-                <div class="earn-wrap rx-slide__stack">
-                    <div class="rx-slide__text rx-slide__text--center">
+                <div class="earn-wrap rx-slide__grid">
+                    <div class="rx-slide__text">
                         <p class="rx-kicker rx-a" style="--s: 0"><span>02</span>{{ $story['people']['kicker'] }}</p>
                         <h2 id="examples-title" class="rx-slide__title rx-a" style="--s: 1">{{ $story['people']['title'] }}</h2>
                         <p class="rx-slide__line rx-a" style="--s: 2">{{ $story['people']['line'] }}</p>
                     </div>
-                    <ul class="rx-crowd">
-                        @foreach ($story['people']['crowd'] as $i => $title)
-                            <li class="rx-crowd__person rx-b" data-at="{{ 0.1 + $i * 0.08 }}">
-                                <span class="rx-crowd__bubble"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-{{ ['cap', 'store', 'code', 'board'][$i] ?? 'grid' }}"/></svg></span>
-                                <span class="rx-crowd__face" aria-hidden="true"><svg class="rx-ico"><use href="#rx-i-person"/></svg></span>
-                                <span class="rx-crowd__label">{{ $title }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
+                    {{-- Your contacts' messages arrive one by one as you scroll; then your reply. --}}
+                    <figure class="rx-slide__art rx-a" style="--s: 1">
+                        <div class="rx-phone">
+                            <p class="rx-phone__bar" aria-hidden="true"><span class="rx-phone__dots"><i></i><i></i><i></i></span>{{ $story['people']['chat_title'] }}<span class="rx-phone__live"></span></p>
+                            <ol class="rx-chat">
+                                @foreach ($story['people']['chats'] as $i => [$who, $message])
+                                    <li class="rx-msg rx-msg--{{ $i }} rx-b" data-at="{{ 0.06 + $i * 0.14 }}">
+                                        <span class="rx-msg__face" aria-hidden="true"><svg class="rx-ico"><use href="#rx-i-{{ ['cap', 'store', 'code', 'board'][$i] ?? 'person' }}"/></svg></span>
+                                        <span class="rx-msg__bubble"><b>{{ $who }}</b>{{ $message }}</span>
+                                    </li>
+                                @endforeach
+                                <li class="rx-msg rx-msg--you rx-b" data-at="0.66">
+                                    <span class="rx-msg__bubble"><b>{{ $story['people']['you'] }}</b>{{ $story['people']['reply'] }}</span>
+                                    <span class="rx-msg__face" aria-hidden="true"><svg class="rx-ico"><use href="#rx-i-person"/></svg></span>
+                                </li>
+                            </ol>
+                        </div>
+                    </figure>
                 </div>
             </div>
         </section>
@@ -146,15 +156,16 @@
         {{-- ================================================================ slides · four stories --}}
         @foreach ($tales as $i => [$tag, $need, $solution])
             @php($kind = ['edu', 'shop', 'code', 'train'][$i] ?? 'edu')
-            <section id="story-{{ $i + 1 }}" class="rx-slide rx-slide--story rx-slide--{{ $kind }} {{ $kind === 'code' ? 'rx-dark' : '' }}" data-rx-slide style="--len: 230" aria-labelledby="story-title-{{ $i }}">
+            <section id="story-{{ $i + 1 }}" class="rx-slide rx-slide--story rx-slide--{{ $kind }} {{ $kind === 'code' ? 'rx-dark' : '' }}" data-rx-slide style="--len: 160" aria-labelledby="story-title-{{ $i }}">
+                @include('affiliate.partials.pr-story-seam', ['n' => $i + 2])
                 <div class="rx-slide__stage">
                     <div class="earn-wrap rx-slide__grid {{ $i % 2 ? 'rx-slide__grid--flip' : '' }}">
                         <div class="rx-slide__text">
                             <p class="rx-kicker {{ $kind === 'code' ? 'rx-kicker--light' : '' }} rx-a" style="--s: 0"><span>{{ $i + 1 }}/{{ count($tales) }}</span>{{ $story['tale'] }} · {{ $tag }}</p>
                             <h2 id="story-title-{{ $i }}" class="rx-slide__title rx-slide__title--md rx-a" style="--s: 1">{{ $need }}</h2>
                             <ol class="rx-beats">
-                                <li class="rx-b" data-at="0.3"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-link"/></svg>{{ $story['you_connect'] }}</li>
-                                <li class="rx-b rx-beats__end" data-at="0.62"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-check"/></svg><span><small>{{ $story['we_deliver'] }}</small>{{ $solution }}</span></li>
+                                <li class="rx-b" data-at="0.36"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-link"/></svg>{{ $story['you_connect'] }}</li>
+                                <li class="rx-b rx-beats__end" data-at="0.74"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-check"/></svg><span><small>{{ $story['we_deliver'] }}</small>{{ $solution }}</span></li>
                             </ol>
                         </div>
                         <figure class="rx-slide__art rx-a" style="--s: 1" aria-hidden="true">
@@ -166,7 +177,8 @@
         @endforeach
 
         {{-- ================================================================ slide · so, what is a PR? --}}
-        <section id="what-is-pr" class="rx-slide rx-slide--define" data-rx-slide style="--len: 220" aria-labelledby="pr-intro-title">
+        <section id="what-is-pr" class="rx-slide rx-slide--define" data-rx-slide style="--len: 170" aria-labelledby="pr-intro-title">
+            @include('affiliate.partials.pr-story-seam', ['n' => 6])
             <div class="rx-slide__stage">
                 <div class="earn-wrap rx-slide__stack">
                     <div class="rx-slide__text rx-slide__text--center">
@@ -176,7 +188,7 @@
                     </div>
                     <ol class="rx-chain rx-a" style="--s: 3" aria-label="{{ implode(' → ', $story['bridge']['chain']) }}">
                         @foreach ($story['bridge']['chain'] as $i => $label)
-                            @php($at = 0.12 + $i * 0.12)
+                            @php($at = 0.06 + $i * 0.16)
                             <li class="rx-chain__stop rx-chain__stop--{{ $i }} rx-b" data-at="{{ $at }}">
                                 <span class="rx-chain__mark" aria-hidden="true">
                                     @if ($i === 2)
@@ -187,7 +199,7 @@
                                 </span>
                                 <span class="rx-chain__label">{{ $label }}</span>
                                 @unless ($loop->last)
-                                    <i class="rx-chain__bar" style="--a: {{ $at }}; --b: {{ $at + 0.12 }}" aria-hidden="true"></i>
+                                    <i class="rx-chain__bar" style="--a: {{ $at }}; --b: {{ $at + 0.16 }}" aria-hidden="true"></i>
                                 @endunless
                             </li>
                         @endforeach
@@ -197,7 +209,8 @@
         </section>
 
         {{-- ================================================================ slide · you connect, we handle it --}}
-        <section id="roles" class="rx-slide rx-slide--roles" data-rx-slide style="--len: 230" aria-labelledby="roles-title">
+        <section id="roles" class="rx-slide rx-slide--roles" data-rx-slide style="--len: 170" aria-labelledby="roles-title">
+            @include('affiliate.partials.pr-story-seam', ['n' => 7])
             <div class="rx-slide__stage">
                 <div class="rx-roles2">
                     <div class="rx-roles2__head earn-wrap">
@@ -209,7 +222,7 @@
                             <div class="rx-roles2__who"><span class="rx-roles2__badge" aria-hidden="true"><svg class="rx-ico"><use href="#rx-i-person"/></svg></span><h3>{{ $story['roles']['you'] }}</h3></div>
                             <ol>
                                 @foreach ($story['roles']['pr'] as $j => $task)
-                                    <li class="rx-b" data-at="{{ 0.1 + $j * 0.07 }}"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-{{ ['search', 'link', 'send'][$j] ?? 'check' }}"/></svg>{{ $task }}</li>
+                                    <li class="rx-b" data-at="{{ 0.06 + $j * 0.1 }}"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-{{ ['search', 'link', 'send'][$j] ?? 'check' }}"/></svg>{{ $task }}</li>
                                 @endforeach
                             </ol>
                         </div>
@@ -217,10 +230,10 @@
                             <div class="rx-roles2__who"><span class="rx-roles2__badge rx-roles2__badge--rich" aria-hidden="true">RICH</span><h3>{{ $story['roles']['we'] }}</h3></div>
                             <ol>
                                 @foreach ($story['roles']['rich'] as $j => $task)
-                                    <li class="rx-b" data-at="{{ 0.52 + $j * 0.07 }}"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-{{ ['grid', 'gear', 'check'][$j] ?? 'check' }}"/></svg>{{ $task }}</li>
+                                    <li class="rx-b" data-at="{{ 0.5 + $j * 0.1 }}"><svg class="rx-ico" aria-hidden="true"><use href="#rx-i-{{ ['grid', 'gear', 'check'][$j] ?? 'check' }}"/></svg>{{ $task }}</li>
                                 @endforeach
                             </ol>
-                            <div class="rx-roles2__floor rx-b" data-at="0.72" aria-hidden="true">
+                            <div class="rx-roles2__floor rx-b" data-at="0.78" aria-hidden="true">
                                 @foreach (['cap', 'cart', 'code', 'board', 'chip', 'building'] as $icon)
                                     <span><svg class="rx-ico"><use href="#rx-i-{{ $icon }}"/></svg></span>
                                 @endforeach
@@ -229,13 +242,14 @@
                         {{-- The referral crosses from the PR's side to UGV RICH's as you scroll. --}}
                         <span class="rx-roles2__token" aria-hidden="true"><svg class="rx-ico"><use href="#rx-i-send"/></svg></span>
                     </div>
-                    <p class="rx-roles2__foot rx-b" data-at="0.8">{{ $story['roles']['foot'] }}</p>
+                    <p class="rx-roles2__foot rx-b" data-at="0.86">{{ $story['roles']['foot'] }}</p>
                 </div>
             </div>
         </section>
 
         {{-- ================================================================ slide · how it works --}}
-        <section id="how" class="rx-slide rx-slide--how" data-rx-slide style="--len: 230" aria-labelledby="how-title">
+        <section id="how" class="rx-slide rx-slide--how" data-rx-slide style="--len: 170" aria-labelledby="how-title">
+            @include('affiliate.partials.pr-story-seam', ['n' => 8])
             <div class="rx-slide__stage">
                 <div class="earn-wrap rx-slide__stack">
                     <div class="rx-slide__text rx-slide__text--center">
@@ -251,7 +265,7 @@
                         </svg>
                         <ol class="rx-journey__steps">
                             @foreach ($story['how']['steps'] as $index => [$title, $body])
-                                <li class="rx-stop {{ $loop->last ? 'rx-stop--last' : '' }} rx-b" data-at="{{ 0.12 + $index * 0.2 }}">
+                                <li class="rx-stop {{ $loop->last ? 'rx-stop--last' : '' }} rx-b" data-at="{{ 0.08 + $index * 0.22 }}">
                                     <span class="rx-stop__mark" aria-hidden="true"><svg class="rx-ico"><use href="#rx-i-{{ ['search', 'link', 'gear', 'coin'][$index] ?? 'check' }}"/></svg></span>
                                     <span class="rx-stop__num" aria-hidden="true">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
                                     <h3>{{ $title }}</h3>
@@ -277,6 +291,7 @@
 
         {{-- ================================================================ 06 · the Functions --}}
         <section id="programmes" class="rx-scene rx-fn" aria-labelledby="programmes-title" data-rx-tabs>
+            @include('affiliate.partials.pr-story-seam', ['n' => 9])
             <div class="earn-wrap">
                 <header class="rx-fn__head">
                     <span class="rx-fn__count" aria-hidden="true">{{ $functionCount }}</span>

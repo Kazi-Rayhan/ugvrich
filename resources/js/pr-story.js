@@ -5,6 +5,10 @@
  |    stage pins below the sticky site header; --p (0 to 1) tracks how far
  |    through it you are; .is-active / .is-out animate its parts in and
  |    out; [data-at] parts get .is-on once --p passes their value.
+ |    Hand-offs overlap: the next slide comes in while the last one is
+ |    still on screen, so the screen is never empty.
+ |  - seams: between slides a paper plane flies along a dotted trail as the
+ |    seam rises up the screen.
  |  - tabs: the Function explorer becomes an accessible, vertical tab set
  |  - parallax: the hero network drifts a little with a fine pointer
  | The page is complete without this script; it only adds the motion.
@@ -22,6 +26,12 @@ function initDeck(root) {
     if (!slides.length || reduceMotion || window.innerHeight < 520) return;
 
     const header = document.querySelector('header[x-data^="siteHeader"]');
+    const seams = [...root.querySelectorAll('[data-rx-seam]')].map((el) => ({
+        el,
+        path: el.querySelector('[data-rx-seam-path]'),
+        reveal: el.querySelector('[data-rx-seam-reveal]'),
+        plane: el.querySelector('[data-rx-seam-plane]'),
+    }));
     const dots = [...root.querySelectorAll('[data-rx-dot]')];
     root.classList.add('is-deck');
 
@@ -37,17 +47,21 @@ function initDeck(root) {
             const box = el.getBoundingClientRect();
             const travel = Math.max(1, box.height - (view - top));
             const p = Math.min(1, Math.max(0, (top - box.top) / travel));
-            const arrived = box.top < view * 0.55 && box.bottom > view * 0.35;
-            const leaving = p >= 0.94;
+            // In as soon as the slide rises into view; out only once its stage is
+            // half gone, by which time the next slide is already coming in.
+            const entered = box.top < view * 0.85;
+            const gone = box.bottom < top + (view - top) * 0.5;
 
             el.style.setProperty('--p', p.toFixed(4));
-            el.classList.toggle('is-active', arrived && !leaving);
-            el.classList.toggle('is-out', arrived && leaving);
-            beats.forEach(({ beat, at }) => beat.classList.toggle('is-on', arrived && p >= at));
+            el.classList.toggle('is-active', entered && !gone);
+            el.classList.toggle('is-out', gone);
+            beats.forEach(({ beat, at }) => beat.classList.toggle('is-on', entered && p >= at));
             if (box.top <= view * 0.5 && box.bottom > view * 0.5) current = i;
         });
 
         dots.forEach((dot, i) => dot.classList.toggle('is-current', i === current));
+        if (current >= 0) root.style.setProperty('--dp', slides[current].el.style.getPropertyValue('--p'));
+        seams.forEach((seam) => fly(seam, top, view));
         root.classList.toggle('is-in-deck', current >= 0);
         root.classList.toggle('on-dark', current >= 0 && slides[current].dark);
     };
@@ -56,6 +70,28 @@ function initDeck(root) {
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     update();
+}
+
+// The plane's flight: t runs 0 to 1 while the seam rises from the bottom of
+// the screen to the header; the plane follows the path and the trail draws
+// in behind it.
+function fly({ el, path, reveal, plane }, top, view) {
+    const box = el.getBoundingClientRect();
+    const mid = box.top + box.height / 2;
+    const t = Math.min(1, Math.max(0, (view - mid) / Math.max(1, view - top)));
+    const flying = t > 0 && t < 1;
+    el.classList.toggle('is-flying', flying);
+    reveal.style.strokeDasharray = `${(t * 100).toFixed(2)} 100`;
+    if (!flying) return;
+
+    const length = path.getTotalLength();
+    const sx = box.width / 1000;
+    const sy = box.height / 200;
+    const at = path.getPointAtLength(t * length);
+    const ahead = path.getPointAtLength(Math.min(length, t * length + 4));
+    const behind = path.getPointAtLength(Math.max(0, t * length - 4));
+    const angle = Math.atan2((ahead.y - behind.y) * sy, (ahead.x - behind.x) * sx);
+    plane.style.transform = `translate(${(at.x * sx).toFixed(1)}px, ${(at.y * sy).toFixed(1)}px) rotate(${angle.toFixed(3)}rad)`;
 }
 
 function initTabs(root) {
