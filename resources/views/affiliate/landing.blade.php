@@ -33,7 +33,7 @@
                                     <span class="earn-choice-card__badge"><x-ui-icon name="academic" class="size-4" />{{ __('affiliate.service_list.featured') }}</span>
                                     <span class="earn-choice-card__index">01</span>
                                 </span>
-                                <x-service-vector-art category="admission" icon="academic" />
+                                <x-service-vector-art category="admission" />
                                 <span class="earn-choice-card__title">{{ __('affiliate.service_list.admission_title') }}</span>
                                 <span class="earn-choice-card__description">{{ __('affiliate.service_list.admission_description') }}</span>
                                 <span class="earn-choice-card__action">{{ __('affiliate.service_list.card_action') }} <x-ui-icon name="arrow-up-right" class="size-4" /></span>
@@ -46,10 +46,10 @@
                         <li>
                             <a href="{{ route('affiliate.service-programme', $service) }}" class="earn-choice-card">
                                 <span class="earn-choice-card__top">
-                                    <span class="earn-choice-card__category">{{ trans()->has('affiliate.service_categories.'.$service->category->slug) ? __('affiliate.service_categories.'.$service->category->slug) : $service->category->name }}</span>
+                                    <span class="earn-choice-card__category"><x-ui-icon :name="$service->icon ?? 'sparkles'" class="size-3.5 shrink-0" />{{ trans()->has('affiliate.service_categories.'.$service->category->slug) ? __('affiliate.service_categories.'.$service->category->slug) : $service->category->name }}</span>
                                     <span class="earn-choice-card__index">{{ str_pad((string) ($loop->iteration + ($admissionProgramme ? 1 : 0)), 2, '0', STR_PAD_LEFT) }}</span>
                                 </span>
-                                <x-service-vector-art :category="$service->category->slug" :icon="$service->icon ?? 'sparkles'" />
+                                <x-service-vector-art :category="$service->category->slug" />
                                 <span class="earn-choice-card__title">{{ $serviceTitle }}</span>
                                 <span class="earn-choice-card__description">{{ $serviceMotivation }}</span>
                                 <span class="earn-choice-card__action">{{ __('affiliate.service_list.card_action') }} <x-ui-icon name="arrow-up-right" class="size-4" /></span>

@@ -45,3 +45,9 @@
 .earn-choice-card--featured .service-vector-art__stamp { border-color: rgb(242 205 107 / 0.6); background: #f2cd6b; color: #17324b; }
 .pr-promo-card__badge{transform-origin:center bottom;animation:pr-promo-badge-bounce 1.8s ease-in-out infinite}@keyframes pr-promo-badge-bounce{0%,72%,100%{transform:translateY(0)}82%{transform:translateY(-5px)}91%{transform:translateY(0)}96%{transform:translateY(-2px)}}@media(prefers-reduced-motion:reduce){.pr-promo-card__badge{animation:none}}
 .pr-promo-card{transform-origin:center bottom;animation:pr-promo-badge-bounce 1.8s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.pr-promo-card{animation:none}}
+.service-vector-art { --art-accent: #316d31; --art-soft: #eaf4e7; --art-line: #9cb79a; position: relative; isolation: isolate; display: block; height: 8.2rem; overflow: hidden; border: 1px solid rgb(49 109 49 / 0.12); border-radius: 1rem; background: radial-gradient(ellipse at 84% 8%, color-mix(in srgb, var(--art-accent) 18%, white), transparent 48%), linear-gradient(135deg, var(--art-soft), #fff 72%); }
+.service-vector-art::before { position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgb(255 255 255 / 0.3) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.3) 1px, transparent 1px); background-size: 22px 22px; content: ''; mask-image: linear-gradient(110deg, transparent 4%, #000 100%); }
+.service-vector-art__scene { position: relative; z-index: 1; display: block; width: 100%; height: 100%; filter: drop-shadow(0 7px 8px rgb(7 20 38 / 0.08)); }
+.earn-choice-card--featured .service-vector-art { border-color: rgb(242 205 107 / 0.4); background: linear-gradient(135deg, #123b67, #0b294c 70%); }
+.earn-choice-card--featured .service-vector-art__wash { fill: rgb(242 205 107 / 0.12); }
+.earn-choice-card--featured .service-vector-art__orbit { stroke: rgb(242 205 107 / 0.55); }

@@ -1,4 +1,4 @@
-@props(['category' => '', 'icon' => 'sparkles'])
+@props(['category' => ''])
 
 @php
     $scene = match (true) {
@@ -70,5 +70,4 @@
                 <circle class="service-vector-art__dot" cx="119" cy="54" r="5" />
         @endswitch
     </svg>
-    <span class="service-vector-art__stamp"><x-ui-icon :name="$icon" class="size-5" /></span>
 </span>

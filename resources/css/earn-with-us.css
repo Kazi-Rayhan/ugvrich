@@ -816,14 +816,15 @@ html, body { overflow-x: clip; }
 .earn-choice-card__art-icon { position: relative; z-index: 1; display: grid; width: 3rem; height: 3rem; place-items: center; border: 1px solid rgb(255 255 255 / 0.75); border-radius: 1rem; background: linear-gradient(145deg, #fff, var(--color-accent-wash)); color: var(--color-accent-2); box-shadow: 0 8px 18px rgb(2 34 81 / 0.12); transform: rotate(-5deg); transition: transform var(--dur-medium) var(--ease-out); }
 .earn-choice-card__art-spark { position: absolute; left: 3.35rem; top: 0.05rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--color-gold-2); box-shadow: 0 0 0 4px rgb(227 179 63 / 0.16); }
 .earn-choice-card:hover .earn-choice-card__art-icon { transform: rotate(0) translateY(-2px); }
-.service-vector-art { --art-accent: #316d31; --art-soft: #eaf4e7; --art-line: #9cb79a; position: relative; display: block; height: 8.2rem; overflow: hidden; border: 1px solid rgb(49 109 49 / 0.12); border-radius: 1rem; background: linear-gradient(135deg, var(--art-soft), #fff 72%); }
+.service-vector-art { --art-accent: #316d31; --art-soft: #eaf4e7; --art-line: #9cb79a; position: relative; isolation: isolate; display: block; height: 8.2rem; overflow: hidden; border: 1px solid rgb(49 109 49 / 0.12); border-radius: 1rem; background: radial-gradient(ellipse at 84% 8%, color-mix(in srgb, var(--art-accent) 18%, white), transparent 48%), linear-gradient(135deg, var(--art-soft), #fff 72%); }
+.service-vector-art::before { position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgb(255 255 255 / 0.3) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.3) 1px, transparent 1px); background-size: 22px 22px; content: ''; mask-image: linear-gradient(110deg, transparent 4%, #000 100%); }
 .service-vector-art--electrical { --art-accent: #a36a10; --art-soft: #fff3d5; --art-line: #d9bc79; }
 .service-vector-art--infrastructure { --art-accent: #27705f; --art-soft: #e8f4f0; --art-line: #94bdb0; }
 .service-vector-art--mechanical { --art-accent: #465da8; --art-soft: #edf0ff; --art-line: #aab6e5; }
 .service-vector-art--business { --art-accent: #9a5c20; --art-soft: #fff0dd; --art-line: #d8b98f; }
 .service-vector-art--language { --art-accent: #7357a7; --art-soft: #f2edfb; --art-line: #bcb0d9; }
 .service-vector-art--education { --art-accent: #755313; --art-soft: #fff3d2; --art-line: #d6bd7d; }
-.service-vector-art__scene { display: block; width: 100%; height: 100%; }
+.service-vector-art__scene { position: relative; z-index: 1; display: block; width: 100%; height: 100%; filter: drop-shadow(0 7px 8px rgb(7 20 38 / 0.08)); }
 .service-vector-art__wash { fill: var(--art-soft); }
 .service-vector-art__sun { fill: #f2cd6b; opacity: 0.9; }
 .service-vector-art__orbit { stroke: var(--art-line); stroke-width: 1.5; stroke-dasharray: 4 5; }
@@ -845,11 +846,9 @@ html, body { overflow-x: clip; }
 .service-vector-art__book-right { fill: #f8fbf8; stroke: var(--art-accent); stroke-width: 2.2; stroke-linejoin: round; }
 .service-vector-art__cap { fill: #17324b; stroke: #17324b; stroke-width: 2; stroke-linejoin: round; }
 .service-vector-art__cap-base { fill: #316d31; stroke: #245b2b; stroke-width: 2; stroke-linejoin: round; }
-.service-vector-art__stamp { position: absolute; right: 0.8rem; bottom: 0.75rem; display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border: 1px solid rgb(255 255 255 / 0.85); border-radius: 0.85rem; background: #fff; color: var(--art-accent); box-shadow: 0 6px 14px rgb(7 20 38 / 0.12); }
 .earn-choice-card--featured .service-vector-art { border-color: rgb(242 205 107 / 0.4); background: linear-gradient(135deg, #123b67, #0b294c 70%); }
 .earn-choice-card--featured .service-vector-art__wash { fill: rgb(242 205 107 / 0.12); }
 .earn-choice-card--featured .service-vector-art__orbit { stroke: rgb(242 205 107 / 0.55); }
-.earn-choice-card--featured .service-vector-art__stamp { border-color: rgb(242 205 107 / 0.6); background: #f2cd6b; color: #17324b; }
 .earn-choice-card__title { display: block; font-family: var(--font-display); font-size: var(--text-title); font-weight: 750; line-height: 1.35; text-wrap: balance; }
 .earn-choice-card__description { display: -webkit-box; overflow: hidden; color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.75; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .earn-choice-card__action { display: inline-flex; align-items: center; gap: var(--space-xs); margin-top: auto; padding-top: var(--space-sm); color: var(--color-accent-2); font-size: var(--text-sm); font-weight: 750; }
