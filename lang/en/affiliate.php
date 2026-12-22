@@ -44,7 +44,7 @@ return [
         'lede' => 'A Professional Representative (PR) helps people find the services they need through UGV RICH and earns incentives for successful referrals.',
         // Phrases of the definition above that the page highlights; each must appear in it word for word.
         'highlights' => ['helps people', 'find the services they need', 'earns incentives', 'successful referrals'],
-        'diagram' => ['People', 'PR', 'UGV RICH', 'Services & Solutions'],
+        'diagram' => ['People', 'Professional Representative', 'UGV RICH', 'Services & Solutions', 'Incentive Opportunity'],
         'examples_lede' => 'Think about it!',
         'examples' => [
             ['Educational admission', 'Admission to a recognized educational institution'],
@@ -66,8 +66,8 @@ return [
         'flow' => ['People’s needs', 'You · PR', 'UGV RICH', 'Relevant function', 'Verified referral', 'Incentives'],
         'nodes' => ['Education', 'Business', 'Technology', 'Training', 'Solutions'],
         'roles_heading' => 'You Connect. We Handle the Solutions.',
-        'pr_role' => ['Identify people’s needs.', 'Introduce the relevant UGV RICH function.', 'Submit referrals.'],
-        'rich_role' => ['Review the referral.', 'Coordinate the required service.', 'Work toward delivering the solution.'],
+        'pr_role' => ['Understand people’s needs.', 'Introduce them to the relevant UGV RICH Function.', 'Submit referrals through the appropriate process.'],
+        'rich_role' => ['Coordinate the relevant Function.', 'Work on providing the required solution.', 'Verify successful referrals and process incentives according to applicable terms.'],
     ],
     'how' => [
         'heading' => 'How It Works',
@@ -292,6 +292,85 @@ return [
                 'Amendments',
                 'RICH may revise this policy and the Incentive Schedules with prior notice. Changes take effect from the date of approval.',
             ],
+        ],
+    ],
+
+    // The landing page Function explorer.
+    'functions' => [
+        'heading' => 'Explore :count PR Functions',
+        'count' => '{1} :count Function|[2,*] :count Functions',
+        'groups' => 'Function categories',
+        'education' => 'Education & Admission',
+        'consultancy' => 'Consultancy & Research',
+    ],
+
+
+    // The landing page scroll presentation: the story, one short line per moment.
+    'story' => [
+        'slides' => 'Story progress',
+        'scroll' => 'Scroll to begin',
+        'hero' => [
+            'kicker' => 'UGV RICH · PR',
+            'title' => 'Your network can open doors.',
+            'line' => 'Connect people to the right solution. Earn incentives on verified referrals.',
+            'discover' => 'See how it works',
+        ],
+        'people' => [
+            'kicker' => 'Look around',
+            'title' => 'Everyone you know needs something.',
+            'line' => 'A seat. A store. An app. A skill.',
+            'crowd' => ['A student', 'A shop owner', 'A startup', 'A team'],
+        ],
+        'tale' => 'Story',
+        'stories' => [
+            ['Education', 'Your cousin wants a seat at a good university.', 'Admission to a recognised institution'],
+            ['Business', 'A friend wants to sell online.', 'An e-commerce store, ready to sell'],
+            ['Technology', 'A local startup needs an app.', 'A website or app, built by experts'],
+            ['Training', 'A team needs new skills.', 'Hands-on training and technical support'],
+        ],
+        'you_connect' => 'You make the introduction.',
+        'we_deliver' => 'UGV RICH delivers',
+        'bridge' => [
+            'kicker' => 'So, what is a PR?',
+            'title' => 'You are the bridge.',
+            'line' => 'A Professional Representative connects people with the right UGV RICH Function.',
+            'chain' => ['A need', 'You', 'UGV RICH', 'The solution', 'Your incentive'],
+        ],
+        'roles' => [
+            'kicker' => 'Who does what',
+            'title' => 'You connect. We deliver.',
+            'you' => 'You · PR',
+            'we' => 'UGV RICH',
+            'pr' => ['Spot the need', 'Suggest the right Function', 'Submit the referral'],
+            'rich' => ['Take it from there', 'Deliver the solution', 'Verify and process your incentive'],
+            'foot' => 'No selling. No delivering. Just connecting.',
+        ],
+        'how' => [
+            'kicker' => 'How it works',
+            'title' => 'Four steps. That’s all.',
+            'steps' => [
+                ['Find a Need', 'Someone needs a service.'],
+                ['Make a Connection', 'Refer them to the right Function.'],
+                ['We Handle It', 'Our team does the work.'],
+                ['Earn Incentives', 'Get incentives on verified referrals, as per the terms.'],
+            ],
+        ],
+        'functions' => [
+            'kicker' => 'Functions',
+            'line' => 'Pick the ones that fit the people you know.',
+        ],
+        'trust' => [
+            'kicker' => 'Trust',
+            'title' => 'Clear rules. Fair to everyone.',
+            'line' => 'The same terms protect you, the people you refer and UGV RICH. Open any term to read it.',
+        ],
+        'join' => [
+            'kicker' => 'Join',
+            'title' => 'Your connections. Our solutions.',
+            'line' => 'Start today. All you need is an email.',
+            'lede' => 'Enter your email to get started.',
+            'note' => 'Free to join. Choose your Functions after you sign up.',
+            'member' => 'You are signed in. Continue to finish setting up as a PR.',
         ],
     ],
 
