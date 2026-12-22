@@ -17,6 +17,29 @@
             </div>
         </section>
 
+        <section class="earn-section earn-pr-intro" aria-labelledby="pr-intro-title">
+            <div class="earn-wrap">
+                <div class="earn-head">
+                    <p class="earn-pr-intro__eyebrow">UGV RICH · PR</p>
+                    <h2 id="pr-intro-title" class="earn-h2">{{ __('affiliate.intro.heading') }}</h2>
+                    <p>{{ __('affiliate.intro.lede') }}</p>
+                </div>
+                <ul class="earn-pr-examples" aria-label="{{ __('affiliate.intro.heading') }}">
+                    @foreach (__('affiliate.intro.examples') as $index => [$title, $body])
+                        <li class="earn-pr-example">
+                            <span class="earn-pr-example__number">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                            <h3>{{ $title }}</h3>
+                            <p>{{ $body }}</p>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="earn-pr-intro__copy">
+                    <p>{{ __('affiliate.intro.connect') }}</p>
+                    <p>{{ __('affiliate.intro.platform') }}</p>
+                </div>
+            </div>
+        </section>
+
         {{-- Programmes, right after the promise: the admission programme leads. --}}
         <section id="programmes" class="earn-section earn-section--tint" aria-labelledby="programmes-title">
             <div class="earn-wrap">
@@ -60,14 +83,22 @@
             </div>
         </section>
 
-        {{-- From referral to reward: the whole process, animated. --}}
         <section id="how" class="earn-section" aria-labelledby="how-title">
             <div class="earn-wrap">
                 <div class="earn-head">
-                    <h2 id="how-title" class="earn-h2">{{ __('affiliate.process.heading') }}</h2>
-                    <p>{{ __('affiliate.process.lede') }}</p>
+                    <h2 id="how-title" class="earn-h2">{{ __('affiliate.how.heading') }}</h2>
+                    <p>{{ __('affiliate.how.lede') }}</p>
                 </div>
-                @include('affiliate.partials.process')
+                <ol class="earn-how-grid">
+                    @foreach (__('affiliate.how.steps') as $index => [$title, $body])
+                        <li class="earn-how-card {{ $loop->last ? 'earn-how-card--last' : '' }}">
+                            <span class="earn-how-card__number">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                            <h3>{{ $title }}</h3>
+                            <p>{{ $body }}</p>
+                        </li>
+                    @endforeach
+                </ol>
+                <p class="earn-how-tagline">{{ __('affiliate.how.tagline') }}</p>
             </div>
         </section>
 

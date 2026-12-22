@@ -34,8 +34,31 @@ return [
     ],
 
     'hero' => [
-        'title' => 'Promote as a UGV RICH PR and earn',
-        'lede' => 'Someone you know needs a university, a school or expert help. Send them our way as a RICH PR, and earn on every admission or project that follows.',
+        'title' => 'Your Network Can Create Opportunities. Make It Count!',
+        'lede' => 'Become a Professional Representative (PR), connect people with UGV RICH services and earn incentives for successful, verified referrals.',
+    ],
+
+    'intro' => [
+        'heading' => 'What is a Professional Representative (PR)?',
+        'lede' => 'A Professional Representative (PR) helps people find the services they need through UGV RICH and earns incentives for successful referrals.',
+        'examples' => [
+            ['Educational admission', 'Someone wants to join a recognized educational institution.'],
+            ['E-commerce website', 'A business needs an online store to reach more customers.'],
+            ['Expert support', 'Someone needs software, professional training or technical support.'],
+        ],
+        'connect' => 'You do not have to provide these services yourself. Connect people with UGV RICH; our team takes care of the solutions. When a referral is completed and verified, you may earn incentives under the applicable terms.',
+        'platform' => 'UGV RICH brings different services and opportunities together on one professional platform. As a PR, explore different functions and connect people with the solutions that fit their needs.',
+    ],
+    'how' => [
+        'heading' => 'How It Works',
+        'lede' => 'Turn a service need into a useful connection, then earn when the referral is successful and verified.',
+        'tagline' => 'Your Connections. Our Solutions. Your Opportunities.',
+        'steps' => [
+            ['Find a Need', 'Identify someone looking for a service or solution.'],
+            ['Make a Connection', 'Refer them to the relevant function at UGV RICH.'],
+            ['We Handle It', 'Our team works to deliver the required service.'],
+            ['Earn Incentives', 'Receive incentives for successful and verified referrals, according to applicable terms.'],
+        ],
     ],
 
     // The Admission Ambassador page (proposal sections 4 to 13).
@@ -253,8 +276,8 @@ return [
     ],
 
     'close' => [
-        'heading' => 'Your first recommendation starts here',
-        'lede' => 'Enter your email to become a PR. It is free, and if you already have a RICH account, we use the details you gave us.',
+        'heading' => 'Become a PR and make your network work for you!',
+        'lede' => 'Sign up today and turn your network into new opportunities.',
         'label' => 'Email address',
         'action' => 'Continue',
         'note' => 'Join a programme in one click and register your first lead the same day.',
