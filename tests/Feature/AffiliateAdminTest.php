@@ -264,6 +264,28 @@ class AffiliateAdminTest extends TestCase
         $this->actingAs($user)->get('/en/affiliate/dashboard/leads')->assertSee('Admission cancelled');
     }
 
+    public function test_rich_verifies_a_pending_lead_and_its_points_reach_the_pr_dashboard(): void
+    {
+        $this->travelTo('2027-01-10 10:00');
+        $user = User::factory()->create(['role' => User::AFFILIATE]);
+        $affiliate = $this->withPrDetails(Affiliate::enrol($user));
+        $affiliate->update(['verified_at' => now()]);
+        $lead = $affiliate->leads()->create(['programme' => 'kingston-ambassador', 'name' => 'Mitu', 'phone' => '01911-223344',
+            'level' => 'undergraduate', 'points' => 100, 'status' => AffiliateLead::PENDING]);
+
+        $admin = User::factory()->create(['role' => User::ADMIN]);
+        $this->actingAs($admin);
+        Livewire::test(ListAffiliateLeads::class)
+            ->assertTableActionVisible('verify', $lead)
+            ->callTableAction('verify', $lead, ['confirmed_on' => '2027-01-10', 'reward' => 1500])
+            ->assertHasNoTableActionErrors();
+
+        $lead->refresh();
+        $this->assertSame([AffiliateLead::PAID, 150000, '2027-01-10', $admin->id], [$lead->status, $lead->reward_minor, $lead->confirmed_on->toDateString(), $lead->verified_by]);
+        $this->assertSame(150000, $affiliate->fresh()->balanceMinor());
+        Livewire::test(ListAffiliateLeads::class)->assertTableActionHidden('verify', $lead);
+    }
+
     public function test_partners_cannot_open_the_affiliate_admin(): void
     {
         $user = User::factory()->create(['role' => User::AFFILIATE]);

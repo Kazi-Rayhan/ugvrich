@@ -121,24 +121,40 @@ class AffiliateLeadResource extends Resource
         };
 
         return array_map(fn (Action $action) => $action->authorize(fn () => (bool) auth()->user()?->allowedTo('update', AffiliateLead::class)), [
-            Action::make('verify')->label('Verify and add points')->icon(Heroicon::OutlinedCheckBadge)->color('success')
-                ->visible(fn (AffiliateLead $record) => $record->status === AffiliateLead::ADMITTED)
-                ->requiresConfirmation()
-                ->modalDescription(fn (AffiliateLead $record) => $record->rewardDueMinor() === null
-                    ? 'This programme has no fixed reward: open the lead to set one.'
-                    : 'Adds '.($record->points !== null ? $record->points.' points, ' : '').'BDT '.number_format($record->rewardDueMinor() / 100).' to '.$record->affiliate->user->name.'’s wallet.')
-                ->action(function (AffiliateLead $record) use ($done, $move) {
-                    $reward = $record->rewardDueMinor();
-                    if ($reward === null || ! $record->affiliate->isVerified()) {
-                        Notification::make()->danger()->title($reward === null ? 'Set the reward on the lead first' : 'Verify the PR first')
-                            ->body($reward === null ? null : 'Their ID and age have not been checked yet, or they are blocked. Open PR partners.')->send();
+            // Any open lead can be verified here: one the office matched, or one RICH checks itself (services, no admission step).
+            Action::make('verify')->label('Mark verified')->icon(Heroicon::OutlinedCheckBadge)->color('success')
+                ->visible(fn (AffiliateLead $record) => in_array($record->status, AffiliateLead::OPEN, true))
+                ->modalHeading('Verify lead and add points')
+                ->modalSubmitActionLabel('Verify and add points')
+                ->modalDescription(fn (AffiliateLead $record) => 'Adds '.($record->points !== null ? $record->points.' points and ' : '').'the reward below to '.$record->affiliate->user->name.'’s PR dashboard and wallet.')
+                ->fillForm(fn (AffiliateLead $record) => [
+                    'confirmed_on' => $record->confirmed_on?->toDateString() ?? now()->toDateString(),
+                    'reward' => $record->reward_minor !== null ? $record->reward_minor / 100 : (($due = $record->rewardDueMinor()) === null ? null : $due / 100),
+                ])
+                ->schema(fn (AffiliateLead $record) => [
+                    DatePicker::make('confirmed_on')
+                        ->label($record->programmeRecord?->confirmLabel() ?? 'Confirmation date')
+                        ->native(false)->displayFormat('j M Y')->required()
+                        ->maxDate(now()->toDateString())
+                        ->helperText('The admission or deal date. The lead was registered on '.$record->created_at->format('j M Y').'.'),
+                    TextInput::make('reward')->label('Reward (BDT)')->numeric()->minValue(0)->step(0.01)->required()
+                        ->helperText($record->rewardDueMinor() === null ? 'This programme has no fixed reward: enter one.' : 'The programme\'s reward for this lead; change it if needed.'),
+                ])
+                ->action(function (AffiliateLead $record, array $data) use ($done, $move) {
+                    if (! $record->affiliate->isVerified()) {
+                        Notification::make()->danger()->title('Verify the PR first')
+                            ->body('Their ID and age have not been checked yet, or they are blocked. Open PR partners.')->send();
 
                         return;
                     }
-                    if ($move($record, [AffiliateLead::ADMITTED], [
-                        'status' => AffiliateLead::PAID, 'reward_minor' => $reward, 'verified_by' => auth()->id(), 'reason' => null,
+                    if ($move($record, AffiliateLead::OPEN, [
+                        'status' => AffiliateLead::PAID,
+                        'reward_minor' => (int) round(((float) $data['reward']) * 100),
+                        'confirmed_on' => $data['confirmed_on'],
+                        'verified_by' => auth()->id(),
+                        'reason' => null,
                     ])) {
-                        $done('Verified: points added to the wallet');
+                        $done('Verified: points added to the PR dashboard');
                     }
                 }),
             Action::make('invalid')->label('Mark invalid')->icon(Heroicon::OutlinedXCircle)->color('danger')
