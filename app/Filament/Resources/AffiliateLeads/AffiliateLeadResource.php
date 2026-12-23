@@ -8,6 +8,7 @@ use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -181,6 +182,23 @@ class AffiliateLeadResource extends Resource
         ]);
     }
 
+    /**
+     * A row shows the one step most leads need, verifying; the rarer ones
+     * (invalid, cancelled, open) sit in its menu.
+     *
+     * @return array<int, Action|ActionGroup>
+     */
+    public static function tableActions(): array
+    {
+        [$verify, $invalid, $cancel] = static::stageActions();
+
+        return [
+            $verify->button()->size('sm'),
+            ActionGroup::make([EditAction::make()->label('Open'), $invalid, $cancel])
+                ->tooltip('More'),
+        ];
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -247,32 +265,41 @@ class AffiliateLeadResource extends Resource
             ->recordClasses(fn (AffiliateLead $record) => $record->isVerifyOverdue() ? 'bg-danger-50/60' : null)
             ->defaultSort('created_at', 'desc')
             ->columns([
-                TextColumn::make('affiliate.user.name')->label('Partner')->searchable()
+                // Who was referred: the name, then the reference and phone to quote.
+                TextColumn::make('name')->label('Lead')->searchable(['name', 'reference', 'phone'])->weight('semibold')
+                    ->description(fn (AffiliateLead $record) => collect([$record->reference, $record->phone])->filter()->implode(' · ') ?: null),
+                TextColumn::make('programme')->wrap()
+                    ->formatStateUsing(fn (string $state) => static::programmeOptions()[$state] ?? $state)
+                    ->description(fn (AffiliateLead $record) => collect([
+                        $record->levelLabel().($record->points !== null ? ' · '.$record->points.' pts' : ''),
+                        $record->interest,
+                    ])->filter()->implode(', ') ?: null),
+                TextColumn::make('affiliate.user.name')->label('PR')->searchable()
                     ->description(fn (AffiliateLead $record) => $record->affiliate->code),
-                TextColumn::make('programme')->formatStateUsing(fn (string $state) => static::programmeOptions()[$state] ?? $state),
-                TextColumn::make('reference')->label('Lead ID')->searchable()->fontFamily('mono')->toggleable(),
-                TextColumn::make('name')->label('Lead')->searchable()->weight('semibold')
-                    ->description(fn (AffiliateLead $record) => collect([$record->levelLabel(), $record->interest])->filter()->implode(', ') ?: null),
-                TextColumn::make('phone')->searchable()->copyable(),
-                TextColumn::make('confirmed_on')->label('Confirmed on')->date('j M Y')->sortable()->toggleable()->placeholder('—'),
-                TextColumn::make('admitted_at')->label('Verify by')->sortable()->placeholder('—')
-                    ->state(fn (AffiliateLead $record) => $record->status === AffiliateLead::ADMITTED ? $record->verifyBy() : null)
-                    ->date('j M Y')
-                    ->color(fn (AffiliateLead $record) => $record->isVerifyOverdue() ? 'danger' : null)
-                    ->weight(fn (AffiliateLead $record) => $record->isVerifyOverdue() ? 'bold' : null),
                 TextColumn::make('status')->badge()
                     ->formatStateUsing(fn (string $state) => static::statusOptions()[$state] ?? $state)
-                    ->color(fn (string $state) => static::statusColor($state)),
-                TextColumn::make('reward_minor')->label('Reward')
+                    ->color(fn (string $state) => static::statusColor($state))
+                    // Under the badge: when RICH must verify by, or why it stopped.
+                    ->description(fn (AffiliateLead $record) => match (true) {
+                        $record->status === AffiliateLead::ADMITTED => ($record->isVerifyOverdue() ? 'Overdue: ' : 'Verify by ').$record->verifyBy()->format('j M'),
+                        filled($record->reason) => str($record->reason)->limit(40)->toString(),
+                        default => null,
+                    }),
+                TextColumn::make('reward_minor')->label('Reward')->alignEnd()
                     ->formatStateUsing(fn ($state) => $state === null ? null : 'BDT '.number_format($state / 100))
+                    ->description(fn (AffiliateLead $record) => $record->confirmed_on?->format('j M Y'))
                     ->placeholder('—')->sortable(),
-                TextColumn::make('created_at')->label('Sent')->since()->sortable(),
+                TextColumn::make('created_at')->label('Sent')->since()->sortable()
+                    ->tooltip(fn (AffiliateLead $record) => $record->created_at->format('j M Y, g:i a')),
             ])
             ->filters([
-                SelectFilter::make('status')->options(static::statusOptions()),
                 SelectFilter::make('programme')->options(static::programmeOptions()),
+                SelectFilter::make('status')->options(static::statusOptions()),
             ])
-            ->recordActions([...static::stageActions(), EditAction::make()]);
+            ->recordUrl(fn (AffiliateLead $record) => static::canEdit($record) ? static::getUrl('edit', ['record' => $record]) : null)
+            ->recordActions(static::tableActions())
+            ->emptyStateHeading('No leads here')
+            ->emptyStateDescription('Leads PRs send appear here for verification.');
     }
 
     public static function getPages(): array

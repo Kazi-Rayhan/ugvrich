@@ -258,7 +258,7 @@ class AffiliateAdminTest extends TestCase
 
         // Cancelled within 30 days of admission: the reward leaves the wallet.
         $this->travelTo('2027-02-05 09:00');
-        Livewire::test(ListAffiliateLeads::class)->callTableAction('cancel', $lead, ['reason' => 'Admission withdrawn']);
+        Livewire::test(ListAffiliateLeads::class)->set('activeTab', 'paid')->callTableAction('cancel', $lead, ['reason' => 'Admission withdrawn']);
         $this->assertSame(AffiliateLead::CANCELLED, $lead->fresh()->status);
         $this->assertSame(0, $affiliate->fresh()->balanceMinor());
         $this->actingAs($user)->get('/en/affiliate/dashboard/leads')->assertSee('Admission cancelled');
@@ -283,7 +283,7 @@ class AffiliateAdminTest extends TestCase
         $lead->refresh();
         $this->assertSame([AffiliateLead::PAID, 150000, '2027-01-10', $admin->id], [$lead->status, $lead->reward_minor, $lead->confirmed_on->toDateString(), $lead->verified_by]);
         $this->assertSame(150000, $affiliate->fresh()->balanceMinor());
-        Livewire::test(ListAffiliateLeads::class)->assertTableActionHidden('verify', $lead);
+        Livewire::test(ListAffiliateLeads::class)->set('activeTab', 'paid')->assertTableActionHidden('verify', $lead);
     }
 
     public function test_partners_cannot_open_the_affiliate_admin(): void
