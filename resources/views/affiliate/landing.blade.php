@@ -70,7 +70,7 @@
                         <p class="rx-slide__line rx-a" style="--s: 2">{{ $story['hero']['line'] }}</p>
                         <div class="rx-actions rx-a" style="--s: 3">
                             <a class="rx-btn rx-btn--gold" href="#people">{{ $story['hero']['discover'] }}<svg class="rx-ico" aria-hidden="true"><use href="#rx-i-down"/></svg></a>
-                            <a class="rx-btn rx-btn--line" href="#join">{{ __('affiliate.steps.signup.action') }}</a>
+                            <a class="rx-btn rx-btn--line" href="{{ route('affiliate.join') }}">{{ __('affiliate.steps.signup.action') }}</a>
                         </div>
                     </div>
                     <figure class="rx-slide__art rx-a" style="--s: 1" aria-hidden="true">
