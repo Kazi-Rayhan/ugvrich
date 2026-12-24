@@ -44,6 +44,26 @@ class AffiliateAdminTest extends TestCase
             ->assertSee('/admin/affiliate-withdrawals', escape: false);
     }
 
+    public function test_the_dashboard_home_shows_pr_partner_and_lead_figures(): void
+    {
+        $affiliate = Affiliate::enrol(User::factory()->create(['role' => User::AFFILIATE]));
+        $affiliate->leads()->create(['programme' => 'ambassador', 'name' => 'Rafi', 'phone' => '01811223344', 'status' => AffiliateLead::PENDING]);
+        $affiliate->leads()->create(['programme' => 'ambassador', 'name' => 'Mita', 'phone' => '01811223355', 'status' => AffiliateLead::PAID, 'reward_minor' => 150000]);
+
+        $this->actingAs(User::factory()->create(['role' => User::ADMIN]));
+        $this->get('/admin')->assertOk()
+            ->assertSeeInOrder(['PRs waiting for verification', 'PR leads to verify', '1', 'PR leads verified', 'PR rewards paid'])
+            ->assertSee('1,500.00')
+            ->assertSee('/admin/affiliate-leads?tab=open', escape: false)
+            ->assertSee('/admin/pr-partners?filters', escape: false);
+
+        // Roles without the PR permissions see no PR figures.
+        $role = Role::create(['name' => 'desk', 'display_name' => 'Desk', 'group' => Role::DASHBOARD]);
+        $role->permissions()->sync(Permission::where('name', User::ACCESS_PANEL)->pluck('id'));
+        $this->actingAs(User::factory()->create(['role' => User::ADMIN, 'role_id' => $role->id]));
+        $this->get('/admin')->assertOk()->assertDontSee('PR leads to verify')->assertDontSee('PR rewards paid');
+    }
+
     public function test_staff_confirm_a_lead_and_pay_its_reward_into_the_wallet(): void
     {
         $affiliate = Affiliate::enrol(User::factory()->create(['role' => User::AFFILIATE]));

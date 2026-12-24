@@ -2,11 +2,15 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\AffiliateLeads\AffiliateLeadResource;
+use App\Filament\Resources\Affiliates\AffiliateResource;
 use App\Filament\Resources\ConsultancyRequests\ConsultancyRequestResource;
 use App\Filament\Resources\IdeaSubmissions\IdeaSubmissionResource;
 use App\Filament\Resources\Posts\PostResource;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Publications\PublicationResource;
+use App\Models\Affiliate;
+use App\Models\AffiliateLead;
 use App\Models\ConsultancyRequest;
 use App\Models\IdeaSubmission;
 use App\Models\Post;
@@ -64,6 +68,33 @@ class Dashboard extends BaseDashboard
             $figures[] = ['Payments received', \App\Support\Money::format($paid, true), 'key', 'green', $orderUrl()];
             $figures[] = ['Outstanding balance', \App\Support\Money::format($outstanding, true), 'key', 'violet',
                 $orderUrl(['payment_status' => ['value' => 'partially_paid']])];
+        }
+
+        return $figures;
+    }
+
+    /**
+     * PR partners and the leads they send, for roles given those permissions.
+     * Each tile opens the matching list, filtered or on the matching tab.
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3: string, 4: string}>
+     */
+    protected function prFigures(): array
+    {
+        $figures = [];
+
+        if (AffiliateResource::canAccess()) {
+            $partnerUrl = fn (?string $state = null) => AffiliateResource::getUrl('index', $state ? ['filters' => ['state' => ['value' => $state]]] : []);
+            $figures[] = ['PR partners', number_format(Affiliate::count()), 'user-group', 'navy', $partnerUrl()];
+            $figures[] = ['PRs waiting for verification', number_format(AffiliateResource::waiting(Affiliate::query())->count()), 'identification', 'amber', $partnerUrl('waiting')];
+        }
+
+        if (AffiliateLeadResource::canAccess()) {
+            $leadUrl = fn (string $tab) => AffiliateLeadResource::getUrl('index', ['tab' => $tab]);
+            $figures[] = ['PR leads', number_format(AffiliateLead::count()), 'inbox-arrow-down', 'blue', $leadUrl('all')];
+            $figures[] = ['PR leads to verify', number_format(AffiliateLead::whereIn('status', AffiliateLead::OPEN)->count()), 'check-badge', 'violet', $leadUrl('open')];
+            $figures[] = ['PR leads verified', number_format(AffiliateLead::where('status', AffiliateLead::PAID)->count()), 'check-badge', 'green', $leadUrl('paid')];
+            $figures[] = ['PR rewards paid', \App\Support\Money::format((int) AffiliateLead::where('status', AffiliateLead::PAID)->sum('reward_minor'), true), 'banknotes', 'green', $leadUrl('paid')];
         }
 
         return $figures;
@@ -135,6 +166,7 @@ class Dashboard extends BaseDashboard
         return [
             'kpis' => $kpis,
             'sales' => $this->salesFigures(),
+            'pr' => $this->prFigures(),
             'pipeline' => $pipeline,
             'pipelineMax' => $pipeline ? max(1, max(array_column($pipeline, 1))) : 1,
             'projects' => $projects->where('type', 'innovation')->sortBy(fn ($p) => $p->title)->values(),
