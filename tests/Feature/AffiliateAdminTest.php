@@ -52,16 +52,15 @@ class AffiliateAdminTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => User::ADMIN]));
         $this->get('/admin')->assertOk()
-            ->assertSeeInOrder(['PRs waiting for verification', 'PR leads to verify', '1', 'PR leads verified', 'PR rewards paid'])
-            ->assertSee('1,500.00')
-            ->assertSee('/admin/affiliate-leads?tab=open', escape: false)
-            ->assertSee('/admin/pr-partners?filters', escape: false);
+            ->assertSeeInOrder(['affiliate-leads?tab=all', '>2</span>', 'PR leads', '/admin/pr-partners', '>1</span>', 'PR partners', 'Active Projects'], escape: false)
+            ->assertSee('/admin/affiliate-leads?tab=all', escape: false)
+            ->assertDontSee('PRs waiting for verification')->assertDontSee('PR rewards paid');
 
         // Roles without the PR permissions see no PR figures.
         $role = Role::create(['name' => 'desk', 'display_name' => 'Desk', 'group' => Role::DASHBOARD]);
         $role->permissions()->sync(Permission::where('name', User::ACCESS_PANEL)->pluck('id'));
         $this->actingAs(User::factory()->create(['role' => User::ADMIN, 'role_id' => $role->id]));
-        $this->get('/admin')->assertOk()->assertDontSee('PR leads to verify')->assertDontSee('PR rewards paid');
+        $this->get('/admin')->assertOk()->assertDontSee('affiliate-leads?tab=all', escape: false);
     }
 
     public function test_staff_confirm_a_lead_and_pay_its_reward_into_the_wallet(): void

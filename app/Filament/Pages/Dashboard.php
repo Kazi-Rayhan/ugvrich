@@ -74,8 +74,8 @@ class Dashboard extends BaseDashboard
     }
 
     /**
-     * PR partners and the leads they send, for roles given those permissions.
-     * Each tile opens the matching list, filtered or on the matching tab.
+     * PR leads and PR partners, for roles given those permissions.
+     * Each tile opens the matching list.
      *
      * @return list<array{0: string, 1: string, 2: string, 3: string, 4: string}>
      */
@@ -83,18 +83,13 @@ class Dashboard extends BaseDashboard
     {
         $figures = [];
 
-        if (AffiliateResource::canAccess()) {
-            $partnerUrl = fn (?string $state = null) => AffiliateResource::getUrl('index', $state ? ['filters' => ['state' => ['value' => $state]]] : []);
-            $figures[] = ['PR partners', number_format(Affiliate::count()), 'user-group', 'navy', $partnerUrl()];
-            $figures[] = ['PRs waiting for verification', number_format(AffiliateResource::waiting(Affiliate::query())->count()), 'identification', 'amber', $partnerUrl('waiting')];
+        if (AffiliateLeadResource::canAccess()) {
+            $figures[] = ['PR leads', number_format(AffiliateLead::count()), 'inbox-arrow-down', 'blue',
+                AffiliateLeadResource::getUrl('index', ['tab' => 'all'])];
         }
 
-        if (AffiliateLeadResource::canAccess()) {
-            $leadUrl = fn (string $tab) => AffiliateLeadResource::getUrl('index', ['tab' => $tab]);
-            $figures[] = ['PR leads', number_format(AffiliateLead::count()), 'inbox-arrow-down', 'blue', $leadUrl('all')];
-            $figures[] = ['PR leads to verify', number_format(AffiliateLead::whereIn('status', AffiliateLead::OPEN)->count()), 'check-badge', 'violet', $leadUrl('open')];
-            $figures[] = ['PR leads verified', number_format(AffiliateLead::where('status', AffiliateLead::PAID)->count()), 'check-badge', 'green', $leadUrl('paid')];
-            $figures[] = ['PR rewards paid', \App\Support\Money::format((int) AffiliateLead::where('status', AffiliateLead::PAID)->sum('reward_minor'), true), 'banknotes', 'green', $leadUrl('paid')];
+        if (AffiliateResource::canAccess()) {
+            $figures[] = ['PR partners', number_format(Affiliate::count()), 'user-group', 'navy', AffiliateResource::getUrl('index')];
         }
 
         return $figures;
