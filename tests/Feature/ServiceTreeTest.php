@@ -165,4 +165,64 @@ class ServiceTreeTest extends TestCase
             ->assertSee('Matching Service Expert')
             ->assertDontSee('Sibling Service Expert');
     }
+
+    /** Skill Training holds trainings, each one a course of its own. */
+    private function skillTraining(): array
+    {
+        $category = ServiceCategory::active()->firstOrFail();
+        $parent = Service::create([
+            'service_category_id' => $category->id,
+            'name' => 'Skill Training',
+            'slug' => 'skill-training',
+            'is_active' => true,
+            'sort_order' => 99,
+        ]);
+        $training = Service::create([
+            'service_category_id' => $category->id,
+            'parent_id' => $parent->id,
+            'name' => 'Web Development Training',
+            'slug' => 'web-development-training',
+            'course_type' => true,
+            'is_active' => true,
+            'sort_order' => 1,
+        ]);
+
+        return [$category, $parent, $training];
+    }
+
+    public function test_a_training_is_listed_on_its_parent_page_not_on_the_area_page(): void
+    {
+        [$category, $parent, $training] = $this->skillTraining();
+        $trainingUrl = route('services.child', [$category, $parent, $training->slug]);
+
+        $this->get(route('services.show', $category))->assertOk()
+            ->assertSee(route('services.detail', [$category, $parent]), escape: false)
+            ->assertDontSee($trainingUrl, escape: false);
+
+        $this->get(route('services.detail', [$category, $parent]))->assertOk()
+            ->assertSee('Web Development Training')
+            ->assertSee($trainingUrl, escape: false);
+
+        $this->get($trainingUrl)->assertOk()
+            ->assertSee('Web Development Training')
+            ->assertSee(route('services.detail', [$category, $parent]), escape: false);
+
+        $this->assertSame($trainingUrl, $training->url());
+    }
+
+    public function test_a_training_reached_without_its_parent_is_sent_on_to_its_page(): void
+    {
+        [$category, $parent, $training] = $this->skillTraining();
+
+        $this->get(route('services.detail', [$category, $training]))
+            ->assertRedirect(route('services.child', [$category, $parent, $training->slug]));
+    }
+
+    public function test_a_training_cannot_be_reached_under_another_service(): void
+    {
+        [$category, , $training] = $this->skillTraining();
+        $other = Service::main()->where('service_category_id', $category->id)->where('slug', '!=', 'skill-training')->firstOrFail();
+
+        $this->get("/services/{$category->slug}/{$other->slug}/{$training->slug}")->assertNotFound();
+    }
 }

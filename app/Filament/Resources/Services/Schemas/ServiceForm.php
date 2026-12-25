@@ -14,6 +14,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
 
@@ -33,6 +34,24 @@ class ServiceForm
                                 ->required()
                                 ->searchable()
                                 ->preload()
+                                ->live()
+                                ->afterStateUpdated(fn (Set $set) => $set('parent_id', null))
+                                ->columnSpanFull(),
+
+                            Select::make('parent_id')
+                                ->label('Listed under')
+                                ->placeholder('Nothing: a service of its own in this area')
+                                ->options(fn (Get $get, ?Service $record) => Service::main()
+                                    ->where('service_category_id', $get('service_category_id'))
+                                    ->when($record, fn ($q) => $q->whereKeyNot($record->id))
+                                    ->orderBy('sort_order')
+                                    ->pluck('name', 'id')
+                                    ->all())
+                                ->disabled(fn (?Service $record) => $record?->children()->exists())
+                                ->searchable()
+                                ->helperText(fn (?Service $record) => $record?->children()->exists()
+                                    ? 'Other services are listed under this one, so it cannot sit under another.'
+                                    : 'Optional. Choose one of the services you have already made in this area to show this one on that service\'s page instead of on the area page. Leave empty for a service of its own.')
                                 ->columnSpanFull(),
 
                             TextInput::make('name')

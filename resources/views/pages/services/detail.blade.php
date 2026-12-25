@@ -51,6 +51,10 @@
                 <a href="{{ route('services.index') }}" class="transition hover:text-white">{{ __('site.nav.services') }}</a>
                 <span aria-hidden="true">/</span>
                 <a href="{{ route('services.show', $category) }}" class="transition hover:text-white">{{ $category->name }}</a>
+                @if ($parent)
+                    <span aria-hidden="true">/</span>
+                    <a href="{{ route('services.detail', [$category, $parent]) }}" class="transition hover:text-white">{{ $parent->name }}</a>
+                @endif
             </nav>
 
             <div class="mt-6 grid gap-10 lg:grid-cols-[1.4fr_0.6fr] lg:items-end">
@@ -114,6 +118,49 @@
         </section>
     @endif
 
+    {{-- ---------------- What sits under this service: the trainings of Skill Training ---------------- --}}
+    @if ($children->isNotEmpty())
+        <section id="trainings" class="border-t border-ink-100 bg-white py-16 sm:py-20">
+            <div class="container-rich">
+                <span class="reveal mb-5 block h-1 w-12 rounded-full bg-brand-600" aria-hidden="true"></span>
+                <h2 class="reveal font-display text-[24px] font-bold leading-tight text-ink-950 sm:text-[30px]">
+                    {{ __('site.services.under', ['service' => $service->name]) }}
+                </h2>
+
+                <div class="mt-8 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($children as $i => $child)
+                        @php($childUrl = route('services.child', [$category, $service, $child->slug]))
+                        <article class="reveal group" style="transition-delay: {{ min($i * 45, 300) }}ms">
+                            <p class="font-numeric text-[15px] font-bold tabular-nums text-brand-600">
+                                {{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}.
+                            </p>
+
+                            <h3 class="mt-3 font-display text-[17px] font-bold leading-snug text-ink-950">
+                                <a href="{{ $childUrl }}" class="transition-colors group-hover:text-brand-700">{{ $child->name }}</a>
+                            </h3>
+
+                            @if ($child->course_type)
+                                <span class="mt-2 inline-flex items-center rounded-full bg-brand-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-brand-700">
+                                    {{ __('site.services.admission_open') }}
+                                </span>
+                            @endif
+
+                            @if ($child->description)
+                                <p class="mt-2.5 text-[14px] leading-[1.9] text-ink-600">{{ $child->description }}</p>
+                            @endif
+
+                            <a href="{{ $childUrl }}"
+                               class="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand-700 transition-all group-hover:gap-2.5">
+                                {{ __('site.services.explore_service') }}
+                                <x-ui-icon name="arrow-right" class="h-3.5 w-3.5" />
+                            </a>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+    @endif
+
     {{-- ---------------- The rest of this main service ---------------- --}}
     @if ($siblings->isNotEmpty())
         <section class="border-t border-ink-100 bg-ink-50 py-16 sm:py-20">
@@ -121,9 +168,9 @@
                 <span class="reveal mb-5 block h-1 w-12 rounded-full bg-brand-600" aria-hidden="true"></span>
                 <div class="reveal flex flex-wrap items-end justify-between gap-4">
                     <h2 class="font-display text-[24px] font-bold leading-tight text-ink-950 sm:text-[30px]">
-                        {{ __('site.services.more_in', ['category' => $category->name]) }}
+                        {{ __('site.services.more_in', ['category' => $parent?->name ?? $category->name]) }}
                     </h2>
-                    <a href="{{ route('services.show', $category) }}" class="group inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-brand-700">
+                    <a href="{{ $parent ? route('services.detail', [$category, $parent]) : route('services.show', $category) }}" class="group inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-brand-700">
                         {{ __('site.actions.view_all') }}
                         <x-ui-icon name="arrow-right" class="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
                     </a>
@@ -131,7 +178,7 @@
 
                 <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($siblings as $sibling)
-                        <a href="{{ route('services.detail', [$category, $sibling]) }}"
+                        <a href="{{ $parent ? route('services.child', [$category, $parent, $sibling->slug]) : route('services.detail', [$category, $sibling]) }}"
                            class="reveal group flex flex-col rounded-2xl border border-ink-100 bg-white p-6 transition duration-400 hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_30px_60px_-45px_rgba(2,34,81,0.5)]">
                             <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600 transition group-hover:bg-brand-600 group-hover:text-white">
                                 <x-ui-icon :name="$sibling->icon ?? 'briefcase'" class="h-5 w-5" />

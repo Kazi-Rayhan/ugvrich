@@ -261,7 +261,10 @@ class WorkOrderForm
         return Select::make('details.course_service_id')
             ->label('Course')
             ->placeholder('Select a course for admission')
-            ->options(fn () => Service::where('course_type', true)->orderBy('name')->pluck('name', 'id')->all())
+            ->options(fn () => Service::where('course_type', true)->with('parent')->orderBy('name')->get()
+                ->mapWithKeys(fn (Service $course) => [$course->id => $course->parent ? $course->parent->name.' — '.$course->name : $course->name])
+                ->sort()
+                ->all())
             ->searchable()
             ->live()
             ->afterStateUpdated(function ($state, Get $get, Set $set): void {

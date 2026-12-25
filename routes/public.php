@@ -89,6 +89,10 @@ Route::get('/services/{serviceCategory}', [ServiceController::class, 'show'])->n
 Route::get('/services/{serviceCategory}/{service}', [ServiceController::class, 'service'])
     ->scopeBindings()
     ->name('services.detail');
+// A service listed under another one, as a training under Skill Training.
+Route::get('/services/{serviceCategory}/{service}/{child}', [ServiceController::class, 'child'])
+    ->scopeBindings()
+    ->name('services.child');
 
 // The RICH inauguration: curtains, a ribbon and one button.
 // Route::view('/inaugurate', 'pages.udbodhon')->name('inaugurate');

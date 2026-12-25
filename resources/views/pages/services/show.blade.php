@@ -90,6 +90,12 @@
                             <p class="mt-2.5 text-[14px] leading-[1.9] text-ink-600">{{ $service->description }}</p>
                         @endif
 
+                        @if ($service->children_count)
+                            <p class="mt-2 text-[12.5px] font-semibold text-ink-500">
+                                {{ __('site.services.options_count', ['count' => $service->children_count]) }}
+                            </p>
+                        @endif
+
                         <a href="{{ route('services.detail', [$category, $service]) }}"
                            class="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand-700 transition-all group-hover:gap-2.5">
                             {{ __('site.services.explore_service') }}
