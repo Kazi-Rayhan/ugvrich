@@ -32,8 +32,7 @@ class ViewAdmissionSyncRun extends ViewRecord
 
     protected function getHeaderActions(): array
     {
-        return [AdmissionSyncRunResource::retryAction()
-            ->after(fn () => $this->redirect(AdmissionSyncRunResource::getUrl('view', ['record' => $this->getRecord()])))];
+        return [AdmissionSyncRunResource::retryAction()];
     }
 
     protected function getHeaderWidgets(): array

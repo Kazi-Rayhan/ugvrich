@@ -9,9 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One synchronization run with UGVOS: the open PR leads, one registration date
- * after another. A run may take several jobs; its items (one per lead) say where
- * to go on. Its figures are counted from the items
- * by the job itself, so they show work that is really done.
+ * after another. Its items (one per lead) say where to go on. Its figures are
+ * counted from the items, so they show work that is really done.
  */
 class UgvosSyncLog extends Model
 {
@@ -45,7 +44,7 @@ class UgvosSyncLog extends Model
 
     public const ACTIVE = [self::PENDING, self::FETCHING, self::PROCESSING, self::MATCHING];
 
-    /** An unfinished run that has not moved for this long is waiting for a queue worker or a retry. */
+    /** An unfinished run that has not moved for this long is waiting for someone to open the page. */
     private const STALLED_MINUTES = 2;
 
     protected $guarded = ['id'];

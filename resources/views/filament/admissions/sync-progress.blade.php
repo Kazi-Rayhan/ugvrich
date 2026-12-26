@@ -4,7 +4,7 @@
     use App\Models\UgvosSyncLog;
 @endphp
 <x-filament-widgets::widget>
-    <div @if ($run?->isActive()) wire:poll.2s="poll" @elseif ($latest) wire:poll.20s="poll" @endif>
+    <div @if ($run?->isActive()) wire:poll.1s.keep-alive="poll" @elseif ($latest) wire:poll.20s="poll" @endif>
         @if ($run)
             @php
                 $active = $run->isActive();
@@ -42,8 +42,10 @@
 
                 @if ($run->error_summary)
                     <p class="sync-note" role="alert">{{ $run->error_summary }}@if ($active) It will be tried again by itself.@endif</p>
+                @elseif ($active && $works)
+                    <p class="sync-note">Keep this page open until it is finished. If you close it, it goes on when you open it again.</p>
                 @elseif ($run->isStalled())
-                    <p class="sync-note" role="alert">Nothing has moved for a while. Check that a queue worker is running on the server (php artisan queue:work).</p>
+                    <p class="sync-note">Paused. It goes on when someone who may synchronize opens this page.</p>
                 @endif
 
                 @if ($active && $run->current_lead_date && $run->stage !== UgvosSyncLog::LINKED)

@@ -6,7 +6,6 @@ use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
 use App\Filament\Resources\AdmissionIntegration\Widgets\AdmissionFigures;
 use App\Filament\Resources\AdmissionIntegration\Widgets\SyncProgress;
 use App\Filament\Resources\AdmissionSyncRuns\AdmissionSyncRunResource;
-use App\Jobs\SyncUgvosAdmissions;
 use App\Models\PrAdmissionMapping;
 use App\Models\UgvosAdmissionRecord as Record;
 use App\Models\UgvosSyncLog;
@@ -56,11 +55,10 @@ class ListAdmissions extends ListRecords
                     return ! app(UgvosClient::class)->isConfigured() || ($active && ! $active->isStalled());
                 })
                 ->action(function (AdmissionSync $sync): void {
-                    // Only the run is noted here; the queue does the work.
+                    // Only the run is noted here; the progress panel does the work.
                     $run = $sync->open(UgvosSyncLog::MANUAL, auth()->id());
-                    SyncUgvosAdmissions::dispatch(UgvosSyncLog::MANUAL, auth()->id(), $run->id);
-                    Notification::make()->success()->title('Synchronization queued')
-                        ->body($run->reference().' runs in the background. Its progress shows on this page.')->send();
+                    Notification::make()->success()->title('Synchronization started')
+                        ->body($run->reference().': keep this page open until it is finished.')->send();
                     $this->redirect(static::getUrl());
                 }),
             Action::make('history')->label('Sync history')->icon(Heroicon::OutlinedClock)->color('gray')

@@ -3,8 +3,8 @@
 /*
  | UGVOS admission integration.
  |
- | RICH asks UGVOS, in the background, for the admissions that carry its open
- | leads' phone numbers, and matches them. Nothing is ever written to UGVOS.
+ | RICH takes its open leads one by one, asks UGVOS for the admissions with the
+ | lead's phone number, and matches them. Nothing is ever written to UGVOS.
  */
 
 return [
@@ -17,8 +17,6 @@ return [
         'enabled' => (bool) env('UGVOS_SYNC_ENABLED', false),
         // Minutes between runs, 1 to 59.
         'interval' => max(1, min(59, (int) env('UGVOS_SYNC_INTERVAL', 15))),
-        // Phone numbers in one request, 1 to 100 (UGVOS refuses more).
-        'phones_per_request' => max(1, min(100, (int) env('UGVOS_SYNC_PHONES', 100))),
         // An admission may come weeks after the lead: an open lead is looked up again for this many days.
         'lead_days' => max(1, (int) env('UGVOS_SYNC_LEAD_DAYS', 180)),
     ],

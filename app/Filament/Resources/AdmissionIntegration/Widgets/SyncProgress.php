@@ -4,14 +4,16 @@ namespace App\Filament\Resources\AdmissionIntegration\Widgets;
 
 use App\Models\UgvosAdmissionRecord;
 use App\Models\UgvosSyncLog;
+use App\Services\Ugvos\AdmissionSync;
+use App\Services\Ugvos\UgvosClient;
 use Filament\Widgets\Widget;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Attributes\Locked;
 
 /**
  * How far a synchronization is: the given run, or the latest one. While it is
- * unfinished the panel asks the server again every two seconds; every figure
- * is the one the queue job has saved.
+ * unfinished the panel also does the work, a few leads at every poll, when the
+ * person looking may synchronize. No queue worker is needed.
  */
 class SyncProgress extends Widget
 {
@@ -44,8 +46,12 @@ class SyncProgress extends Widget
         $this->wasActive = (bool) $this->run()?->isActive();
     }
 
-    public function poll(): void
+    public function poll(AdmissionSync $sync): void
     {
+        if ($this->works() && $this->run()?->isActive()) {
+            $sync->work();
+        }
+
         $active = (bool) $this->run()?->isActive();
         if ($this->wasActive && ! $active) {
             $this->dispatch('admissions-synced');
@@ -55,7 +61,12 @@ class SyncProgress extends Widget
 
     protected function getViewData(): array
     {
-        return ['run' => $this->run(), 'latest' => $this->record === null];
+        return ['run' => $this->run(), 'latest' => $this->record === null, 'works' => $this->works()];
+    }
+
+    private function works(): bool
+    {
+        return (bool) auth()->user()?->allowedTo('sync', UgvosAdmissionRecord::class) && app(UgvosClient::class)->isConfigured();
     }
 
     private function run(): ?UgvosSyncLog

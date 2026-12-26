@@ -22,12 +22,12 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Finds the admissions of RICH's own leads. The open leads are taken one
- * registration date at a time, the earliest first; UGVOS is asked only for the
- * admissions with their phone numbers, those are saved and matched, and the
- * next date begins when every lead of this one has a result. At the end the
- * admissions linked earlier are read again by their ids. Safe to repeat: a
- * lead without a result is simply looked up again.
+ * Finds the admissions of RICH's own leads, one lead at a time, the earliest
+ * first: UGVOS is asked for the admissions with the lead's phone number, those
+ * are saved, and the matching rules compare the other details. At the end the
+ * admissions linked earlier are read again by their ids. No queue is needed:
+ * the open page, or the ugvos:sync command, calls work() until it is finished.
+ * Safe to stop and repeat: a lead without a result is simply looked up again.
  */
 class AdmissionSync
 {
@@ -44,6 +44,14 @@ class AdmissionSync
 
     private const KEEP_FAILED_DAYS = 90;
 
+    /** Linked admissions read again in one request. */
+    private const LINKED_PER_REQUEST = 50;
+
+    /** After a temporary problem: seconds to wait, and how often to try before the run ends. */
+    private const WAIT_SECONDS = 15;
+
+    private const TRIES = 5;
+
     /** UGVOS allows 120 requests a minute. */
     private const MILLISECONDS_BETWEEN_REQUESTS = 550;
 
@@ -51,7 +59,7 @@ class AdmissionSync
 
     public function __construct(private UgvosClient $client, private AdmissionMatcher $matcher) {}
 
-    /** The unfinished run, or a new one waiting for its job. */
+    /** The unfinished run, or a new one. */
     public function open(string $type, ?int $userId = null): UgvosSyncLog
     {
         return $this->alone(function () use ($type, $userId): UgvosSyncLog {
@@ -65,7 +73,7 @@ class AdmissionSync
 
     /**
      * Makes a finished run active again: a failed one goes on where it stopped,
-     * and leads that failed are looked up again. The job does the work.
+     * and leads that failed are looked up again.
      *
      * @throws DomainException
      */
@@ -87,6 +95,45 @@ class AdmissionSync
         });
     }
 
+    /**
+     * Goes on with the unfinished run for some seconds, unless someone else is
+     * doing so or UGVOS had a problem just now. A problem is noted on the run.
+     */
+    public function work(int $seconds = 2): void
+    {
+        $lock = Cache::lock('ugvos-admission-sync', $seconds + 60);
+        if (Cache::has('ugvos-sync-wait') || ! $lock->get()) {
+            return;
+        }
+
+        try {
+            if ($log = UgvosSyncLog::active()->latest('id')->first()) {
+                $this->advance($log, $seconds);
+                Cache::forget('ugvos-sync-tries');
+            }
+        } catch (UgvosApiException $error) {
+            $tries = (int) Cache::get('ugvos-sync-tries') + 1;
+            if ($error->temporary && $tries < self::TRIES) {
+                Cache::put('ugvos-sync-tries', $tries, now()->addHour());
+                Cache::put('ugvos-sync-wait', true, now()->addSeconds(self::WAIT_SECONDS));
+                $log->update(['error_summary' => $error->getMessage()]);
+            } else {
+                $this->fail($log, $error->getMessage());
+            }
+        } catch (Throwable $error) {
+            $this->report('UGVOS synchronization stopped', null, $error);
+            $this->fail($log, 'The run stopped with an error ('.class_basename($error).'). See the application log.');
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function fail(UgvosSyncLog $log, string $reason): void
+    {
+        Cache::forget('ugvos-sync-tries');
+        $log->update(['status' => UgvosSyncLog::FAILED, 'completed_at' => now(), 'error_summary' => $reason]);
+    }
+
     /** Works on the run until it is complete or the time is up. Returns whether it is complete. */
     public function advance(UgvosSyncLog $log, int $seconds = 35): bool
     {
@@ -100,7 +147,7 @@ class AdmissionSync
         do {
             $date = $log->items()->toBase()->where('status', Item::WAITING)->min('lead_date');
             match (true) {
-                $date !== null => $this->lookUpLeads($log, $date),
+                $date !== null => $this->lookUpLead($log, $date),
                 $this->refreshLinked($log) => null,
                 default => $this->finish($log),
             };
@@ -194,11 +241,11 @@ class AdmissionSync
                     ->where('affiliate_leads.created_at', '<', now()->subDays(self::NEW_DAYS))));
     }
 
-    /** One request's worth of leads from one date: asked for, saved, matched, and given a result. */
-    private function lookUpLeads(UgvosSyncLog $log, string $date): void
+    /** The next lead of the date: its phone number asked for, the admissions saved and matched, and the result noted. */
+    private function lookUpLead(UgvosSyncLog $log, string $date): void
     {
         $items = $log->items()->where('status', Item::WAITING)->where('lead_date', $date)
-            ->with('lead:id,phone,updated_at')->orderBy('id')->limit(config('ugvos.sync.phones_per_request'))->get();
+            ->with('lead:id,phone,updated_at')->orderBy('id')->limit(1)->get();
         $phones = $items->mapWithKeys(fn (Item $item) => [$item->id => BangladeshPhone::normalize($item->lead?->phone)]);
 
         $log->current_lead_date = $date;
@@ -359,7 +406,7 @@ class AdmissionSync
             ->orWhere('ugvos_admission_records.last_synced_at', '<', now()->subHours(self::RECHECK_HOURS)))
             ->whereNull('missing_at')
             ->where(fn ($query) => $query->whereNull('last_synced_at')->orWhere('last_synced_at', '<', $log->started_at))
-            ->orderBy('id')->limit(config('ugvos.sync.phones_per_request'))->get();
+            ->orderBy('id')->limit(self::LINKED_PER_REQUEST)->get();
         if ($records->isEmpty()) {
             return false;
         }

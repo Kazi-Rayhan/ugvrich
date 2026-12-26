@@ -6,7 +6,6 @@ use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
 use App\Filament\Resources\AdmissionSyncRuns\Pages\ListAdmissionSyncRuns;
 use App\Filament\Resources\AdmissionSyncRuns\Pages\ViewAdmissionSyncRun;
 use App\Filament\Resources\AdmissionSyncRuns\RelationManagers\ItemsRelationManager;
-use App\Jobs\SyncUgvosAdmissions;
 use App\Models\UgvosAdmissionRecord;
 use App\Models\UgvosSyncLog;
 use App\Services\Ugvos\AdmissionSync;
@@ -22,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Livewire\Component;
 
 /** Every synchronization with UGVOS, opened from Admission Integration and under the same permissions. */
 class AdmissionSyncRunResource extends Resource
@@ -111,7 +111,7 @@ class AdmissionSyncRunResource extends Resource
             ->visible(fn (UgvosSyncLog $record) => $record->canBeRetried() && app(UgvosClient::class)->isConfigured())
             ->requiresConfirmation()
             ->modalDescription('Leads that are done stay as they are. Nothing is added twice.')
-            ->action(function (UgvosSyncLog $record): void {
+            ->action(function (UgvosSyncLog $record, Component $livewire): void {
                 try {
                     app(AdmissionSync::class)->retry($record);
                 } catch (DomainException $error) {
@@ -119,8 +119,8 @@ class AdmissionSyncRunResource extends Resource
 
                     return;
                 }
-                SyncUgvosAdmissions::dispatch($record->sync_type, $record->user_id, $record->id);
-                Notification::make()->success()->title($record->reference().' is queued again')->send();
+                // The progress panel there does the work.
+                $livewire->redirect(static::getUrl('view', ['record' => $record]));
             });
     }
 
