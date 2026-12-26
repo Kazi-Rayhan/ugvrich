@@ -41,7 +41,18 @@ class ViewAdmission extends ViewRecord
         $unlinked = fn (bool $linkable) => fn (Record $record) => ! $record->mapping()->exists()
             && AdmissionIntegrationResource::leadOptions($record, $linkable) !== [];
 
-        return array_map(fn (Action $action) => $action->authorize(fn (Record $record) => AdmissionIntegrationResource::canReview($record)), [
+        // To check with one's own UGVOS account; UGVOS decides what it shows.
+        $ugvos = fn (string $path) => config('ugvos.base_url').'/dashboard/'.$path;
+        $links = [
+            Action::make('openInUgvos')->label('Check admission in UGVOS')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
+                ->visible(fn (Record $record) => filled(config('ugvos.base_url')) && ! $record->missing_at)
+                ->url(fn (Record $record) => $ugvos('admissions/'.rawurlencode($record->ugvos_application_id)), shouldOpenInNewTab: true),
+            Action::make('openLedger')->label('Check fees in UGVOS')->icon(Heroicon::OutlinedArrowTopRightOnSquare)->color('gray')
+                ->visible(fn (Record $record) => filled(config('ugvos.base_url')) && filled($record->ugvos_student_id))
+                ->url(fn (Record $record) => $ugvos('students/ledger?'.http_build_query(['search' => $record->ugvos_student_id])), shouldOpenInNewTab: true),
+        ];
+
+        return array_merge($links, array_map(fn (Action $action) => $action->authorize(fn (Record $record) => AdmissionIntegrationResource::canReview($record)), [
             Action::make('confirmMatch')->label('Confirm a match')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                 // Never for an unmatched admission: there is no lead to credit.
                 ->visible(fn (Record $record) => match ($record->match_status) {
@@ -79,7 +90,7 @@ class ViewAdmission extends ViewRecord
                 ->schema(fn () => [$remark()])
                 ->action(fn (Record $record, array $data) => $this->attempt('Remark added', fn (AdmissionAttribution $service) => $service
                     ->remark($record, auth()->user(), $data['remarks']))),
-        ]);
+        ]));
     }
 
     private function attempt(string $done, Closure $work): void

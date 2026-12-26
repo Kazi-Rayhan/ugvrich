@@ -27,7 +27,7 @@ class PrAdmissionMapping extends Model
     public const ATTENTION = 'attention';
 
     public const ATTRIBUTION_STATUSES = [
-        self::ATTRIBUTED => 'Waiting for admission',
+        self::ATTRIBUTED => 'Admission not complete',
         self::ELIGIBLE => 'Incentive eligible',
         self::ATTENTION => 'Admission reversed',
     ];

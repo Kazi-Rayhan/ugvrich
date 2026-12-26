@@ -143,7 +143,7 @@ class AdmissionIntegrationResource extends Resource
             ->filters([
                 SelectFilter::make('application_status')->label('Admission')
                     ->options(collect(Record::APPLICATION_STATUSES)->mapWithKeys(fn (string $status) => [$status => ucfirst($status)])->all()),
-                SelectFilter::make('attribution')->label('Incentive')->options(PrAdmissionMapping::ATTRIBUTION_STATUSES)
+                SelectFilter::make('attribution')->label('PR reward')->options(PrAdmissionMapping::ATTRIBUTION_STATUSES)
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null,
                         fn (Builder $query, string $status) => $query->whereHas('mapping', fn (Builder $mapping) => $mapping->where('attribution_status', $status)))),
             ])
@@ -182,14 +182,30 @@ class AdmissionIntegrationResource extends Resource
                     ->formatStateUsing(fn (string $state, Record $record) => $record->mapping->verified_at
                         ? 'Confirmed'.($record->mapping->verifier ? ' by '.$record->mapping->verifier->name : '').' on '.$record->mapping->verified_at->format('j M Y')
                         : 'Exact, linked automatically'),
-                TextEntry::make('mapping.attribution_status')->label('Incentive')->badge()
+                TextEntry::make('mapping.attribution_status')->label('PR reward')->badge()
                     ->visible(fn (Record $record) => $record->mapping !== null)
                     ->formatStateUsing(fn (string $state) => PrAdmissionMapping::ATTRIBUTION_STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => static::attributionColor($state)),
-                TextEntry::make('waiting')->label('Still needed')->columnSpan(3)->listWithLineBreaks()->bulleted()
-                    ->visible(fn (Record $record) => $record->mapping?->attribution_status === PrAdmissionMapping::ATTRIBUTED)
-                    ->state(fn (Record $record) => app(AdmissionAttribution::class)->missingConditions($record, $record->mapping->lead)),
             ]),
+
+            Section::make('Before the PR gets the reward')->columnSpanFull()
+                ->description(fn (Record $record) => match ($record->mapping?->attribution_status) {
+                    PrAdmissionMapping::ELIGIBLE => 'Everything was complete. Next: someone verifies the lead under PR leads, and that adds the reward.',
+                    PrAdmissionMapping::ATTENTION => 'The admission was rejected, cancelled or removed in UGVOS, or is no longer approved. Check it there.',
+                    default => 'All of these come from UGVOS and are read again at every synchronization. When all are complete, the lead can be verified under PR leads.',
+                })
+                ->visible(fn (Record $record) => $record->mapping !== null)
+                ->schema([
+                    RepeatableEntry::make('conditions')->hiddenLabel()
+                        ->state(fn (Record $record) => static::conditionRows($record))
+                        ->table([TableColumn::make('What is needed'), TableColumn::make('In UGVOS now'), TableColumn::make('Result')])
+                        ->schema([
+                            TextEntry::make('need'), TextEntry::make('now'),
+                            TextEntry::make('result')->badge()->color(fn (string $state) => match ($state) {
+                                'Complete' => 'success', 'Not yet' => 'warning', default => 'gray'
+                            }),
+                        ]),
+                ]),
 
             Section::make('Applicant in UGVOS')->columns(3)->columnSpanFull()->schema([
                 TextEntry::make('applicant_name')->label('Name')->placeholder('Not given'),
@@ -259,6 +275,18 @@ class AdmissionIntegrationResource extends Resource
                 },
             'confidence' => ucfirst($candidate['confidence']).($candidate['taken'] ? '; linked to another admission' : ''),
         ])->all();
+    }
+
+    /** @return list<array{need: string, now: string, result: string}> */
+    private static function conditionRows(Record $record): array
+    {
+        return array_map(fn (array $condition) => [
+            'need' => $condition['need'],
+            'now' => $condition['now'],
+            'result' => match ($condition['met']) {
+                true => 'Complete', false => 'Not yet', null => 'Waits for the admission date'
+            },
+        ], app(AdmissionAttribution::class)->conditions($record, $record->mapping->lead));
     }
 
     /** Not linked yet: a person has to decide. */

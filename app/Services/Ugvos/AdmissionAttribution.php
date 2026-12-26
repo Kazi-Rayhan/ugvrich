@@ -163,17 +163,36 @@ class AdmissionAttribution
      */
     public function missingConditions(Record $record, AffiliateLead $lead): array
     {
+        return array_column(array_filter($this->conditions($record, $lead), fn (array $condition) => $condition['met'] === false), 'missing');
+    }
+
+    /**
+     * Everything needed before the lead can be verified, and what UGVOS says now.
+     * "met" is null while it cannot be told yet.
+     *
+     * @return list<array{need: string, now: string, met: ?bool, missing: string}>
+     */
+    public function conditions(Record $record, AffiliateLead $lead): array
+    {
         $rules = config('ugvos.eligibility');
         $day = $record->admitted_on?->toDateString();
-        $ends = $lead->programmeRecord?->ends_on?->toDateString();
+        $ends = $lead->programmeRecord?->ends_on;
+        $condition = fn (string $need, string $now, ?bool $met, string $missing) => compact('need', 'now', 'met', 'missing');
 
-        return array_keys(array_filter([
-            'The admission is not approved in UGVOS.' => ! in_array($record->application_status, $rules['application_status'], true),
-            'The admission fee is not fully paid.' => ! in_array($record->payment_status, $rules['payment_status'], true),
-            'Nothing has been paid towards the first instalment.' => $rules['first_installment'] && ! $record->first_installment_paid,
-            'UGVOS has no admission date yet.' => $day === null || $day > now()->addDay()->toDateString(),
-            'The lead was not registered at least '.AffiliateLead::DAYS_BEFORE_ADMISSION.' day before the admission.' => $day !== null && $day < $lead->earliestAdmissionOn()->toDateString(),
-            'The admission is after the programme ended.' => $day !== null && $ends !== null && $day > $ends,
+        return array_values(array_filter([
+            $condition('Admission approved', ucfirst($record->application_status),
+                in_array($record->application_status, $rules['application_status'], true), 'The admission is not approved in UGVOS.'),
+            $condition('Admission fee paid in full', $record->payment_status ? ucfirst($record->payment_status) : 'No admission fee on the ledger yet',
+                in_array($record->payment_status, $rules['payment_status'], true), 'The admission fee is not fully paid.'),
+            $rules['first_installment'] ? $condition('Something paid towards the first instalment', $record->first_installment_paid ? 'Paid' : 'Nothing yet',
+                (bool) $record->first_installment_paid, 'Nothing has been paid towards the first instalment.') : null,
+            $condition('Admission date', $record->admitted_on?->format('j M Y') ?? 'Not set yet',
+                $day !== null && $day <= now()->addDay()->toDateString(), 'UGVOS has no admission date yet.'),
+            $condition('Lead registered at least '.AffiliateLead::DAYS_BEFORE_ADMISSION.' day before the admission', 'Registered on '.$lead->created_at->format('j M Y'),
+                $day === null ? null : $day >= $lead->earliestAdmissionOn()->toDateString(),
+                'The lead was not registered at least '.AffiliateLead::DAYS_BEFORE_ADMISSION.' day before the admission.'),
+            $ends ? $condition('Admission before the programme ends', 'Ends on '.$ends->format('j M Y'),
+                $day === null ? null : $day <= $ends->toDateString(), 'The admission is after the programme ended.') : null,
         ]));
     }
 

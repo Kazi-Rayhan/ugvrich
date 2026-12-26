@@ -272,6 +272,23 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $this->assertSame('automatic', Mapping::sole()->verification_status);
     }
 
+    public function test_the_page_shows_what_the_reward_waits_for_and_links_to_ugvos(): void
+    {
+        $lead = $this->lead();
+        $record = $this->record(['application_status' => 'approved', 'payment_status' => 'partial', 'admitted_on' => '2027-01-18']);
+        $this->match($record);
+        $this->actingAs($this->admin());
+        $page = fn () => Livewire::test(ViewAdmission::class, ['record' => $record->id]);
+
+        $page()->assertSee('Admission not complete')->assertSeeInOrder(['Approved', 'Complete', 'Partial', 'Not yet', 'Nothing yet', '18 Jan 2027'])
+            ->assertActionHasUrl('openInUgvos', "https://ugvos.test/dashboard/admissions/{$record->ugvos_application_id}")->assertActionHidden('openLedger');
+        $this->assertSame(['The admission fee is not fully paid.', 'Nothing has been paid towards the first instalment.'], $this->service()->missingConditions($record, $lead));
+
+        $record->update(['payment_status' => 'paid', 'first_installment_paid' => true, 'ugvos_student_id' => 'S 1']);
+        $this->match($record);
+        $page()->assertSee('Incentive eligible')->assertDontSee('Not yet')->assertActionHasUrl('openLedger', 'https://ugvos.test/dashboard/students/ledger?search=S+1');
+    }
+
     public function test_the_24_hours_do_not_touch_an_existing_link(): void
     {
         $lead = $this->lead();
@@ -851,7 +868,7 @@ class UgvosAdmissionIntegrationTest extends TestCase
 
         $mapping = Mapping::sole();
         $this->assertSame(['manual', 'verified', $admin->id], [$mapping->match_method, $mapping->verification_status, $mapping->verified_by]);
-        $page()->assertSee('Called the father')->assertSee('The admission is not approved in UGVOS.')->assertActionHidden('confirmMatch');
+        $page()->assertSee('Called the father')->assertSeeInOrder(['Before the PR gets the reward', 'Admission approved', 'Pending', 'Not yet', 'Waits for the admission date'])->assertActionHidden('confirmMatch');
 
         $page()->callAction('unlink', ['remarks' => 'Wrong person'])->assertHasNoActionErrors();
         $this->assertSame(0, Mapping::count());
