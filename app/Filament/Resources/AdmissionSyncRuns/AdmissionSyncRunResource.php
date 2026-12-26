@@ -97,7 +97,7 @@ class AdmissionSyncRunResource extends Resource
             ])
             ->filters([SelectFilter::make('status')->options(UgvosSyncLog::STATUSES)])
             ->recordUrl(fn (UgvosSyncLog $record) => static::getUrl('view', ['record' => $record]))
-            ->recordActions([static::retryAction()->button()->size('sm'), ViewAction::make()->button()->size('sm')])
+            ->recordActions([static::retryAction()->button()->size('sm'), ViewAction::make()->label('Details')->button()->size('sm')])
             ->emptyStateHeading('No synchronization yet')
             ->emptyStateDescription('Start one with "Sync now" under Admission Integration.');
     }

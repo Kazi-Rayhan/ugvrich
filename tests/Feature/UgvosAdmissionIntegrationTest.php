@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\AdmissionIntegration\Pages\ListAdmissions;
 use App\Filament\Resources\AdmissionIntegration\Pages\ViewAdmission;
 use App\Filament\Resources\AdmissionIntegration\Widgets\SyncProgress;
+use App\Filament\Resources\AdmissionSyncRuns\AdmissionSyncRunResource;
 use App\Filament\Resources\AdmissionSyncRuns\Pages\ViewAdmissionSyncRun;
 use App\Filament\Resources\AdmissionSyncRuns\RelationManagers\ItemsRelationManager;
 use App\Models\AdmissionMatchEvent;
@@ -571,9 +572,11 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $this->actingAs($this->admin());
         $this->fakeUgvosWith([$this->row(['application_status' => 'nonsense'])]);
 
-        Livewire::test(ListAdmissions::class)->callAction('sync');
+        $sync = Livewire::test(ListAdmissions::class)->callAction('sync');
         $run = UgvosSyncLog::sole();
-        Livewire::test(ListAdmissions::class)->assertActionDisabled('sync');
+        $sync->assertRedirect(AdmissionSyncRunResource::getUrl('view', ['record' => $run]));
+        // The progress is on the history and the run's page; the list only says that it is not finished.
+        $this->get('/admin/admission-integration')->assertSee('SYNC-0001 is not finished yet')->assertSee('Continue sync')->assertDontSee('Leads processed');
 
         $panel = Livewire::test(SyncProgress::class)->assertSee('Waiting to start')->assertSee('0%')->assertSeeHtml('wire:poll.1s')->assertSee('Keep this page open');
         // Without a queue: the panel's own poll does the work. Someone else is busy, so it only shows what is saved.
@@ -586,16 +589,24 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $panel->call('poll')->assertSee('Synchronization completed')->assertSee('100%')->assertDispatched('admissions-synced')
             ->assertDontSeeHtml('wire:poll.1s')->assertDontSee('secret-token');
 
-        $this->get('/admin/admission-sync-history')->assertOk()->assertSee($run->reference())->assertSee('Completed');
-        $this->get("/admin/admission-sync-history/{$run->id}")->assertOk()->assertSee('Retry failed leads');
+        $this->get('/admin/admission-sync-history')->assertOk()->assertSee($run->reference())->assertSee('Leads processed');
+        $this->get("/admin/admission-sync-history/{$run->id}")->assertOk()->assertSeeInOrder(['Leads processed', 'Run information', 'Started by']);
         Livewire::test(ItemsRelationManager::class, ['ownerRecord' => $run->fresh(), 'pageClass' => ViewAdmissionSyncRun::class])
-            ->assertSee($lead->reference)->assertSee('The selected application status is invalid.');
+            ->assertSee([$lead->reference, $lead->name, '017*****678', $lead->affiliate->user->name])->assertDontSee('01712345678')
+            ->assertSee('The selected application status is invalid.')->assertTableActionHidden('admission', UgvosSyncItem::firstWhere('affiliate_lead_id', $lead->id));
         Livewire::test(ViewAdmissionSyncRun::class, ['record' => $run->id])->callAction('retry');
         $this->assertSame(UgvosSyncLog::FETCHING, $run->fresh()->status);
+    }
 
-        // Long without a sign of life: the button works again.
-        $this->travel(3)->minutes();
-        Livewire::test(ListAdmissions::class)->assertActionEnabled('sync');
+    public function test_the_run_page_opens_the_admission_found_for_a_lead(): void
+    {
+        $this->lead(['father' => null]);
+        $this->actingAs($this->admin());
+        $this->fakeUgvosWith([$this->row()]);
+        $this->sync();
+        Livewire::test(ItemsRelationManager::class, ['ownerRecord' => UgvosSyncLog::sole(), 'pageClass' => ViewAdmissionSyncRun::class])
+            ->callTableAction('admission', UgvosSyncItem::sole())
+            ->assertRedirect('/admin/admission-integration/'.Record::sole()->id);
     }
 
     public function test_the_history_and_progress_need_the_same_permissions(): void

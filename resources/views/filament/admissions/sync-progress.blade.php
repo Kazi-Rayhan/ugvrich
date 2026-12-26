@@ -27,7 +27,7 @@
                             } }}
                         </h2>
                         <p>
-                            @if ($latest)<a href="{{ AdmissionSyncRunResource::getUrl('view', ['record' => $run]) }}">{{ $run->reference() }}</a>@else{{ $run->reference() }}@endif
+                            @if ($latest)<a href="{{ AdmissionSyncRunResource::getUrl('view', ['record' => $run]) }}">{{ $run->reference() }}: details</a>@else{{ $run->reference() }}@endif
                             · {{ ucfirst($run->sync_type) }}
                             @if ($run->started_at) · Started {{ $run->started_at->timezone('Asia/Dhaka')->format('j M, g:i a') }}@endif
                             @if ($run->duration()) · {{ $run->duration() }}@endif
@@ -104,7 +104,8 @@
         .sync-stages [data-state="done"] .sync-mark { border-color: #15803d; background: #15803d; color: #fff; }
         .sync-stages [data-state="current"] .sync-mark { border-color: #2563eb; color: #2563eb; }
         .sync-stages [data-state="failed"] .sync-mark { border-color: #b91c1c; background: #b91c1c; color: #fff; }
-        .sync-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .75rem 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgb(0 0 0 / .08); }
+        .sync-counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgb(0 0 0 / .08); }
+        @media (min-width: 48rem) { .sync-counts { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
         .sync-counts dt { font-size: .8125rem; color: #4b5563; }
         .sync-counts dd { font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
         .dark .sync-run { --tone: #60a5fa; border-color: rgb(255 255 255 / .1); background: #18181b; color: #f4f4f5; }
