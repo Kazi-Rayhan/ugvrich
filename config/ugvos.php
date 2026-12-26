@@ -3,8 +3,8 @@
 /*
  | UGVOS admission integration.
  |
- | RICH reads admissions from the UGVOS API in the background and matches
- | them to PR leads. Nothing is ever written to UGVOS.
+ | RICH asks UGVOS, in the background, for the admissions that carry its open
+ | leads' phone numbers, and matches them. Nothing is ever written to UGVOS.
  */
 
 return [
@@ -17,10 +17,10 @@ return [
         'enabled' => (bool) env('UGVOS_SYNC_ENABLED', false),
         // Minutes between runs, 1 to 59.
         'interval' => max(1, min(59, (int) env('UGVOS_SYNC_INTERVAL', 15))),
-        'per_page' => max(1, min(200, (int) env('UGVOS_SYNC_PER_PAGE', 100))),
-        // Applications submitted before this day are not fetched, so RICH holds no more
-        // personal data than matching needs. Empty: the day of the first PR lead.
-        'from' => env('UGVOS_SYNC_FROM'),
+        // Phone numbers in one request, 1 to 100 (UGVOS refuses more).
+        'phones_per_request' => max(1, min(100, (int) env('UGVOS_SYNC_PHONES', 100))),
+        // An admission may come weeks after the lead: an open lead is looked up again for this many days.
+        'lead_days' => max(1, (int) env('UGVOS_SYNC_LEAD_DAYS', 180)),
     ],
 
     // The programmes whose leads are UGVOS applicants (other universities are not in UGVOS).

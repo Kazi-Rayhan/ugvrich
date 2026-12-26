@@ -146,7 +146,7 @@ class AdmissionIntegrationResource extends Resource
                     ->label(fn (Record $record) => static::canReview() && in_array($record->match_status, [Record::PENDING, Record::CONFLICT], true) ? 'Review' : 'View details'),
             ])
             ->emptyStateHeading('No admissions here')
-            ->emptyStateDescription('Admissions appear after a synchronization with UGVOS.');
+            ->emptyStateDescription('Admissions with the phone number of an open PR lead appear after a synchronization with UGVOS.');
     }
 
     public static function infolist(Schema $schema): Schema

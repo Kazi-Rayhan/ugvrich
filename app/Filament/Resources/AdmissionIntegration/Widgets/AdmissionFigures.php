@@ -6,6 +6,7 @@ use App\Models\PrAdmissionMapping;
 use App\Models\UgvosAdmissionRecord as Record;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Livewire\Attributes\On;
 
 class AdmissionFigures extends StatsOverviewWidget
 {
@@ -14,6 +15,13 @@ class AdmissionFigures extends StatsOverviewWidget
     public static function canView(): bool
     {
         return (bool) auth()->user()?->allowedTo('viewAny', Record::class);
+    }
+
+    /** A run has just finished: count again. */
+    #[On('admissions-synced')]
+    public function synced(): void
+    {
+        $this->cachedStats = null;
     }
 
     protected function getStats(): array

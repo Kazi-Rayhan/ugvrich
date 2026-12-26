@@ -25,7 +25,13 @@ class SyncUgvosAdmissions implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
     public int $uniqueFor = 1800;
 
-    public function __construct(public string $type = UgvosSyncLog::SCHEDULED, public ?int $userId = null) {}
+    /** The run this job was queued for. A default, so jobs queued before it existed still load. */
+    public ?int $logId = null;
+
+    public function __construct(public string $type = UgvosSyncLog::SCHEDULED, public ?int $userId = null, ?int $logId = null)
+    {
+        $this->logId = $logId;
+    }
 
     /** @return list<int> */
     public function backoff(): array
@@ -42,7 +48,11 @@ class SyncUgvosAdmissions implements ShouldBeUniqueUntilProcessing, ShouldQueue
 
         $log = null;
         try {
-            $log = $sync->open($this->type, $this->userId);
+            $log = UgvosSyncLog::active()->latest('id')->first();
+            if ($log === null && $this->logId !== null) {
+                return; // Its run has been finished by another job.
+            }
+            $log ??= $sync->open($this->type, $this->userId);
             $complete = $sync->advance($log);
         } catch (UgvosApiException $error) {
             $log?->update(['error_summary' => $error->getMessage()]);
@@ -57,13 +67,13 @@ class SyncUgvosAdmissions implements ShouldBeUniqueUntilProcessing, ShouldQueue
         }
 
         if (! $complete) {
-            static::dispatch($this->type, $this->userId);
+            static::dispatch($this->type, $this->userId, $log->id);
         }
     }
 
     public function failed(?Throwable $error): void
     {
-        UgvosSyncLog::where('status', UgvosSyncLog::RUNNING)->get()->each->update([
+        UgvosSyncLog::active()->get()->each->update([
             'status' => UgvosSyncLog::FAILED,
             'completed_at' => now(),
             'error_summary' => $error instanceof UgvosApiException ? $error->getMessage() : 'The run stopped with an error ('.class_basename($error ?? 'unknown').'). See the application log.',

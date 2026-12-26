@@ -15,30 +15,26 @@ class UgvosClient
     }
 
     /**
-     * One page of admissions.
+     * The admissions with one of these phone numbers (01XXXXXXXXX), or with one
+     * of these application ids. UGVOS takes a limited number at a time.
      *
-     * @param  array<string, mixed>  $query
-     * @return array{data: list<array<string, mixed>>, meta: array{next_cursor: ?string, has_more: bool, last_synced_at: string}}
+     * @param  'phones'|'application_ids'  $by
+     * @param  list<string>  $values
+     * @return array{data: list<mixed>, meta: array{next_after: ?int, has_more: bool}}
      */
-    public function admissions(array $query): array
+    public function lookup(string $by, array $values, ?int $after = null): array
     {
-        $body = $this->get('admissions', array_filter($query, fn ($value) => $value !== null));
+        $body = $this->post('admissions/lookup', array_filter([$by => $values, 'after' => $after], fn ($value) => $value !== null));
 
-        if (! is_array($body['data'] ?? null) || ! is_string($body['meta']['last_synced_at'] ?? null)
-            || (($body['meta']['has_more'] ?? false) && ! is_string($body['meta']['next_cursor'] ?? null))) {
+        if (! is_array($body['data'] ?? null) || ! is_bool($body['meta']['has_more'] ?? null)
+            || ($body['meta']['has_more'] && ! is_int($body['meta']['next_after'] ?? null))) {
             throw new UgvosApiException('UGVOS sent an answer RICH cannot read.');
         }
 
         return $body;
     }
 
-    /** One application, or null when UGVOS no longer has it. */
-    public function admission(string $applicationId): ?array
-    {
-        return $this->get('admissions/'.rawurlencode($applicationId), [], missingIsNull: true)['data'] ?? null;
-    }
-
-    private function get(string $path, array $query, bool $missingIsNull = false): ?array
+    private function post(string $path, array $data): array
     {
         if (! $this->isConfigured()) {
             throw new UgvosApiException('Set UGVOS_API_BASE_URL and UGVOS_API_TOKEN first.');
@@ -52,22 +48,17 @@ class UgvosClient
         try {
             $response = Http::withToken(config('ugvos.token'))->acceptJson()->withoutRedirecting()
                 ->connectTimeout(5)->timeout(config('ugvos.timeout'))
-                ->get($url.'/api/v1/integrations/ugv-rich/'.$path, $query);
+                ->post($url.'/api/v1/integrations/ugv-rich/'.$path, $data);
         } catch (ConnectionException) {
             throw new UgvosApiException('UGVOS could not be reached.', temporary: true);
         }
 
         $body = $response->json();
 
-        // Only the API's own "not found": the whole API answers 404 while it is off.
-        if ($missingIsNull && $response->status() === 404 && ($body['success'] ?? null) === false) {
-            return null;
-        }
-
         if (! $response->ok() || ($body['success'] ?? null) !== true) {
             throw new UgvosApiException(match (true) {
                 $response->status() === 401 => 'UGVOS refused the API token.',
-                $response->status() === 404 => 'The admission API is not turned on in UGVOS.',
+                $response->status() === 404 => 'The admission lookup is not available in UGVOS: the API is off, or UGVOS has not been updated.',
                 default => 'UGVOS answered with status '.$response->status().'.',
             }, temporary: $response->serverError() || in_array($response->status(), [408, 429], true));
         }

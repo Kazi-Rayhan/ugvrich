@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Exceptions\UgvosApiException;
 use App\Filament\Resources\AdmissionIntegration\Pages\ListAdmissions;
 use App\Filament\Resources\AdmissionIntegration\Pages\ViewAdmission;
+use App\Filament\Resources\AdmissionIntegration\Widgets\SyncProgress;
+use App\Filament\Resources\AdmissionSyncRuns\Pages\ViewAdmissionSyncRun;
+use App\Filament\Resources\AdmissionSyncRuns\RelationManagers\ItemsRelationManager;
 use App\Jobs\SyncUgvosAdmissions;
 use App\Models\AdmissionMatchEvent;
 use App\Models\Affiliate;
@@ -15,6 +18,7 @@ use App\Models\Permission;
 use App\Models\PrAdmissionMapping as Mapping;
 use App\Models\Role;
 use App\Models\UgvosAdmissionRecord as Record;
+use App\Models\UgvosSyncItem;
 use App\Models\UgvosSyncLog;
 use App\Models\User;
 use App\Services\Ugvos\AdmissionAttribution;
@@ -29,6 +33,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 use Livewire\Livewire;
 use LogicException;
 use Tests\TestCase;
@@ -43,8 +48,9 @@ class UgvosAdmissionIntegrationTest extends TestCase
     {
         parent::setUp();
         $this->travelTo('2027-01-20 06:00:00');
-        config(['ugvos.base_url' => 'https://ugvos.test', 'ugvos.token' => 'secret-token', 'ugvos.sync.from' => '2027-01-01']);
+        config(['ugvos.base_url' => 'https://ugvos.test', 'ugvos.token' => 'secret-token']);
         Http::preventStrayRequests();
+        Sleep::fake();
     }
 
     // ---- Phones -------------------------------------------------------------
@@ -277,58 +283,149 @@ class UgvosAdmissionIntegrationTest extends TestCase
 
     // ---- Synchronization ----------------------------------------------------
 
-    public function test_a_run_reads_every_page_and_repeats_safely(): void
+    public function test_leads_are_taken_date_by_date_and_only_their_phones_are_sent(): void
+    {
+        config(['ugvos.sync.phones_per_request' => 2]);
+        // Registered out of order; three on one day, two of them with one number.
+        $this->lead(['phone' => '01811111111', 'name' => 'Late', 'created_at' => '2027-01-12 05:00:00']);
+        $first = $this->lead(['phone' => '+880 1712-345678', 'created_at' => '2027-01-10 05:00:00']);
+        $this->lead(['phone' => '01712345678', 'name' => 'Same Number', 'created_at' => '2027-01-10 06:00:00']);
+        $this->lead(['phone' => '01900000000', 'name' => 'Third', 'created_at' => '2027-01-10 07:00:00']);
+        // Not looked up: another programme, closed, already linked, too old.
+        $this->lead(['phone' => '01511111111', 'programme' => 'kingston-ambassador']);
+        $this->lead(['phone' => '01522222222', 'status' => AffiliateLead::CANCELLED]);
+        $this->lead(['phone' => '01533333333', 'created_at' => '2026-01-10 05:00:00']);
+        $this->fakeUgvosWith([$this->row()]);
+
+        $this->sync();
+        $this->assertSame([['01712345678'], ['01900000000'], ['01811111111']], $this->asked());
+
+        $run = UgvosSyncLog::sole();
+        $this->assertSame([UgvosSyncLog::COMPLETED, 4, 4, 2, 0], [$run->status, $run->total_records, $run->records_processed, $run->lead_dates, $run->lead_dates_left]);
+        $this->assertSame(1, $run->records_fetched);
+        // Two leads carry the number, so a person decides, as before.
+        $this->assertSame('conflict', $run->items()->firstWhere('affiliate_lead_id', $first->id)->status);
+    }
+
+    public function test_a_lead_finds_its_admission_and_repeating_adds_nothing(): void
     {
         $lead = $this->lead();
-        Http::fake(function (Request $request) {
-            $this->assertTrue($request->hasHeader('Authorization', 'Bearer secret-token'));
-
-            return isset($request['cursor'])
-                ? $this->page([$this->row(['application_id' => '2', 'phone' => '01900000000', 'applicant_name' => 'Mita', 'father_name' => 'Kamal'])])
-                : $this->page([$this->row(), ['application_id' => '9', 'application_status' => 'nonsense']], 'next');
-        });
-
+        $other = $this->lead(['phone' => '01900000000', 'name' => 'Mita']);
+        $this->fakeUgvosWith([$this->row()]);
         $this->sync();
-        $log = UgvosSyncLog::sole();
-        $this->assertSame([UgvosSyncLog::SUCCESS, 3, 2, 1, 1, 1], [$log->status, $log->records_fetched, $log->records_created, $log->records_invalid, $log->records_matched, $log->records_unmatched]);
-        $record = Record::firstWhere('ugvos_application_id', '1');
-        $this->assertSame(['01712345678', '2027-01-15 04:00:00'], [$record->normalized_phone, $record->submitted_at->toDateTimeString()]);
-        $this->assertSame($lead->id, $record->mapping->affiliate_lead_id);
 
+        $run = UgvosSyncLog::sole();
+        $this->assertSame([1, 1, 1, 0], [$run->records_fetched, $run->records_matched, $run->records_unmatched, $run->records_failed]);
+        $this->assertSame([$lead->id, '1'], [Mapping::sole()->affiliate_lead_id, Mapping::sole()->ugvos_application_id]);
+        $this->assertSame('No admission has this phone number yet.', $run->items()->firstWhere('affiliate_lead_id', $other->id)->message);
+        $this->assertSame('2027-01-15 04:00:00', Record::sole()->submitted_at->utc()->toDateTimeString());
+
+        // The linked lead is not looked up again; the open one is.
         $this->sync();
-        $again = UgvosSyncLog::latest('id')->first();
-        $this->assertSame([0, 0], [$again->records_created, $again->records_updated]);
-        $this->assertSame('2027-01-20T11:50:00+06:00', $again->updated_since); // ten minutes before the last run's end
-        $this->assertSame([2, 1, 1], [Record::count(), Mapping::count(), AdmissionMatchEvent::count()]);
+        $this->assertSame([['01712345678', '01900000000'], ['01900000000']], $this->asked());
+        $this->assertSame([1, 1, 1], [Record::count(), Mapping::count(), AdmissionMatchEvent::count()]);
+    }
+
+    public function test_an_admission_that_comes_later_is_found_by_a_later_run(): void
+    {
+        $lead = $this->lead();
+        $rows = [];
+        $this->fakeUgvos($rows);
+        $this->sync();
+        $this->assertSame('unmatched', UgvosSyncItem::sole()->status);
+
+        $rows[] = $this->row();
+        $this->travel(2)->hours();
+        $this->sync();
+        $this->assertSame($lead->id, Mapping::sole()->affiliate_lead_id);
+    }
+
+    public function test_scheduled_runs_leave_a_lead_alone_that_was_just_looked_up(): void
+    {
+        $lead = $this->lead(['created_at' => '2027-01-10 05:00:00']);
+        $this->lead(['phone' => '01900000000', 'created_at' => '2026-12-01 05:00:00']);
+        $this->fakeUgvosWith([]);
+        $scheduled = fn () => (new SyncUgvosAdmissions)->handle(app(AdmissionSync::class));
+
+        $scheduled();
+        $this->travel(10)->minutes();
+        $scheduled();
+        $this->assertCount(2, $this->asked());
+
+        // An edited lead does not wait.
+        $lead->update(['phone' => '01712345679']);
+        $scheduled();
+        $this->assertSame(['01712345679'], $this->asked()[2]);
+
+        // New leads after an hour, older ones after a day.
+        $this->travel(61)->minutes();
+        $scheduled();
+        $this->assertCount(4, $this->asked());
+        $this->travel(24)->hours();
+        $scheduled();
+        $this->assertCount(6, $this->asked());
+    }
+
+    public function test_the_other_matching_rules_still_decide(): void
+    {
+        $this->lead(['father' => null]);
+        $late = $this->lead(['phone' => '01900000000', 'name' => 'Mita', 'created_at' => '2027-01-16 05:00:00']);
+        $noPhone = $this->lead(['phone' => '0431-62345', 'name' => 'Nobody']);
+        $this->fakeUgvosWith([$this->row(), $this->row(['application_id' => '2', 'phone' => '1900000000', 'applicant_name' => 'Mita'])]);
+        $this->sync();
+
+        $run = UgvosSyncLog::sole();
+        $this->assertSame([0, 1, 1, 1], [$run->records_matched, $run->needReview(), $run->records_unmatched, $run->records_skipped]);
+        $this->assertStringContainsString('after the application', $run->items()->firstWhere('affiliate_lead_id', $late->id)->message);
+        $this->assertSame('skipped', $run->items()->firstWhere('affiliate_lead_id', $noPhone->id)->status);
+        $this->assertSame(0, Mapping::count());
     }
 
     public function test_an_older_copy_does_not_replace_a_newer_one(): void
     {
-        Http::fakeSequence()
-            ->pushResponse($this->page([$this->row(['student_id' => 'S-1', 'updated_at' => '2027-01-19T10:00:00+06:00'])]))
-            ->pushResponse($this->page([$this->row(['student_id' => null, 'updated_at' => '2027-01-18T10:00:00+06:00'])]));
+        $this->lead(['father' => null]);
+        $rows = [$this->row(['student_id' => 'S-1', 'updated_at' => '2027-01-19T10:00:00+06:00'])];
+        $this->fakeUgvos($rows);
         $this->sync();
+        $rows = [$this->row(['student_id' => null, 'updated_at' => '2027-01-18T10:00:00+06:00'])];
         $this->sync();
         $this->assertSame('S-1', Record::sole()->ugvos_student_id);
     }
 
-    public function test_a_lead_sent_after_the_copy_still_finds_its_admission(): void
+    public function test_linked_admissions_are_read_again_by_id(): void
     {
-        Http::fake(fn () => $this->page([$this->row()]));
-        $this->sync();
-        $this->assertSame(Record::UNMATCHED, Record::sole()->match_status);
-
         $lead = $this->lead();
-        $lead->forceFill(['updated_at' => now()])->saveQuietly();
-        $this->travel(1)->minutes();
+        $rows = [$this->row()];
+        $this->fakeUgvos($rows);
         $this->sync();
-        $this->assertSame(Record::MATCHED, Record::sole()->match_status);
+        $this->travel(1)->hours();
+
+        $rows = [$this->row(['application_status' => 'approved', 'student_id' => 'S-1', 'admitted_on' => '2027-01-18', 'payment_status' => 'paid', 'first_installment_paid' => true, 'updated_at' => '2027-01-20T12:30:00+06:00'])];
+        $this->sync();
+        $this->assertSame(['eligible', AffiliateLead::ADMITTED], [Mapping::sole()->attribution_status, $lead->fresh()->status]);
+        Http::assertSent(fn (Request $request) => $request->data() === ['application_ids' => ['1']]);
+
+        // Eligible ones once a day; gone from UGVOS, the link stays for a person to see.
+        $rows = [];
+        $this->travel(1)->hours();
+        $this->sync();
+        $this->assertNull(Record::sole()->missing_at);
+        $this->travel(25)->hours();
+        $this->sync();
+        $this->assertNotNull(Record::sole()->missing_at);
+        $this->assertSame('attention', Mapping::sole()->attribution_status);
+        $this->assertNotNull($lead->fresh());
     }
 
-    public function test_a_temporary_failure_is_tried_again_from_the_same_page(): void
+    public function test_a_temporary_failure_goes_on_with_the_same_date(): void
     {
-        Http::fakeSequence()->pushResponse($this->page([$this->row()], 'next'))->pushStatus(503)
-            ->pushResponse($this->page([$this->row(['application_id' => '2'])]));
+        $this->lead(['created_at' => '2027-01-10 05:00:00']);
+        $this->lead(['phone' => '01900000000', 'name' => 'Mita', 'created_at' => '2027-01-11 05:00:00']);
+        $this->lead(['phone' => '01811111111', 'name' => 'Last', 'created_at' => '2027-01-12 05:00:00']);
+        $down = true;
+        $this->fakeUgvosWith([$this->row()], function (Request $request) use (&$down) {
+            return $down && $request['phones'] === ['01900000000'] ? Http::response(null, 503) : null;
+        });
 
         try {
             $this->sync();
@@ -336,26 +433,44 @@ class UgvosAdmissionIntegrationTest extends TestCase
         } catch (UgvosApiException $error) {
             $this->assertTrue($error->temporary);
         }
-        $log = UgvosSyncLog::sole();
-        $this->assertSame([UgvosSyncLog::RUNNING, 'next'], [$log->status, $log->cursor]);
-        $this->assertStringNotContainsString('secret', $log->error_summary);
+        $run = UgvosSyncLog::sole();
+        $this->assertSame([UgvosSyncLog::FETCHING, '2027-01-11', 1, 2], [$run->status, $run->current_lead_date->toDateString(), $run->records_processed, $run->lead_dates_left]);
+        $this->assertStringNotContainsString('secret', $run->error_summary);
 
+        $down = false;
         $this->sync();
-        $this->assertSame(UgvosSyncLog::SUCCESS, UgvosSyncLog::sole()->status);
-        $this->assertSame(2, Record::count());
-        Http::assertSent(fn (Request $request) => ($request['cursor'] ?? null) === 'next');
+        $this->assertSame(UgvosSyncLog::COMPLETED, UgvosSyncLog::sole()->status);
+        $this->assertSame([['01712345678'], ['01900000000'], ['01900000000'], ['01811111111']], $this->asked());
     }
 
-    public function test_a_refused_token_ends_the_run_and_leaves_leads_alone(): void
+    public function test_a_refused_token_ends_the_run_and_a_retry_goes_on(): void
     {
         $lead = $this->lead();
-        Http::fake(fn () => Http::response(['success' => false], 401));
+        $refused = true;
+        $this->fakeUgvosWith([$this->row()], function () use (&$refused) {
+            return $refused ? Http::response(['success' => false], 401) : null;
+        });
         try {
             SyncUgvosAdmissions::dispatchSync();
         } catch (UgvosApiException) {
         }
-        $this->assertSame([UgvosSyncLog::FAILED, 'UGVOS refused the API token.'], [UgvosSyncLog::sole()->status, UgvosSyncLog::sole()->error_summary]);
+        $run = UgvosSyncLog::sole();
+        $this->assertSame([UgvosSyncLog::FAILED, 'UGVOS refused the API token.', 'fetching'], [$run->status, $run->error_summary, $run->stage]);
         $this->assertSame(AffiliateLead::PENDING, $lead->fresh()->status);
+
+        $refused = false;
+        app(AdmissionSync::class)->retry($run);
+        $this->sync();
+        $this->assertSame([UgvosSyncLog::COMPLETED, 1], [UgvosSyncLog::sole()->status, UgvosSyncLog::sole()->records_matched]);
+    }
+
+    public function test_a_long_answer_is_read_page_by_page(): void
+    {
+        $this->lead(['father' => null]);
+        Http::fake(fn (Request $request) => isset($request['after'])
+            ? $this->page([$this->row(['application_id' => '2', 'applicant_name' => 'Another'])]) : $this->page([$this->row()], 1));
+        $this->sync();
+        $this->assertSame([2, 2], [UgvosSyncLog::sole()->records_fetched, Record::count()]);
     }
 
     public function test_two_runs_never_overlap(): void
@@ -367,32 +482,133 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $lock->release();
     }
 
-    public function test_an_admission_deleted_in_ugvos_is_noticed_and_the_lead_stays(): void
-    {
-        $lead = $this->lead();
-        $deleted = false;
-        Http::fake(function (Request $request) use (&$deleted) {
-            return match (true) {
-                str_ends_with($request->url(), '/admissions/1') => Http::response(['success' => false], 404),
-                default => $this->page($deleted ? [] : [$this->row()]),
-            };
-        });
-        $this->sync();
-        $deleted = true;
-        $this->travel(25)->hours();
-        $this->sync();
-
-        $this->assertNotNull(Record::sole()->missing_at);
-        $this->assertSame('attention', Mapping::sole()->attribution_status);
-        $this->assertNotNull($lead->fresh());
-    }
-
     public function test_production_refuses_plain_http(): void
     {
         config(['ugvos.base_url' => 'http://ugvos.test']);
         $this->app->detectEnvironment(fn () => 'production');
         $this->expectExceptionMessage('https://');
-        app(UgvosClient::class)->admissions([]);
+        app(UgvosClient::class)->lookup('phones', ['01712345678']);
+    }
+
+    // ---- Progress and history -----------------------------------------------
+
+    public function test_a_run_counts_its_work_date_by_date(): void
+    {
+        $this->lead(['created_at' => '2027-01-10 05:00:00']);
+        $this->lead(['phone' => '01900000000', 'name' => 'Mita', 'created_at' => '2027-01-10 06:00:00']);
+        $this->lead(['phone' => '01811111111', 'name' => 'Last', 'created_at' => '2027-01-12 05:00:00']);
+        $this->fakeUgvosWith([$this->row()]);
+        $sync = app(AdmissionSync::class);
+        $run = $sync->open(UgvosSyncLog::MANUAL);
+        $this->assertSame([UgvosSyncLog::PENDING, 0, null], [$run->status, $run->percent(), $run->total_records]);
+
+        // No time at all: each job does one step, and says what it has done.
+        $seen = [];
+        do {
+            $done = $sync->advance($run, 0);
+            $saved = $run->fresh();
+            $seen[] = [$saved->status, $saved->current_lead_date->toDateString(), $saved->current_date_processed, $saved->records_processed, $saved->lead_dates_left, $saved->percent()];
+        } while (! $done && count($seen) < 10);
+        $this->assertSame([
+            ['matching', '2027-01-10', 2, 2, 1, 66],
+            ['matching', '2027-01-12', 1, 3, 0, 99],
+            ['completed', '2027-01-12', 1, 3, 0, 100],
+        ], $seen);
+    }
+
+    public function test_failed_leads_are_named_and_can_be_retried(): void
+    {
+        $lead = $this->lead();
+        $rows = [$this->row(['application_status' => 'nonsense'])];
+        $this->fakeUgvos($rows);
+        $this->sync();
+        $item = UgvosSyncItem::sole();
+        $this->assertSame(['failed', 'Application 1: The selected application status is invalid.'], [$item->status, $item->message]);
+        $this->assertTrue(UgvosSyncLog::sole()->canBeRetried());
+
+        // Sent well now, but matching breaks.
+        $rows = [$this->row()];
+        $rules = config('ugvos.matching.rules');
+        config(['ugvos.matching.rules' => null]);
+        app(AdmissionSync::class)->retry(UgvosSyncLog::sole());
+        $this->sync();
+        $this->assertStringContainsString('could not be matched', $item->fresh()->message);
+
+        config(['ugvos.matching.rules' => $rules]);
+        app(AdmissionSync::class)->retry(UgvosSyncLog::sole());
+        $this->sync();
+        $this->assertSame(['matched', 3, $lead->id], [$item->fresh()->status, $item->fresh()->attempts, Mapping::sole()->affiliate_lead_id]);
+        $this->assertNull(Record::sole()->failed_at);
+        $this->assertFalse(UgvosSyncLog::sole()->canBeRetried());
+    }
+
+    public function test_only_one_run_is_active_at_a_time(): void
+    {
+        $sync = app(AdmissionSync::class);
+        $run = $sync->open(UgvosSyncLog::MANUAL);
+        $this->assertTrue($sync->open(UgvosSyncLog::SCHEDULED)->is($run));
+
+        $old = UgvosSyncLog::create(['sync_type' => 'manual', 'status' => UgvosSyncLog::COMPLETED, 'records_failed' => 1]);
+        $old->items()->create(['affiliate_lead_id' => $this->lead()->id, 'lead_date' => '2027-01-10', 'status' => 'failed']);
+        try {
+            $sync->retry($old);
+            $this->fail('Two runs were active.');
+        } catch (DomainException $error) {
+            $this->assertStringContainsString('Another synchronization is running', $error->getMessage());
+        }
+
+        // A job left over from a finished run starts nothing new.
+        $run->update(['status' => UgvosSyncLog::COMPLETED]);
+        (new SyncUgvosAdmissions(logId: $run->id))->handle($sync);
+        $this->assertSame(2, UgvosSyncLog::count());
+    }
+
+    public function test_the_page_follows_a_run_and_the_history_opens_it(): void
+    {
+        Queue::fake();
+        $lead = $this->lead();
+        $this->lead(['phone' => '01900000000', 'name' => 'Mita', 'created_at' => '2027-01-12 05:00:00']);
+        $this->actingAs($this->admin());
+        $this->fakeUgvosWith([$this->row(['application_status' => 'nonsense'])]);
+
+        Livewire::test(ListAdmissions::class)->callAction('sync');
+        $run = UgvosSyncLog::sole();
+        Queue::assertPushed(SyncUgvosAdmissions::class, fn (SyncUgvosAdmissions $job) => $job->logId === $run->id);
+        Livewire::test(ListAdmissions::class)->assertActionDisabled('sync');
+
+        $panel = Livewire::test(SyncProgress::class)->assertSee('Waiting to start')->assertSee('0%')->assertSeeHtml('wire:poll.2s');
+        app(AdmissionSync::class)->advance($run, 0);
+        $panel->call('poll')->assertSee('Matching PR leads')->assertSeeHtmlInOrder(['Current lead date', '10 Jan 2027', '1 / 1 leads'])
+            ->assertSeeHtmlInOrder(['Leads processed', '1 / 2', 'Lead dates left', '1 / 2', 'Candidates from UGVOS', '<dd>1</dd>'])->assertNotDispatched('admissions-synced');
+        $this->sync();
+        $panel->call('poll')->assertSee('Synchronization completed')->assertSee('100%')->assertDispatched('admissions-synced')
+            ->assertDontSeeHtml('wire:poll.2s')->assertDontSee('secret-token');
+
+        $this->get('/admin/admission-sync-history')->assertOk()->assertSee($run->reference())->assertSee('Completed');
+        $this->get("/admin/admission-sync-history/{$run->id}")->assertOk()->assertSee('Retry failed leads');
+        Livewire::test(ItemsRelationManager::class, ['ownerRecord' => $run->fresh(), 'pageClass' => ViewAdmissionSyncRun::class])
+            ->assertSee($lead->reference)->assertSee('The selected application status is invalid.');
+        Livewire::test(ViewAdmissionSyncRun::class, ['record' => $run->id])->callAction('retry');
+        $this->assertSame(UgvosSyncLog::FETCHING, $run->fresh()->status);
+
+        // Long without a sign of life: the page says what to check, and the button works again.
+        $this->travel(3)->minutes();
+        Livewire::test(SyncProgress::class)->assertSee('queue worker');
+        Livewire::test(ListAdmissions::class)->assertActionEnabled('sync');
+    }
+
+    public function test_the_history_and_progress_need_the_same_permissions(): void
+    {
+        $run = UgvosSyncLog::create(['sync_type' => 'manual', 'status' => UgvosSyncLog::FAILED, 'error_summary' => 'UGVOS could not be reached.']);
+        $this->actingAs($this->staff([]));
+        $this->get('/admin/admission-sync-history')->assertForbidden();
+        $this->get("/admin/admission-sync-history/{$run->id}")->assertForbidden();
+        Livewire::test(SyncProgress::class)->assertForbidden();
+
+        // Looking on is not starting.
+        $this->actingAs($this->staff(['view_any_ugvos_admission_record']));
+        $this->get("/admin/admission-sync-history/{$run->id}")->assertOk()->assertSee('UGVOS could not be reached.');
+        Livewire::test(ViewAdmissionSyncRun::class, ['record' => $run->id])->assertActionHidden('retry');
     }
 
     // ---- Admin pages --------------------------------------------------------
@@ -511,11 +727,33 @@ class UgvosAdmissionIntegrationTest extends TestCase
         ];
     }
 
-    private function page(array $rows, ?string $next = null)
+    private function page(array $rows, ?int $next = null)
     {
-        return Http::response(['success' => true, 'data' => $rows, 'meta' => [
-            'next_cursor' => $next, 'has_more' => $next !== null, 'last_synced_at' => '2027-01-20T12:00:00+06:00',
-        ]]);
+        return Http::response(['success' => true, 'data' => $rows, 'meta' => ['next_after' => $next, 'has_more' => $next !== null]]);
+    }
+
+    /** UGVOS with these admissions: it returns only the ones asked for. $rows may change between runs. */
+    private function fakeUgvos(array &$rows, ?callable $before = null): void
+    {
+        Http::fake(function (Request $request) use (&$rows, $before) {
+            $this->assertSame(['POST', 'https://ugvos.test/api/v1/integrations/ugv-rich/admissions/lookup'], [$request->method(), $request->url()]);
+            $this->assertTrue($request->hasHeader('Authorization', 'Bearer secret-token'));
+
+            return ($before ? $before($request) : null) ?? $this->page(array_values(array_filter($rows, fn (array $row) => isset($request['phones'])
+                ? in_array(BangladeshPhone::normalize($row['phone']), $request['phones'], true)
+                : in_array($row['application_id'], $request['application_ids'], true))));
+        });
+    }
+
+    private function fakeUgvosWith(array $rows, ?callable $before = null): void
+    {
+        $this->fakeUgvos($rows, $before);
+    }
+
+    /** @return list<list<string>> the phone numbers of each request, in order */
+    private function asked(): array
+    {
+        return Http::recorded(fn (Request $request) => isset($request['phones']))->map(fn (array $pair) => $pair[0]['phones'])->values()->all();
     }
 
     private function match(Record $record): string
@@ -527,7 +765,7 @@ class UgvosAdmissionIntegrationTest extends TestCase
 
     private function sync(): void
     {
-        (new SyncUgvosAdmissions)->handle(app(AdmissionSync::class));
+        (new SyncUgvosAdmissions(UgvosSyncLog::MANUAL))->handle(app(AdmissionSync::class));
     }
 
     private function service(): AdmissionAttribution

@@ -54,6 +54,32 @@ introduced, tighten that method first.
 
 ---
 
+## Admission synchronization (UGVOS)
+
+**Sync now** and the schedule only queue a job (`SyncUgvosAdmissions`); a queue worker does the work in pieces of
+under a minute. Nothing moves without a worker, and the page says so after two minutes.
+
+RICH's open leads drive the run, one registration date at a time from the earliest: UGVOS is asked only for the
+admissions with their phone numbers (`POST admissions/lookup`, at most 100 numbers a request). An open lead is looked up
+for `UGVOS_SYNC_LEAD_DAYS` (180) days. UGVOS and RICH must be updated together: RICH needs the lookup endpoint.
+
+Production needs one permanent worker, for example with Supervisor (adjust the path and user):
+
+```ini
+[program:ugvrich-queue]
+command=php /var/www/ugvrich/artisan queue:work --sleep=3 --tries=3 --timeout=85 --max-time=3600
+user=www-data
+autostart=true
+autorestart=true
+stopwaitsecs=100
+stdout_logfile=/var/www/ugvrich/storage/logs/queue.log
+```
+
+and the scheduler in cron: `* * * * * php /var/www/ugvrich/artisan schedule:run >> /dev/null 2>&1`.
+Run `php artisan queue:restart` after every deployment. Keep `DB_QUEUE_RETRY_AFTER` (90) above the job's 85-second timeout.
+
+---
+
 ## The public site
 
 | Route                          | Page                                                                |
