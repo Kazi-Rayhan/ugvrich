@@ -58,8 +58,12 @@ introduced, tighten that method first.
 
 **Sync now** takes the open PR leads one by one, the earliest first: it asks UGVOS for the admissions with the lead's
 phone number (`POST admissions/lookup`) and compares the other details by the matching rules. The open page does the
-work, so no queue worker is needed; closed in between, the run goes on when the page is opened again. An open lead is
+work, so no queue worker is needed; closed in between, the run goes on when the page is opened again. A lead must
+have been registered at least 24 hours before the application, so one younger than that is not looked up yet. An open lead is
 looked up for `UGVOS_SYNC_LEAD_DAYS` (180) days. UGVOS must have the lookup endpoint.
+
+`php artisan ugvos:lead-times --utc-before="2026-12-26 18:30"` is a dry run of that rule: it lists leads saved while RICH
+still ran on UTC (six hours early) and the admissions a rematch would change. Look at it before `ugvos:rematch`.
 
 `php artisan ugvos:sync` does the same without a browser. To run it every `UGVOS_SYNC_INTERVAL` minutes, set
 `UGVOS_SYNC_ENABLED=true` and have cron call `php artisan schedule:run` every minute.

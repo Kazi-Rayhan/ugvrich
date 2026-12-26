@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
  * Decides which PR lead an admission came from (rules in config/ugvos.php).
  *
  * An admission is linked by itself only when one lead, and no other, has the
- * same phone, full name and father's name and was registered before the
- * application. Everything less certain goes to a person; an existing link is
+ * same phone, full name and father's name and was registered at least 24 hours
+ * before the application. Everything less certain goes to a person; an existing link is
  * never changed here.
  */
 class AdmissionMatcher
@@ -44,16 +44,41 @@ class AdmissionMatcher
             return Record::MATCHED;
         }
 
+        $decision = $this->decide($record, $automatic);
+        if ($decision['status'] === Record::UNMATCHED) {
+            return $this->settle($record, Record::UNMATCHED, $decision['reason']);
+        }
+        if ($decision['status'] !== Record::MATCHED) {
+            return $this->askForReview($record, $decision['status'], $decision['reason'], $decision['candidates']);
+        }
+
+        // Checked again under a lock; if someone linked either side meanwhile, a person decides.
+        if (! $this->attribution->linkAutomatically($record, $decision['candidates']->first()['lead'])) {
+            return $this->askForReview($record, Record::CONFLICT, 'lead_taken', $decision['candidates']);
+        }
+
+        return Record::MATCHED;
+    }
+
+    /**
+     * What the rules say about an admission that is not linked. Changes nothing.
+     *
+     * @return array{status: string, reason: ?string, candidates: Collection}
+     */
+    public function decide(Record $record, bool $automatic = true): array
+    {
+        $answer = fn (string $status, ?string $reason, ?Collection $candidates = null) => ['status' => $status, 'reason' => $reason, 'candidates' => $candidates ?? collect()];
+
         if ($record->isStopped()) {
-            return $this->settle($record, Record::UNMATCHED, 'The application was rejected, cancelled or removed.');
+            return $answer(Record::UNMATCHED, 'The application was rejected, cancelled or removed.');
         }
 
         $all = $this->candidates($record);
-        // A lead registered after the application did not bring the applicant.
-        $candidates = $all->where('timing', '!=', 'after')->values();
+        // A lead registered after the application, or hardly before it, did not bring the applicant.
+        $candidates = $all->where('timing', '!=', 'late')->values();
 
         if ($candidates->isEmpty()) {
-            return $this->settle($record, Record::UNMATCHED, $all->isEmpty() ? null : 'A PR lead matches, but it was registered after the application.');
+            return $answer(Record::UNMATCHED, $all->isEmpty() ? null : 'A PR lead matches, but it was not registered at least 24 hours before the application.');
         }
 
         // A name and programme alone say little once a better match is there.
@@ -69,7 +94,7 @@ class AdmissionMatcher
             default => null,
         };
         if ($conflict) {
-            return $this->askForReview($record, Record::CONFLICT, $conflict, $candidates);
+            return $answer(Record::CONFLICT, $conflict, $candidates);
         }
 
         $reason = match (true) {
@@ -82,16 +107,23 @@ class AdmissionMatcher
             ! $automatic || filled($record->review()->first()?->rejected_lead_ids) => 'after_rejection',
             default => null,
         };
-        if ($reason) {
-            return $this->askForReview($record, Record::PENDING, $reason, $candidates);
-        }
 
-        // Checked again under a lock; if someone linked either side meanwhile, a person decides.
-        if (! $this->attribution->linkAutomatically($record, $best['lead'])) {
-            return $this->askForReview($record, Record::CONFLICT, 'lead_taken', $candidates);
-        }
+        return $answer($reason ? Record::PENDING : Record::MATCHED, $reason, $candidates);
+    }
 
-        return Record::MATCHED;
+    /**
+     * A matcher that supposes other registration times, for a dry run: use only
+     * its decide(). The leads are changed in memory and must not be saved.
+     *
+     * @param  callable(AffiliateLead): void  $change
+     */
+    public function supposing(callable $change): self
+    {
+        $matcher = new self($this->attribution);
+        $matcher->leads = $matcher->loadLeads();
+        collect($matcher->leads)->flatten(2)->unique(fn (AffiliateLead $lead) => spl_object_id($lead))->each($change);
+
+        return $matcher;
     }
 
     /**
@@ -129,13 +161,13 @@ class AdmissionMatcher
             ->sortBy(fn (array $c) => $order[$c['rule']])->values();
     }
 
-    /** Whether the lead was registered before the application: "before", "after" or "unknown". */
+    /** Whether the lead was registered at least 24 hours before the application: "before", "late" or "unknown". */
     public static function timing(Record $record, AffiliateLead $lead): string
     {
         return match (true) {
             $record->submitted_at === null || $lead->created_at === null => 'unknown',
-            $lead->created_at->lt($record->submitted_at) => 'before',
-            default => 'after',
+            $lead->isADayBefore($record->submitted_at) => 'before',
+            default => 'late',
         };
     }
 

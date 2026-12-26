@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  */
 class AdmissionAttribution
 {
+    public const TOO_LATE = 'This lead was not registered at least 24 hours before the application, so it cannot be credited.';
+
     /** Returns false when either side has been linked meanwhile. */
     public function linkAutomatically(Record $record, AffiliateLead $lead): bool
     {
@@ -166,8 +168,8 @@ class AdmissionAttribution
                 || in_array($lead->status, [AffiliateLead::NOT_CONFIRMED, AffiliateLead::CANCELLED], true)) {
                 throw new DomainException('This lead cannot be linked: it is closed or belongs to another programme.');
             }
-            if (AdmissionMatcher::timing($record, $lead) === 'after') {
-                throw new DomainException('This lead was registered after the application was submitted, so it cannot be credited.');
+            if (AdmissionMatcher::timing($record, $lead) === 'late') {
+                throw new DomainException(self::TOO_LATE);
             }
 
             $mapping = Mapping::create([

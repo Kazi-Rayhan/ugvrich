@@ -29,7 +29,14 @@ class ViewAdmission extends ViewRecord
     {
         $remark = fn () => Textarea::make('remarks')->label('Remark for the audit log')->required()->maxLength(1000)->rows(3);
         $lead = fn (bool $linkable) => Select::make('lead')->label('PR lead')->required()->native(false)
-            ->options(fn (Record $record) => AdmissionIntegrationResource::leadOptions($record, $linkable));
+            ->options(fn (Record $record) => AdmissionIntegrationResource::leadOptions($record, $linkable))
+            // The service refuses it as well; this says why next to the field.
+            ->rule(fn (Record $record) => function (string $attribute, mixed $value, Closure $fail) use ($record, $linkable): void {
+                $lead = $linkable ? AffiliateLead::find($value) : null;
+                if ($lead && AdmissionMatcher::timing($record, $lead) === 'late') {
+                    $fail(AdmissionAttribution::TOO_LATE);
+                }
+            });
         $unlinked = fn (bool $linkable) => fn (Record $record) => ! $record->mapping()->exists()
             && AdmissionIntegrationResource::leadOptions($record, $linkable) !== [];
 

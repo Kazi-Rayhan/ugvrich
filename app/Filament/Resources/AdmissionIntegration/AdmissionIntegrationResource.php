@@ -255,7 +255,7 @@ class AdmissionIntegrationResource extends Resource
             'program' => $cell($candidate['lead']->interest, $candidate['compared']['program']),
             'registered' => $candidate['lead']->created_at->timezone('Asia/Dhaka')->format('j M Y, g:i a')
                 .match ($candidate['timing']) {
-                    'before' => ' (before the application)', 'after' => ' (after the application: cannot be credited)', default => ''
+                    'before' => ' (at least 24 hours before the application)', 'late' => ' (not 24 hours before the application: cannot be credited)', default => ''
                 },
             'confidence' => ucfirst($candidate['confidence']).($candidate['taken'] ? '; linked to another admission' : ''),
         ])->all();
@@ -297,12 +297,13 @@ class AdmissionIntegrationResource extends Resource
         return $names->isEmpty() ? null : $names->implode(', ').' (suggested)';
     }
 
-    /** The leads a person may still choose for this admission. */
+    /** The leads a person may still choose for this admission. One registered too late is listed, and refused with the reason. */
     public static function leadOptions(Record $record, bool $linkable): array
     {
         return app(AdmissionMatcher::class)->candidates($record)
-            ->reject(fn (array $candidate) => $linkable && ($candidate['taken'] || $candidate['timing'] === 'after'))
-            ->mapWithKeys(fn (array $candidate) => [$candidate['lead']->id => $candidate['lead']->reference.' · '.$candidate['lead']->name.' · '.$candidate['lead']->affiliate->user->name])
+            ->reject(fn (array $candidate) => $linkable && $candidate['taken'])
+            ->mapWithKeys(fn (array $candidate) => [$candidate['lead']->id => $candidate['lead']->reference.' · '.$candidate['lead']->name.' · '.$candidate['lead']->affiliate->user->name
+                .($linkable && $candidate['timing'] === 'late' ? ' (registered too late)' : '')])
             ->all();
     }
 

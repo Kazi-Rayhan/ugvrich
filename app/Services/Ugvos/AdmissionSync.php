@@ -214,6 +214,8 @@ class AdmissionSync
                 ->whereIn('programme', config('ugvos.programmes'))
                 ->whereIn('status', AffiliateLead::OPEN)
                 ->where('affiliate_leads.created_at', '>=', now()->subDays(config('ugvos.sync.lead_days'))->startOfDay())
+                // No application can be a day younger than a lead this new; it is looked up tomorrow.
+                ->where('affiliate_leads.created_at', '<=', now()->subHours(24 * AffiliateLead::DAYS_BEFORE_ADMISSION))
                 ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('pr_admission_mappings')
                     ->whereColumn('pr_admission_mappings.affiliate_lead_id', 'affiliate_leads.id'))
                 ->when($log->sync_type === UgvosSyncLog::SCHEDULED, fn ($query) => $query->whereNotExists($this->lookedUpLately(...)))

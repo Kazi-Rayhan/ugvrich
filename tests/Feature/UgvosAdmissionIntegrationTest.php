@@ -23,6 +23,7 @@ use App\Models\User;
 use App\Services\Ugvos\AdmissionAttribution;
 use App\Services\Ugvos\AdmissionMatcher;
 use App\Services\Ugvos\AdmissionSync;
+use App\Services\Ugvos\LeadTimeReport;
 use App\Services\Ugvos\UgvosClient;
 use App\Support\BangladeshPhone;
 use DomainException;
@@ -30,6 +31,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Livewire\Livewire;
@@ -130,7 +132,7 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $record = $this->record();
         $late = $this->lead(['created_at' => '2027-01-16 00:00:00']);
         $this->assertSame(Record::UNMATCHED, $this->match($record));
-        $this->assertStringContainsString('after the application', $record->fresh()->match_note);
+        $this->assertStringContainsString('at least 24 hours before', $record->fresh()->match_note);
 
         $late->delete();
         $this->lead(['programme' => 'kingston-ambassador']);
@@ -196,11 +198,106 @@ class UgvosAdmissionIntegrationTest extends TestCase
         Mapping::sole()->replicate()->fill(['affiliate_lead_id' => $second->id])->save();
     }
 
+    public function test_a_lead_must_be_24_hours_older_than_the_application(): void
+    {
+        // Bangladesh time, as the application runs on. The last two have a date only: the day before is enough.
+        foreach ([
+            ['2027-01-14 10:00:00', '2027-01-15 10:00:00', Record::MATCHED],
+            ['2027-01-14 09:59:00', '2027-01-15 10:00:00', Record::MATCHED],
+            ['2027-01-14 10:00:01', '2027-01-15 10:00:00', Record::UNMATCHED],
+            ['2027-01-14 10:01:00', '2027-01-15 10:00:00', Record::UNMATCHED],
+            ['2027-01-15 11:00:00', '2027-01-15 10:00:00', Record::UNMATCHED],
+            ['2027-01-15 09:00:00', '2027-01-15 10:00:00', Record::UNMATCHED],
+            ['2027-01-14 23:00:00', '2027-01-15 00:00:00', Record::MATCHED],
+            ['2027-01-15 00:00:00', '2027-01-15 00:00:00', Record::UNMATCHED],
+        ] as [$registered, $applied, $expected]) {
+            AffiliateLead::query()->delete();
+            Record::query()->delete();
+            $this->lead(['created_at' => $registered]);
+            $this->assertSame($expected, $this->match($this->record(['submitted_at' => $applied])), "$registered, $applied");
+        }
+    }
+
+    public function test_a_lead_of_today_is_not_looked_up_yet(): void
+    {
+        $this->lead(['created_at' => now()->subHours(23)]);
+        $this->fakeUgvosWith([]);
+        $this->sync();
+        $this->assertSame([], $this->asked());
+
+        $this->travel(1)->hours();
+        $this->sync();
+        $this->assertSame([['01712345678']], $this->asked());
+    }
+
     public function test_a_late_lead_cannot_be_confirmed_by_hand(): void
     {
-        $lead = $this->lead(['created_at' => '2027-01-16 00:00:00']);
+        $lead = $this->lead(['created_at' => '2027-01-14 04:01:00']); // 23 hours 59 minutes
+        $record = $this->record();
+        $this->match($record);
+        $this->actingAs($this->admin());
+
+        // The form says why, and the service refuses it whoever asks.
+        Livewire::test(ViewAdmission::class, ['record' => $record->id])->assertSee('not registered at least 24 hours before the application')
+            ->callAction('confirmMatch', ['lead' => $lead->id, 'remarks' => 'please'])
+            ->assertHasActionErrors(['lead' => AdmissionAttribution::TOO_LATE]);
+        $this->assertSame(0, Mapping::count());
         $this->expectException(DomainException::class);
-        $this->service()->confirm($this->record(), $lead, $this->admin(), 'please');
+        $this->service()->confirm($record, $lead, auth()->user(), 'please');
+    }
+
+    public function test_the_24_hours_do_not_touch_an_existing_link(): void
+    {
+        $lead = $this->lead();
+        $record = $this->record();
+        $this->match($record);
+        $before = Mapping::sole()->getAttributes();
+
+        $lead->forceFill(['created_at' => '2027-01-15 03:00:00'])->saveQuietly();
+        app(AdmissionSync::class)->rematchAll();
+        $this->assertSame(Record::MATCHED, $this->match($record->fresh()));
+        $this->assertSame($before, Mapping::sole()->getAttributes());
+    }
+
+    public function test_ugvos_times_are_compared_in_bangladesh_time(): void
+    {
+        $this->assertSame('Asia/Dhaka', config('app.timezone'));
+        // 04:00 UTC is 10:00 in Bangladesh: no six hours more or less.
+        $this->fakeUgvosWith([$this->row(['submitted_at' => '2027-01-15T04:00:00+00:00'])]);
+        $lead = $this->lead(['created_at' => '2027-01-14 10:01:00']);
+        $this->sync();
+        $this->assertSame('2027-01-15 10:00:00', Record::sole()->submitted_at->toDateTimeString());
+        $this->assertSame('unmatched', UgvosSyncItem::sole()->status);
+
+        $lead->forceFill(['created_at' => '2027-01-14 10:00:00', 'updated_at' => now()->addMinute()])->saveQuietly();
+        $this->sync();
+        $this->assertSame($lead->id, Mapping::sole()->affiliate_lead_id);
+    }
+
+    public function test_the_dry_run_shows_old_lead_times_and_changes_nothing(): void
+    {
+        // Saved in UTC before the change on 14 January, 6 pm: really 11:00, so 23 hours before.
+        $old = $this->lead(['created_at' => '2027-01-14 05:00:00']);
+        $new = $this->lead(['created_at' => '2027-01-14 18:30:00', 'phone' => '01811111111', 'name' => 'Mita']);
+        $record = $this->record(['submitted_at' => '2027-01-15 10:00:00']);
+        // Linked before, although really too late.
+        $linked = $this->lead(['created_at' => '2027-01-13 05:00:00', 'phone' => '01900000000', 'name' => 'Rina']);
+        $this->match($this->record(['submitted_at' => '2027-01-14 08:00:00', 'normalized_phone' => '01900000000', 'applicant_name' => 'Rina']));
+        $all = fn () => array_map(fn (string $table) => DB::table($table)->orderBy('id')->get()->toJson(),
+            ['affiliate_leads', 'ugvos_admission_records', 'pr_admission_mappings', 'admission_match_reviews', 'admission_match_events']);
+        $before = $all();
+
+        $report = app(LeadTimeReport::class)->make(now()->setDateTime(2027, 1, 14, 18, 0));
+        $this->assertSame([[$old->reference, '2027-01-14 05:00:00', '2027-01-14 11:00:00'], [$linked->reference, '2027-01-13 05:00:00', '2027-01-13 11:00:00']],
+            array_map(fn (array $row) => array_slice($row, 0, 3), $report['leads']));
+        $this->assertNotContains($new->reference, array_column($report['leads'], 0));
+        $this->assertSame([[$record->ugvos_application_id, '2027-01-15 10:00:00', 'Unmatched', Record::MATCH_STATUSES['matched'], 'Unmatched', $old->reference]], $report['admissions']);
+        $this->assertSame(['24 hours or more', 'less than 24 hours'], array_slice($report['linked'][0], 3));
+
+        $this->artisan('ugvos:lead-times', ['--utc-before' => '2027-01-14 18:00'])->expectsOutputToContain('Dry run: nothing is changed.')->assertSuccessful();
+        $this->artisan('ugvos:lead-times')->expectsOutputToContain('Without --utc-before')->assertSuccessful();
+        $this->artisan('ugvos:lead-times', ['--utc-before' => 'soonish?'])->assertFailed();
+        $this->assertSame($before, $all());
     }
 
     public function test_a_final_paid_admission_moves_the_lead_on_but_pays_nothing(): void
@@ -372,7 +469,7 @@ class UgvosAdmissionIntegrationTest extends TestCase
 
         $run = UgvosSyncLog::sole();
         $this->assertSame([0, 1, 1, 1], [$run->records_matched, $run->needReview(), $run->records_unmatched, $run->records_skipped]);
-        $this->assertStringContainsString('after the application', $run->items()->firstWhere('affiliate_lead_id', $late->id)->message);
+        $this->assertStringContainsString('at least 24 hours before', $run->items()->firstWhere('affiliate_lead_id', $late->id)->message);
         $this->assertSame('skipped', $run->items()->firstWhere('affiliate_lead_id', $noPhone->id)->status);
         $this->assertSame(0, Mapping::count());
     }

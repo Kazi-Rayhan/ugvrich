@@ -108,6 +108,15 @@ class AffiliateLead extends Model
         return $digits === '' ? null : substr($digits, -11);
     }
 
+    /** Whether the lead was registered at least a day (24 hours) before this moment. */
+    public function isADayBefore(Carbon $moment): bool
+    {
+        // UGVOS knows only the date of some older applications: midnight then means "that day".
+        return $moment->isStartOfDay()
+            ? $this->earliestAdmissionOn()->lte($moment)
+            : $this->created_at->copy()->addHours(24 * self::DAYS_BEFORE_ADMISSION)->lte($moment);
+    }
+
     /** The earliest admission date this lead can count for: a day after it was registered. */
     public function earliestAdmissionOn(): Carbon
     {
