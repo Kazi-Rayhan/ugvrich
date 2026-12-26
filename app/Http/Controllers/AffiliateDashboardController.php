@@ -7,6 +7,7 @@ use App\Models\AffiliateEnrolment;
 use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
 use App\Models\AffiliateWithdrawal;
+use App\Support\PrServices;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +64,7 @@ class AffiliateDashboardController extends Controller
         return view('affiliate.dashboard.programmes', [
             'affiliate' => $this->affiliate($request),
             'programmes' => AffiliateProgramme::live()->topLevel()->with('liveChildren')->get(),
+            'serviceGroups' => PrServices::groups(),
         ]);
     }
 
@@ -88,6 +90,7 @@ class AffiliateDashboardController extends Controller
         return view('affiliate.dashboard.programme', [
             'affiliate' => $affiliate,
             'programme' => $programme,
+            'serviceGroups' => $programme->slug === AffiliateProgramme::CONSULTANCY ? PrServices::groups() : [],
         ]);
     }
 

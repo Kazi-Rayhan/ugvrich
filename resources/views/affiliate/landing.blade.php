@@ -25,21 +25,7 @@
         $functionGroups['consultancy'] ??= ['label' => __('affiliate.functions.consultancy'), 'icon' => 'people', 'items' => []];
         $functionGroups['consultancy']['items'][] = ['title' => $programme->title, 'text' => $programme->summary, 'url' => route('affiliate.programme', $programme->slug)];
     }
-    $categoryIcons = ['smart-ict-services' => 'code', 'smart-electrical-systems-automation-services' => 'bolt', 'smart-infrastructure-services' => 'building', 'smart-mechanical-automobile-services' => 'gear', 'language-services' => 'chat', 'business-advisory-income-tax-services' => 'chart'];
-    foreach ($services as $service) {
-        $slug = $service->category->slug;
-        $title = trans()->has('affiliate.service_cards.'.$service->slug.'.name') ? __('affiliate.service_cards.'.$service->slug.'.name') : $service->name;
-        $functionGroups[$slug] ??= [
-            'label' => trans()->has('affiliate.service_categories.'.$slug) ? __('affiliate.service_categories.'.$slug) : $service->category->name,
-            'icon' => $categoryIcons[$slug] ?? 'grid',
-            'items' => [],
-        ];
-        $functionGroups[$slug]['items'][] = [
-            'title' => $title,
-            'text' => trans()->has('affiliate.service_motivation.'.$service->slug) ? __('affiliate.service_motivation.'.$service->slug) : __('affiliate.service_list.service_description', ['service' => $title]),
-            'url' => route('affiliate.service-programme', $service),
-        ];
-    }
+    $functionGroups += $serviceGroups;
     $functionCount = collect($functionGroups)->sum(fn ($group) => count($group['items']));
 
     // Hero network: people around the PR, and the services they reach.

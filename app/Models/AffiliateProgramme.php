@@ -41,6 +41,9 @@ class AffiliateProgramme extends Model
     /** The group whose programmes take student leads that the Admission Office confirms. */
     public const ADMISSION_GROUP = 'admission-ambassador';
 
+    /** The programme that refers clients to RICH's services. */
+    public const CONSULTANCY = 'partnership';
+
     public const CATEGORIES = ['consultancy', 'education', 'training', 'research', 'innovation', 'careers'];
 
     protected array $translatable = [

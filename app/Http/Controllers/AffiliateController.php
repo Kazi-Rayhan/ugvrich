@@ -7,6 +7,7 @@ use App\Models\AffiliateEnrolment;
 use App\Models\AffiliateProgramme;
 use App\Models\Service;
 use App\Models\User;
+use App\Support\PrServices;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +37,7 @@ class AffiliateController extends Controller
         return view('affiliate.landing', [
             'programmes' => AffiliateProgramme::live()->topLevel()->with('liveChildren')->get(),
             'admissionProgramme' => AffiliateProgramme::live()->where('slug', 'admission-ambassador')->first(),
-            'services' => Service::active()->with('category')->orderBy('sort_order')->get(),
+            'serviceGroups' => PrServices::groups(),
         ]);
     }
 
@@ -73,7 +74,7 @@ class AffiliateController extends Controller
 
         return view('affiliate.service-programme', [
             'service' => $service,
-            'programme' => AffiliateProgramme::joinable()->where('slug', 'partnership')->firstOrFail(),
+            'programme' => AffiliateProgramme::joinable()->where('slug', AffiliateProgramme::CONSULTANCY)->firstOrFail(),
         ]);
     }
 

@@ -37,6 +37,11 @@
                         @endforeach
                     </ul>
                 @endif
+                @if ($key === \App\Models\AffiliateProgramme::CONSULTANCY)
+                    <div class="min-w-0 border-t border-ink-200 pt-5 sm:col-span-3">
+                        @include('affiliate.dashboard.partials.consultancy-services')
+                    </div>
+                @endif
             </article>
         @endforeach
     </div>

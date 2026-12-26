@@ -6,8 +6,11 @@ use App\Models\Affiliate;
 use App\Models\AffiliateEnrolment;
 use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
+use App\Models\Service;
+use App\Models\ServiceCategory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AffiliateProgrammeTest extends TestCase
@@ -184,6 +187,24 @@ class AffiliateProgrammeTest extends TestCase
             ->assertSeeInOrder(['Kingston Admission PR Program', 'Joined'])
             ->assertSee('data-lead-programme="kingston-ambassador"', escape: false);
         $this->get('/affiliate/dashboard')->assertOk()->assertSee('বিশেষ প্রোগ্রাম');
+    }
+
+    public function test_the_dashboard_lists_every_consultancy_service_as_the_public_page_does(): void
+    {
+        $area = ServiceCategory::create(['name' => 'PR Test Area', 'slug' => 'pr-test-area', 'is_active' => true]);
+        $closed = ServiceCategory::create(['name' => 'PR Closed Area', 'slug' => 'pr-closed-area', 'is_active' => false]);
+        foreach ([['Shown Service', $area, true], ['Hidden Service', $area, false], ['Closed Area Service', $closed, true]] as [$name, $category, $active]) {
+            Service::create(['name' => $name, 'slug' => Str::slug($name), 'service_category_id' => $category->id, 'is_active' => $active]);
+        }
+
+        $this->actingAs($this->partner());
+        foreach (['/en/earn-with-us', '/en/affiliate/dashboard/programmes', '/en/affiliate/dashboard/programmes/partnership'] as $page) {
+            $this->get($page)->assertOk()
+                ->assertSeeInOrder(['PR Test Area', 'Shown Service'])
+                ->assertSee('/en/earn-with-us/programmes/services/shown-service', escape: false)
+                ->assertDontSee('Hidden Service')
+                ->assertDontSee('Closed Area Service');
+        }
     }
 
     public function test_text_follows_the_page_language_and_falls_back_to_english(): void

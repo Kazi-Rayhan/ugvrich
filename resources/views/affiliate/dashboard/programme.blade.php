@@ -41,6 +41,11 @@
                 </div>
             </div>
             @include('affiliate.partials.programme-about', ['programme' => $programme, 'compact' => true])
+            @if ($serviceGroups)
+                <div class="rounded-2xl border border-ink-200 bg-white p-5 sm:p-6">
+                    @include('affiliate.dashboard.partials.consultancy-services')
+                </div>
+            @endif
             @if ($conditions || filled($programme->eligibility) || filled($programme->conduct))
                 <section class="space-y-5 rounded-2xl border border-ink-200 bg-white p-5 sm:p-6">
                     @if ($conditions)

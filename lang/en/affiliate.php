@@ -468,6 +468,8 @@ return [
     ],
 
     'dashboard' => [
+        'services' => 'All :count services',
+        'service_categories' => 'Service categories',
         'join_confirm' => [
             'title' => 'Join :programme?',
             'text' => 'You can send leads for this programme straight away. A reward is paid into your wallet for every confirmed result.',
