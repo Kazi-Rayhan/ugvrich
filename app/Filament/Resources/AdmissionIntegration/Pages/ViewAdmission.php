@@ -33,7 +33,7 @@ class ViewAdmission extends ViewRecord
         $unlinked = fn (bool $linkable) => fn (Record $record) => ! $record->mapping()->exists()
             && AdmissionIntegrationResource::leadOptions($record, $linkable) !== [];
 
-        return array_map(fn (Action $action) => $action->authorize(fn () => AdmissionIntegrationResource::canReview()), [
+        return array_map(fn (Action $action) => $action->authorize(fn (Record $record) => AdmissionIntegrationResource::canReview($record)), [
             Action::make('confirmMatch')->label('Confirm a match')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                 ->visible($unlinked(true))
                 ->modalDescription('Credits this admission to the PR who sent the lead. One admission can have one PR only.')

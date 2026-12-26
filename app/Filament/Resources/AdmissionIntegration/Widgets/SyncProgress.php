@@ -32,7 +32,7 @@ class SyncProgress extends Widget
 
     public static function canView(): bool
     {
-        return (bool) auth()->user()?->allowedTo('viewAny', UgvosAdmissionRecord::class);
+        return (bool) auth()->user()?->can('viewAny', UgvosSyncLog::class);
     }
 
     /** Checked on every poll, not only when the page opens. */
@@ -66,7 +66,7 @@ class SyncProgress extends Widget
 
     private function works(): bool
     {
-        return (bool) auth()->user()?->allowedTo('sync', UgvosAdmissionRecord::class) && app(UgvosClient::class)->isConfigured();
+        return (bool) auth()->user()?->can('sync', UgvosAdmissionRecord::class) && app(UgvosClient::class)->isConfigured();
     }
 
     private function run(): ?UgvosSyncLog

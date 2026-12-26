@@ -2,11 +2,9 @@
 
 namespace App\Filament\Resources\AdmissionSyncRuns;
 
-use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
 use App\Filament\Resources\AdmissionSyncRuns\Pages\ListAdmissionSyncRuns;
 use App\Filament\Resources\AdmissionSyncRuns\Pages\ViewAdmissionSyncRun;
 use App\Filament\Resources\AdmissionSyncRuns\RelationManagers\ItemsRelationManager;
-use App\Models\UgvosAdmissionRecord;
 use App\Models\UgvosSyncLog;
 use App\Services\Ugvos\AdmissionSync;
 use App\Services\Ugvos\UgvosClient;
@@ -40,7 +38,7 @@ class AdmissionSyncRunResource extends Resource
 
     public static function canAccess(): bool
     {
-        return AdmissionIntegrationResource::canAccess();
+        return (bool) auth()->user()?->can('viewAny', UgvosSyncLog::class);
     }
 
     public static function canView(Model $record): bool
@@ -107,7 +105,7 @@ class AdmissionSyncRunResource extends Resource
     {
         return Action::make('retry')->icon(Heroicon::OutlinedArrowPath)
             ->label(fn (UgvosSyncLog $record) => $record->status === UgvosSyncLog::FAILED ? 'Retry' : 'Retry failed leads')
-            ->authorize(fn () => (bool) auth()->user()?->allowedTo('sync', UgvosAdmissionRecord::class))
+            ->authorize(fn (UgvosSyncLog $record) => (bool) auth()->user()?->can('retry', $record))
             ->visible(fn (UgvosSyncLog $record) => $record->canBeRetried() && app(UgvosClient::class)->isConfigured())
             ->requiresConfirmation()
             ->modalDescription('Leads that are done stay as they are. Nothing is added twice.')

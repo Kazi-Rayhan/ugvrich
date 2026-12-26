@@ -51,7 +51,7 @@ class AdmissionIntegrationResource extends Resource
 
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->allowedTo('viewAny', Record::class);
+        return (bool) auth()->user()?->can('viewAny', Record::class);
     }
 
     public static function canView(Model $record): bool
@@ -59,9 +59,9 @@ class AdmissionIntegrationResource extends Resource
         return static::canAccess();
     }
 
-    public static function canReview(): bool
+    public static function canReview(Record $record): bool
     {
-        return (bool) auth()->user()?->allowedTo('update', Record::class);
+        return (bool) auth()->user()?->can('update', $record);
     }
 
     public static function canCreate(): bool
@@ -150,7 +150,7 @@ class AdmissionIntegrationResource extends Resource
             ->recordUrl(fn (Record $record) => static::getUrl('view', ['record' => $record]))
             ->recordActions([
                 ViewAction::make()->button()->size('sm')
-                    ->label(fn (Record $record) => static::canReview() && in_array($record->match_status, [Record::PENDING, Record::CONFLICT], true) ? 'Review' : 'View details'),
+                    ->label(fn (Record $record) => static::canReview($record) && in_array($record->match_status, [Record::PENDING, Record::CONFLICT], true) ? 'Review' : 'View details'),
             ])
             ->emptyStateHeading('No admissions here')
             ->emptyStateDescription('Admissions with the phone number of an open PR lead appear after a synchronization with UGVOS.');
@@ -194,7 +194,7 @@ class AdmissionIntegrationResource extends Resource
             Section::make('Applicant in UGVOS')->columns(3)->columnSpanFull()->schema([
                 TextEntry::make('applicant_name')->label('Name')->placeholder('Not given'),
                 TextEntry::make('normalized_phone')->label('Phone')->fontFamily('mono')->placeholder('Not a valid mobile number')
-                    ->formatStateUsing(fn (?string $state) => static::canReview() ? $state : BangladeshPhone::mask($state)),
+                    ->formatStateUsing(fn (?string $state, Record $record) => static::canReview($record) ? $state : BangladeshPhone::mask($state)),
                 TextEntry::make('father_name')->label('Father’s name')->placeholder('Not given'),
                 TextEntry::make('department')->placeholder('Not given'),
                 TextEntry::make('program')->placeholder('Not given'),
@@ -212,7 +212,7 @@ class AdmissionIntegrationResource extends Resource
 
             Section::make('Possible PR leads')->columnSpanFull()
                 ->description('Each lead compared with the applicant above.')
-                ->visible(fn (Record $record) => $record->mapping === null && static::canReview())
+                ->visible(fn (Record $record) => $record->mapping === null && static::canReview($record))
                 ->schema([
                     RepeatableEntry::make('candidates')->hiddenLabel()->placeholder('No PR lead matches this applicant.')
                         ->state(fn (Record $record) => static::candidateRows($record))
@@ -275,7 +275,7 @@ class AdmissionIntegrationResource extends Resource
      */
     private static function suggestedLeads(Record $record): Collection
     {
-        if (! static::isWaiting($record) || ! static::canReview()) {
+        if (! static::isWaiting($record) || ! static::canReview($record)) {
             return collect();
         }
 

@@ -14,7 +14,7 @@ class AdmissionFigures extends StatsOverviewWidget
 
     public static function canView(): bool
     {
-        return (bool) auth()->user()?->allowedTo('viewAny', Record::class);
+        return (bool) auth()->user()?->can('viewAny', Record::class);
     }
 
     /** A run has just finished: count again. */

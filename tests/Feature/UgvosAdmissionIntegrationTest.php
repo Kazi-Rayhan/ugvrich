@@ -637,6 +637,32 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $this->assertSame(UgvosSyncLog::SCHEDULED, UgvosSyncLog::sole()->sync_type);
     }
 
+    public function test_the_policies_follow_the_three_permissions(): void
+    {
+        $record = $this->record();
+        $run = UgvosSyncLog::create(['sync_type' => 'manual', 'status' => UgvosSyncLog::FAILED]);
+        // look at admissions, look at history, review, sync, retry
+        $may = fn (User $user) => [
+            $user->can('viewAny', Record::class) && $user->can('view', $record), $user->can('viewAny', UgvosSyncLog::class) && $user->can('view', $run),
+            $user->can('update', $record), $user->can('sync', Record::class), $user->can('retry', $run),
+        ];
+        [$view, $review, $sync] = ['view_any_ugvos_admission_record', 'update_ugvos_admission_record', 'sync_ugvos_admission_record'];
+
+        $this->assertSame([false, false, false, false, false], $may($this->staff([])));
+        $this->assertSame([true, true, false, false, false], $may($this->staff([$view])));
+        $this->assertSame([true, true, true, false, false], $may($this->staff([$view, $review])));
+        $this->assertSame([true, true, false, true, true], $may($this->staff([$view, $sync])));
+        // Without the right to look, the others open nothing.
+        $this->assertSame([false, false, false, false, false], $may($this->staff([$review, $sync])));
+
+        $admin = $this->admin();
+        $this->assertSame([true, true, true, true, true], $may($admin));
+        // The records are UGVOS's and the history is the audit trail: not even an administrator adds or deletes.
+        foreach ([$record, $run] as $model) {
+            $this->assertFalse($admin->can('create', $model::class) || $admin->can('delete', $model) || $admin->can('deleteAny', $model::class));
+        }
+    }
+
     // ---- Admin pages --------------------------------------------------------
 
     public function test_only_staff_with_the_permission_open_the_pages(): void

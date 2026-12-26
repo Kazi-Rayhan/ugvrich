@@ -45,7 +45,7 @@ class ListAdmissions extends ListRecords
     {
         return [
             Action::make('sync')->label(fn () => $this->activeRun() ? 'Continue sync' : 'Sync now')->icon(Heroicon::OutlinedArrowPath)
-                ->authorize(fn () => (bool) auth()->user()?->allowedTo('sync', Record::class))
+                ->authorize(fn () => (bool) auth()->user()?->can('sync', Record::class))
                 ->disabled(fn () => ! app(UgvosClient::class)->isConfigured())
                 ->action(function (AdmissionSync $sync): void {
                     // Only the run is noted here; the progress panel on its page does the work.
