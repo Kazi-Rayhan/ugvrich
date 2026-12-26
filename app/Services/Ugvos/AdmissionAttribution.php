@@ -40,6 +40,34 @@ class AdmissionAttribution
         return $this->link($record, $lead, $user, $remarks);
     }
 
+    /**
+     * A person agrees with a link the rules made. The PR and the lead stay as they are.
+     *
+     * @throws DomainException
+     */
+    public function verify(Record $record, User $user, string $remarks): void
+    {
+        $this->authorize($user);
+
+        DB::transaction(function () use ($record, $user, $remarks): void {
+            $record = Record::lockForUpdate()->findOrFail($record->id);
+            $mapping = Mapping::with('lead')->where('ugvos_application_id', $record->ugvos_application_id)->lockForUpdate()->first()
+                ?? throw new DomainException('This admission is not linked.');
+            if ($mapping->verification_status === Mapping::VERIFIED) {
+                throw new DomainException('This match has already been confirmed.');
+            }
+            if ($record->isStopped()) {
+                throw new DomainException('This application was rejected, cancelled or removed in UGVOS.');
+            }
+            if (AdmissionMatcher::timing($record, $mapping->lead) === 'late') {
+                throw new DomainException(self::TOO_LATE);
+            }
+
+            $mapping->update(['verification_status' => Mapping::VERIFIED, 'verified_by' => $user->id, 'verified_at' => now()]);
+            Event::record($record->ugvos_application_id, 'linked_manually', $mapping->affiliate_lead_id, $user, $remarks);
+        });
+    }
+
     /** Takes one lead off the list for this admission, for good. */
     public function reject(Record $record, AffiliateLead $lead, User $user, string $remarks): void
     {

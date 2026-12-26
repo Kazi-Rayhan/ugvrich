@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AdmissionIntegration\Pages;
 
 use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
 use App\Models\AffiliateLead;
+use App\Models\PrAdmissionMapping;
 use App\Models\UgvosAdmissionRecord as Record;
 use App\Services\Ugvos\AdmissionAttribution;
 use App\Services\Ugvos\AdmissionMatcher;
@@ -42,11 +43,19 @@ class ViewAdmission extends ViewRecord
 
         return array_map(fn (Action $action) => $action->authorize(fn (Record $record) => AdmissionIntegrationResource::canReview($record)), [
             Action::make('confirmMatch')->label('Confirm a match')->icon(Heroicon::OutlinedCheckCircle)->color('success')
-                ->visible($unlinked(true))
-                ->modalDescription('Credits this admission to the PR who sent the lead. One admission can have one PR only.')
-                ->schema(fn () => [$lead(true), $remark()])
-                ->action(fn (Record $record, array $data) => $this->attempt('Match confirmed', fn (AdmissionAttribution $service) => $service
-                    ->confirm($record, AffiliateLead::findOrFail($data['lead']), auth()->user(), $data['remarks']))),
+                // Never for an unmatched admission: there is no lead to credit.
+                ->visible(fn (Record $record) => match ($record->match_status) {
+                    Record::MATCHED => $record->mapping?->verification_status === PrAdmissionMapping::AUTOMATIC && ! $record->isStopped(),
+                    Record::PENDING, Record::CONFLICT => $unlinked(true)($record),
+                    default => false,
+                })
+                ->modalDescription(fn (Record $record) => $record->mapping
+                    ? 'You agree that lead '.$record->mapping->lead->reference.' brought this applicant. The PR stays the same.'
+                    : 'Credits this admission to the PR who sent the lead. One admission can have one PR only.')
+                ->schema(fn (Record $record) => $record->mapping ? [$remark()] : [$lead(true), $remark()])
+                ->action(fn (Record $record, array $data) => $this->attempt('Match confirmed', fn (AdmissionAttribution $service) => isset($data['lead'])
+                    ? $service->confirm($record, AffiliateLead::findOrFail($data['lead']), auth()->user(), $data['remarks'])
+                    : $service->verify($record, auth()->user(), $data['remarks']))),
 
             Action::make('rejectCandidate')->label('Reject a lead')->icon(Heroicon::OutlinedXCircle)->color('danger')
                 ->visible($unlinked(false))

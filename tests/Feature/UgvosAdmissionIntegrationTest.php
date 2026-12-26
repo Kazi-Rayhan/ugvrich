@@ -237,13 +237,39 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $this->match($record);
         $this->actingAs($this->admin());
 
-        // The form says why, and the service refuses it whoever asks.
-        Livewire::test(ViewAdmission::class, ['record' => $record->id])->assertSee('not registered at least 24 hours before the application')
+        // Unmatched: there is nothing to confirm.
+        $page = fn () => Livewire::test(ViewAdmission::class, ['record' => $record->id]);
+        $page()->assertSee('not registered at least 24 hours before the application')->assertActionHidden('confirmMatch');
+
+        // Beside a good lead it is listed; the form says why it cannot be chosen, and the service refuses it whoever asks.
+        $this->lead(['father' => null]);
+        $this->assertSame(Record::PENDING, $this->match($record));
+        $page()
             ->callAction('confirmMatch', ['lead' => $lead->id, 'remarks' => 'please'])
             ->assertHasActionErrors(['lead' => AdmissionAttribution::TOO_LATE]);
         $this->assertSame(0, Mapping::count());
         $this->expectException(DomainException::class);
         $this->service()->confirm($record, $lead, auth()->user(), 'please');
+    }
+
+    public function test_a_person_confirms_an_automatic_match(): void
+    {
+        $lead = $this->lead();
+        $record = $this->record();
+        $this->match($record);
+        $this->actingAs($admin = $this->admin());
+        $page = fn () => Livewire::test(ViewAdmission::class, ['record' => $record->id]);
+
+        $page()->assertActionVisible('confirmMatch')->callAction('confirmMatch', ['remarks' => 'Checked'])->assertHasNoActionErrors();
+        $mapping = Mapping::sole();
+        $this->assertSame([$lead->id, 'verified', $admin->id], [$mapping->affiliate_lead_id, $mapping->verification_status, $mapping->verified_by]);
+        $page()->assertActionHidden('confirmMatch')->assertSee('Checked')->assertSee('Confirmed by '.$admin->name);
+
+        // The 24 hours hold here too, without touching the link.
+        $mapping->update(['verification_status' => Mapping::AUTOMATIC, 'verified_by' => null, 'verified_at' => null]);
+        $lead->forceFill(['created_at' => '2027-01-15 03:00:00'])->saveQuietly();
+        $page()->callAction('confirmMatch', ['remarks' => 'Again'])->assertNotified('Not changed');
+        $this->assertSame('automatic', Mapping::sole()->verification_status);
     }
 
     public function test_the_24_hours_do_not_touch_an_existing_link(): void
