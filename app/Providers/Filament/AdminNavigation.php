@@ -7,6 +7,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\IdeaBoard;
 use App\Filament\Pages\ManageSiteSettings;
 use App\Filament\Pages\ReportsAnalytics;
+use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
 use App\Filament\Resources\AffiliateLeads\AffiliateLeadResource;
 use App\Filament\Resources\AffiliateProgrammes\AffiliateProgrammeResource;
 use App\Filament\Resources\Affiliates\AffiliateResource;
@@ -197,6 +198,7 @@ class AdminNavigation
                         ->visible(fn () => AdmissionMatching::canAccess())
                         ->isActiveWhen(fn () => request()->routeIs(AdmissionMatching::getRouteName())),
                     $this->admin('PR leads', AffiliateLeadResource::class),
+                    $this->admin('Admission Integration', AdmissionIntegrationResource::class),
                     $this->admin('PR withdrawals', AffiliateWithdrawalResource::class),
                 ]),
 

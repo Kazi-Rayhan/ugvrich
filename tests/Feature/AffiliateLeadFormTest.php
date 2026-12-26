@@ -26,9 +26,9 @@ class AffiliateLeadFormTest extends TestCase
         $this->assertSame([Field::TEXT, Field::DATE], $partnership->fields->pluck('type')->all());
         $this->assertSame('Work order date', $partnership->confirmLabel());
 
-        // The ambassador form follows the proposal (6.2): previous institution and area.
+        // The ambassador form follows the proposal (6.2), after the father's name that UGVOS admissions are matched by.
         $ambassador = AffiliateProgramme::firstWhere('slug', 'ambassador');
-        $this->assertSame(['Previous institution', 'Area'], $ambassador->fields->pluck('label')->all());
+        $this->assertSame(['Father’s name', 'Previous institution', 'Area'], $ambassador->fields->pluck('label')->all());
         $this->assertTrue($ambassador->fields->every->is_required);
         app()->setLocale('bn');
         $this->assertSame('ভর্তির তারিখ', $ambassador->confirmLabel());
@@ -167,7 +167,7 @@ class AffiliateLeadFormTest extends TestCase
             ->call('save')
             ->assertHasNoFormErrors();
         $this->assertSame(['UGV Admission Ambassador', 'media/affiliate/ambassador.svg'], [$launch->fresh()->title, $launch->fresh()->thumbnail]);
-        $this->assertCount(2, $launch->fresh()->fields);
+        $this->assertCount(3, $launch->fresh()->fields);
     }
 
     private function programmeWithEveryField(array $attributes = []): AffiliateProgramme

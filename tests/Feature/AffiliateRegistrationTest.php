@@ -209,9 +209,9 @@ class AffiliateRegistrationTest extends TestCase
     {
         $user = $this->partner(['ambassador']);
         $user->affiliate->update(['phone' => '01999 000111']);
-        [$school, $area] = AffiliateProgramme::firstWhere('slug', 'ambassador')->fields;
+        [$father, $school, $area] = AffiliateProgramme::firstWhere('slug', 'ambassador')->fields;
         $lead = ['programme' => 'ambassador', 'name' => 'Rafi Ahmed', 'phone' => '01811 223344', 'level' => 'undergraduate', 'course' => 'B.Sc in Computer Science & Engineering (CSE)',
-            'answers' => [$school->id => 'Barishal Zilla School', $area->id => 'Barishal Sadar']];
+            'answers' => [$father->id => 'Kamal Ahmed', $school->id => 'Barishal Zilla School', $area->id => 'Barishal Sadar']];
 
         // The programme runs from 21 December 2026 to 31 March 2027.
         $this->travelTo('2026-12-20 10:00');
@@ -222,7 +222,7 @@ class AffiliateRegistrationTest extends TestCase
         $this->actingAs($user)->post('/en/affiliate/dashboard/leads', ['programme' => 'partnership'] + $lead)
             ->assertSessionHasErrorsIn('lead', 'programme');
         $this->actingAs($user)->post('/en/affiliate/dashboard/leads', array_diff_key($lead, ['level' => 1, 'course' => 1, 'answers' => 1]))
-            ->assertSessionHasErrorsIn('lead', ['level', 'course', $school->ruleKey(), $area->ruleKey()]);
+            ->assertSessionHasErrorsIn('lead', ['level', 'course', $father->ruleKey(), $school->ruleKey(), $area->ruleKey()]);
         // The course is one of UGV's programmes at the chosen level.
         $this->actingAs($user)->post('/en/affiliate/dashboard/leads', ['course' => 'Master of Public Health (MPH)'] + $lead)
             ->assertSessionHasErrorsIn('lead', 'course');

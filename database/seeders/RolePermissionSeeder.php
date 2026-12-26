@@ -51,6 +51,7 @@ use App\Models\StudentMembership;
 use App\Models\StudentTeam;
 use App\Models\Subscriber;
 use App\Models\Testimonial;
+use App\Models\UgvosAdmissionRecord;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Database\Seeder;
@@ -91,6 +92,8 @@ class RolePermissionSeeder extends Seeder
         Affiliate::class => ['viewAny', 'update'],
         AffiliateProgramme::class => ['viewAny', 'create', 'update', 'review'],
         AffiliateLead::class => ['viewAny', 'update', 'admit'],
+        // Admissions read from UGVOS and matched to PR leads.
+        UgvosAdmissionRecord::class => ['viewAny', 'update', 'sync'],
         AffiliateWithdrawal::class => ['viewAny', 'update', 'certify'],
         FinanceAccount::class => ['viewAny', 'create', 'update'],
         FinanceTransaction::class => ['viewAny', 'create', 'reverse'],
@@ -147,6 +150,7 @@ class RolePermissionSeeder extends Seeder
         Affiliate::class => 'PR programme',
         AffiliateProgramme::class => 'PR programme',
         AffiliateLead::class => 'PR programme',
+        UgvosAdmissionRecord::class => 'PR programme',
         AffiliateWithdrawal::class => 'PR programme',
         FinanceAccount::class => 'Finance',
         FinanceTransaction::class => 'Finance',
@@ -188,6 +192,7 @@ class RolePermissionSeeder extends Seeder
         Affiliate::class => 'PR partner',
         AffiliateProgramme::class => 'PR programme',
         AffiliateLead::class => 'PR lead',
+        UgvosAdmissionRecord::class => 'UGVOS admission',
         AffiliateWithdrawal::class => 'PR withdrawal',
     ];
 
@@ -252,6 +257,8 @@ class RolePermissionSeeder extends Seeder
             $model === AffiliateProgramme::class && $action === 'review' => 'Approve, send back, close or reopen a PR programme',
             $model === AffiliateLead::class && $action === 'update' => 'Verify a PR lead and add its reward to the wallet',
             $model === AffiliateLead::class && $action === 'admit' => 'Find a lead by mobile or lead ID and confirm the admission',
+            $model === UgvosAdmissionRecord::class && $action === 'update' => 'Confirm, reject or remove the PR lead matched to a UGVOS admission',
+            $model === UgvosAdmissionRecord::class && $action === 'sync' => 'Start a synchronization with UGVOS',
             $model === AffiliateWithdrawal::class && $action === 'update' => 'Pay or refuse a certified PR redemption',
             $model === AffiliateWithdrawal::class && $action === 'certify' => 'Certify PR redemption requests for payment',
             default => null,

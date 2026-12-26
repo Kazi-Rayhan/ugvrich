@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Filament\Resources\AdmissionIntegration\Pages;
+
+use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
+use App\Models\AffiliateLead;
+use App\Models\UgvosAdmissionRecord as Record;
+use App\Services\Ugvos\AdmissionAttribution;
+use App\Services\Ugvos\AdmissionMatcher;
+use Closure;
+use DomainException;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ViewRecord;
+use Filament\Support\Icons\Heroicon;
+
+class ViewAdmission extends ViewRecord
+{
+    protected static string $resource = AdmissionIntegrationResource::class;
+
+    public function getTitle(): string
+    {
+        return 'Admission '.$this->getRecord()->ugvos_application_id;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        $remark = fn () => Textarea::make('remarks')->label('Remark for the audit log')->required()->maxLength(1000)->rows(3);
+        $lead = fn (bool $linkable) => Select::make('lead')->label('PR lead')->required()->native(false)
+            ->options(fn (Record $record) => AdmissionIntegrationResource::leadOptions($record, $linkable));
+        $unlinked = fn (bool $linkable) => fn (Record $record) => ! $record->mapping()->exists()
+            && AdmissionIntegrationResource::leadOptions($record, $linkable) !== [];
+
+        return array_map(fn (Action $action) => $action->authorize(fn () => AdmissionIntegrationResource::canReview()), [
+            Action::make('confirmMatch')->label('Confirm a match')->icon(Heroicon::OutlinedCheckCircle)->color('success')
+                ->visible($unlinked(true))
+                ->modalDescription('Credits this admission to the PR who sent the lead. One admission can have one PR only.')
+                ->schema(fn () => [$lead(true), $remark()])
+                ->action(fn (Record $record, array $data) => $this->attempt('Match confirmed', fn (AdmissionAttribution $service) => $service
+                    ->confirm($record, AffiliateLead::findOrFail($data['lead']), auth()->user(), $data['remarks']))),
+
+            Action::make('rejectCandidate')->label('Reject a lead')->icon(Heroicon::OutlinedXCircle)->color('danger')
+                ->visible($unlinked(false))
+                ->modalDescription('This lead will not be suggested for this admission again. The lead itself does not change.')
+                ->schema(fn () => [$lead(false), $remark()])
+                ->action(fn (Record $record, array $data) => $this->attempt('Lead rejected', function (AdmissionAttribution $service) use ($record, $data): void {
+                    $service->reject($record, AffiliateLead::findOrFail($data['lead']), auth()->user(), $data['remarks']);
+                    app(AdmissionMatcher::class)->match($record->refresh(), automatic: false);
+                })),
+
+            Action::make('unlink')->label('Remove link')->icon(Heroicon::OutlinedLinkSlash)->color('danger')
+                ->visible(fn (Record $record) => $record->mapping()->exists())
+                ->modalDescription('The PR loses this admission. If the lead was moved to “Admission confirmed” by this link, it goes back to waiting.')
+                ->schema(fn () => [$remark()])
+                ->action(fn (Record $record, array $data) => $this->attempt('Link removed', function (AdmissionAttribution $service) use ($record, $data): void {
+                    $service->unlink($record, auth()->user(), $data['remarks']);
+                    app(AdmissionMatcher::class)->match($record->refresh(), automatic: false);
+                })),
+
+            Action::make('remark')->label('Add remark')->icon(Heroicon::OutlinedChatBubbleLeft)->color('gray')
+                ->schema(fn () => [$remark()])
+                ->action(fn (Record $record, array $data) => $this->attempt('Remark added', fn (AdmissionAttribution $service) => $service
+                    ->remark($record, auth()->user(), $data['remarks']))),
+        ]);
+    }
+
+    private function attempt(string $done, Closure $work): void
+    {
+        try {
+            $work(app(AdmissionAttribution::class));
+            Notification::make()->success()->title($done)->send();
+        } catch (DomainException $error) {
+            Notification::make()->danger()->title('Not changed')->body($error->getMessage())->send();
+        }
+
+        $this->record = $this->getRecord()->fresh();
+    }
+}
