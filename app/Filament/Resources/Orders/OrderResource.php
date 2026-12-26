@@ -9,6 +9,8 @@ use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\Proposals\ProposalResource;
 use App\Filament\Resources\WorkOrders\WorkOrderResource;
+use App\Filament\Support\OrderAssignmentFields;
+use App\Filament\Support\OrderDeliveryActions;
 use App\Filament\Support\SalesConditions;
 use App\Filament\Support\SalesLineItems;
 use App\Models\Client;
@@ -16,6 +18,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\WorkOrder;
 use App\Models\User;
+use App\Services\ConsultancyEngagement;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
@@ -98,12 +101,32 @@ class OrderResource extends Resource
                     self::assigneeField(),
                 ]),
 
+            Section::make('Course admission')
+                ->columns(2)
+                ->visible(fn (?Order $record) => $record?->isCourseAdmission() ?? false)
+                ->schema([
+                    TextEntry::make('course_name')->label('Course')
+                        ->state(fn (Order $record) => $record->workOrder->detail('course_name')),
+                    TextEntry::make('student_name')->label('Student')
+                        ->state(fn (Order $record) => $record->workOrder->detail('admission.student_name')),
+                    OrderAssignmentFields::batch(),
+                ]),
+
+            Section::make('Expert team')
+                ->description(fn (?Order $record) => ! $record?->exists || OrderDeliveryActions::canPlan($record)
+                    ? null
+                    : 'Locked: the order is cancelled or wallet earnings have been released.')
+                ->visible(fn (?Order $record) => $record?->exists && ConsultancyEngagement::canAssign(auth()->user()))
+                ->disabled(fn (?Order $record) => $record?->exists && ! OrderDeliveryActions::canPlan($record))
+                ->schema(OrderAssignmentFields::experts()),
+
             Section::make('Services')
                 ->description(fn (?Order $record) => $record?->exists && $record->linesAreLocked()
                     ? 'Locked: payments have been recorded against these figures.'
                     : null)
                 ->schema([
-                    SalesLineItems::categories(),
+                    // Orders made straight from a work order have no categories, and must still save.
+                    SalesLineItems::categories()->required(fn (?Order $record) => ! $record?->exists),
                     SalesLineItems::items()->disabled($locked),
                 ]),
 
@@ -184,6 +207,10 @@ class OrderResource extends Resource
                                 && WorkOrderResource::canView($record->workOrder)
                                 ? route('sales.work-orders.print', $record->workOrder)
                                 : null),
+                        TextEntry::make('course_batch')->label('Batch')
+                            ->visible(fn (Order $record) => $record->isCourseAdmission())
+                            ->state(fn (Order $record) => $record->workOrder->detail('admission.batch'))
+                            ->placeholder('Not assigned'),
                         TextEntry::make('proposal.number')
                             ->label('Proposal')
                             ->visible(fn (Order $record) => $record->proposal_id !== null)

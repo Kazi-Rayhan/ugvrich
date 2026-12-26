@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Orders\OrderResource;
+use App\Filament\Resources\Orders\Pages\EditOrder;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Models\Client;
 use App\Models\ConsultancyApplication as Application;
+use App\Models\CourseBatch;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ServiceCategory;
@@ -93,6 +96,64 @@ class OrderDeliveryTest extends TestCase
 
         $this->assertEquals($admin->id, $order->refresh()->assigned_to);
         $this->assertSame($delivery->toDateString(), $order->expected_delivery_date->toDateString());
+    }
+
+    public function test_editing_an_order_changes_its_course_batch_and_expert_team(): void
+    {
+        $admin = User::factory()->create();
+        $category = ServiceCategory::create(['name' => 'Language', 'slug' => 'language-services']);
+        [$first, $second] = User::factory()->count(2)->create(['role' => User::EXPERT])->map(fn (User $user) => Application::create([
+            'user_id' => $user->id, 'name' => $user->name, 'email' => $user->email,
+            'phone' => '1234567', 'location' => 'Barishal', 'occupation' => 'Trainer',
+            'service_category_id' => $category->id, 'education' => [], 'skills' => [],
+            'status' => Application::APPROVED, 'signed_at' => now(), 'contract_type' => 'long_term', 'engagement_percentage' => 50,
+        ]))->all();
+        foreach (['Morning', 'Evening'] as $name) {
+            CourseBatch::create(['name' => $name, 'slug' => strtolower($name), 'teacher_name' => 'Teacher']);
+        }
+        $workOrder = WorkOrder::create(['sector' => 'lan', 'status' => 'confirmed', 'details' => [
+            'course_service_id' => 1, 'course_name' => 'Spoken English',
+            'admission' => ['student_name' => 'Samira', 'batch' => 'Morning'],
+        ]]);
+        $order = Order::create([
+            'client_id' => Client::create(['name' => 'Example client'])->id,
+            'order_date' => today(), 'status' => 'confirmed', 'work_order_id' => $workOrder->id,
+        ]);
+        $order->items()->create(['service_name' => 'Spoken English', 'unit_price' => 100]);
+        $order->recalculate();
+        $this->actingAs($admin);
+        app(OrderDelivery::class)->assign($order, $admin, [$first->id]);
+        // Money received locks the figures, not the batch or the team.
+        PaymentRecorder::record($order, [
+            'paid_on' => today()->toDateString(), 'method' => 'cash', 'amount' => '50', 'status' => Payment::CONFIRMED,
+        ], $admin);
+
+        Livewire::test(EditOrder::class, ['record' => $order->id])
+            ->assertSet('data.batch', 'Morning')
+            ->assertSet('data.experts', fn (array $ids) => array_map('intval', $ids) === [$first->id])
+            ->fillForm(['batch' => 'Evening', 'experts' => [$second->id]])
+            ->call('save')->assertHasNoErrors();
+
+        $this->assertSame('Evening', $workOrder->fresh()->detail('admission.batch'));
+        $this->assertSame('Samira', $workOrder->fresh()->detail('admission.student_name'));
+        $this->assertEquals([$second->id], $order->expertAssignments()->pluck('consultancy_application_id')->all());
+        Livewire::test(ViewOrder::class, ['record' => $order->id])->assertSee('Evening')->assertSee($second->name);
+
+        $this->actingAs(User::findOrFail($second->user_id))->get('/en/expert/dashboard/assignments')
+            ->assertOk()->assertSee('Samira')->assertSee('Evening');
+        $this->actingAs($admin);
+
+        $this->get(OrderResource::getUrl('create'))->assertOk()->assertDontSee('Expert team');
+
+        // Released earnings fix the team; the rest of the order still saves.
+        $order->expertAssignments()->update(['credited_minor' => 100]);
+        Livewire::test(EditOrder::class, ['record' => $order->id])
+            ->assertFormFieldDisabled('experts')
+            ->fillForm(['batch' => 'Morning', 'notes' => 'Moved back'])
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame('Moved back', $order->fresh()->notes);
+        $this->assertSame('Morning', $workOrder->fresh()->detail('admission.batch'));
+        $this->assertEquals([$second->id], $order->expertAssignments()->pluck('consultancy_application_id')->all());
     }
 
     public function test_an_expert_without_a_contract_uses_an_order_specific_rate(): void

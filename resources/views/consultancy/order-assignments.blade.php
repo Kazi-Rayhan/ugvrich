@@ -83,7 +83,7 @@
 
         @if ($assignments->isNotEmpty())
             @foreach ($courseAdmissions as $admissions)
-                @php($course = $admissions->first()->order->workOrder)
+                @php $course = $admissions->first()->order->workOrder; @endphp
                 <section class="expert-course" aria-labelledby="course-{{ $loop->index }}">
                     <header class="expert-course-header">
                         <div class="expert-course-label">{{ __('consultancy_engagement.assignment_list.course_students') }}</div>

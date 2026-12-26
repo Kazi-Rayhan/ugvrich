@@ -133,6 +133,11 @@ class Order extends Model
         return $this->belongsTo(WorkOrder::class);
     }
 
+    public function isCourseAdmission(): bool
+    {
+        return filled($this->workOrder?->detail('course_service_id'));
+    }
+
     public function workOrderDeliveryDate(): ?Carbon
     {
         $date = $this->workOrder?->detail('end_date');
