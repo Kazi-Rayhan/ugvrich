@@ -7,6 +7,7 @@ use App\Filament\Resources\AdmissionIntegration\Pages\ViewAdmission;
 use App\Filament\Resources\AffiliateLeads\AffiliateLeadResource;
 use App\Models\AdmissionMatchEvent;
 use App\Models\AdmissionMatchReview;
+use App\Models\AffiliateLead;
 use App\Models\PrAdmissionMapping;
 use App\Models\UgvosAdmissionRecord as Record;
 use App\Services\Ugvos\AdmissionAttribution;
@@ -26,6 +27,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 /**
  * Admissions read from UGVOS and the PR lead each came from. Only for staff
@@ -112,7 +114,7 @@ class AdmissionIntegrationResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['mapping.lead.affiliate.user']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['mapping.lead.affiliate.user', 'review']))
             ->defaultSort('submitted_at', 'desc')
             ->columns([
                 TextColumn::make('applicant_name')->label('Applicant')->searchable()->weight('semibold')->placeholder('No name'),
@@ -124,10 +126,15 @@ class AdmissionIntegrationResource extends Resource
                 TextColumn::make('ugvos_application_id')->label('Application ID')->fontFamily('mono')->searchable()
                     ->description(fn (Record $record) => $record->submitted_at?->timezone('Asia/Dhaka')->format('j M Y')),
                 TextColumn::make('ugvos_student_id')->label('Student ID')->fontFamily('mono')->searchable()->placeholder('Not yet'),
-                TextColumn::make('mapping.lead.affiliate.user.name')->label('Matched PR')->placeholder('—')
-                    ->description(fn (Record $record) => $record->mapping?->lead?->reference),
-                TextColumn::make('mapping.match_method')->label('Match method')->placeholder('—')
-                    ->formatStateUsing(fn (string $state) => ucfirst($state)),
+                TextColumn::make('mapping.lead.affiliate.user.name')->label('Matched PR')->placeholder('—')->wrap()
+                    ->state(fn (Record $record) => $record->mapping ? $record->mapping->lead?->affiliate?->user?->name : static::suggestedPr($record))
+                    ->description(fn (Record $record) => $record->mapping
+                        ? $record->mapping->lead?->reference
+                        : (static::suggestedLeads($record)->pluck('reference')->implode(', ') ?: null)),
+                TextColumn::make('mapping.match_method')->label('Match method')->placeholder('—')->wrap()
+                    ->state(fn (Record $record) => $record->mapping?->match_method ?? (static::isWaiting($record) ? 'Needs review' : null))
+                    ->formatStateUsing(fn (string $state) => ucfirst($state))
+                    ->description(fn (Record $record) => static::isWaiting($record) ? AdmissionMatchReview::REASONS[$record->review?->review_reason] ?? null : null),
                 TextColumn::make('match_status')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state) => Record::MATCH_STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => static::statusColor($state))
@@ -252,6 +259,42 @@ class AdmissionIntegrationResource extends Resource
                 },
             'confidence' => ucfirst($candidate['confidence']).($candidate['taken'] ? '; linked to another admission' : ''),
         ])->all();
+    }
+
+    /** Not linked yet: a person has to decide. */
+    private static function isWaiting(Record $record): bool
+    {
+        return $record->mapping === null && in_array($record->match_status, [Record::PENDING, Record::CONFLICT], true);
+    }
+
+    /**
+     * The leads suggested for an admission that waits for a person, best first.
+     * Only for reviewers, like the candidates on the details page.
+     *
+     * @return Collection<int, AffiliateLead>
+     */
+    private static function suggestedLeads(Record $record): Collection
+    {
+        if (! static::isWaiting($record) || ! static::canReview()) {
+            return collect();
+        }
+
+        // Kept on the record: two columns of the row need it.
+        if (! $record->relationLoaded('suggestedLeads')) {
+            $ids = $record->review?->candidate_lead_ids ?? [];
+            $record->setRelation('suggestedLeads', AffiliateLead::with('affiliate.user')->findMany($ids)
+                ->sortBy(fn (AffiliateLead $lead) => array_search($lead->id, $ids))->values());
+        }
+
+        return $record->getRelation('suggestedLeads');
+    }
+
+    /** Marked as a suggestion, so it does not read as a confirmed match. */
+    private static function suggestedPr(Record $record): ?string
+    {
+        $names = static::suggestedLeads($record)->pluck('affiliate.user.name', 'affiliate_id')->filter();
+
+        return $names->isEmpty() ? null : $names->implode(', ').' (suggested)';
     }
 
     /** The leads a person may still choose for this admission. */
