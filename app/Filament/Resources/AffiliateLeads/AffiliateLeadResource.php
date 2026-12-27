@@ -5,6 +5,7 @@ namespace App\Filament\Resources\AffiliateLeads;
 use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
 use App\Filament\Resources\AffiliateLeads\Pages\EditAffiliateLead;
 use App\Filament\Resources\AffiliateLeads\Pages\ListAffiliateLeads;
+use App\Models\AdmissionMatchEvent;
 use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
 use App\Services\Ugvos\AdmissionAttribution;
@@ -14,6 +15,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
@@ -111,69 +113,79 @@ class AffiliateLeadResource extends Resource
     public static function stageActions(): array
     {
         $done = fn (string $title) => Notification::make()->success()->title($title)->send();
-        $move = function (AffiliateLead $record, array $from, array $changes): bool {
-            return DB::transaction(function () use ($record, $from, $changes) {
+        $move = function (AffiliateLead $record, array $from, array $changes, ?string $force = null): bool {
+            return DB::transaction(function () use ($record, $from, $changes, $force) {
                 $lead = AffiliateLead::lockForUpdate()->findOrFail($record->id);
                 if (! in_array($lead->status, $from, true)) {
                     return false;
                 }
-                if ($changes['status'] === AffiliateLead::PAID && $problems = app(AdmissionAttribution::class)->rewardProblems($lead)) {
+                if ($changes['status'] === AffiliateLead::PAID && $force === null && $problems = app(AdmissionAttribution::class)->rewardProblems($lead)) {
                     Notification::make()->danger()->title('Not verified: no reward was added')->body(implode(' ', $problems))->persistent()->send();
 
                     return false;
                 }
                 $lead->update($changes);
                 if ($changes['status'] === AffiliateLead::PAID) {
-                    app(AdmissionAttribution::class)->rewarded($lead, auth()->user());
+                    app(AdmissionAttribution::class)->rewarded($lead, auth()->user(), $force);
                 }
 
                 return true;
             });
         };
 
+        // The same step twice: for a lead that is ready, and by hand for one that is not.
+        $verify = fn (string $name, bool $force) => Action::make($name)->icon(Heroicon::OutlinedCheckBadge)
+            ->modalHeading('Confirm and send the reward')
+            ->modalSubmitActionLabel('Confirm and send reward')
+            ->modalDescription(fn (AffiliateLead $record) => 'Adds '.($record->points !== null ? $record->points.' points and ' : '').'the reward below to '.$record->affiliate->user->name.'’s PR dashboard and wallet.')
+            ->fillForm(fn (AffiliateLead $record) => [
+                'confirmed_on' => $record->confirmed_on?->toDateString() ?? now()->toDateString(),
+                'reward' => $record->reward_minor !== null ? $record->reward_minor / 100 : (($due = $record->rewardDueMinor()) === null ? null : $due / 100),
+            ])
+            ->schema(fn (AffiliateLead $record) => [
+                DatePicker::make('confirmed_on')
+                    ->label($record->programmeRecord?->confirmLabel() ?? 'Confirmation date')
+                    ->native(false)->displayFormat('j M Y')->required()
+                    ->maxDate(now()->toDateString())
+                    ->helperText('The admission or deal date. The lead was registered on '.$record->created_at->format('j M Y').'.'),
+                TextInput::make('reward')->label('Reward (BDT)')->numeric()->minValue(0)->step(0.01)->required()
+                    ->helperText($record->rewardDueMinor() === null ? 'This programme has no fixed reward: enter one.' : 'The programme\'s reward for this lead; change it if needed.'),
+                ...($force ? [Textarea::make('remarks')->label('Why verify it by hand? (audit log)')->required()->maxLength(1000)->rows(2)] : []),
+            ])
+            ->action(function (AffiliateLead $record, array $data) use ($done, $move, $force) {
+                if (! $record->affiliate->isVerified()) {
+                    Notification::make()->danger()->title('Verify the PR first')
+                        ->body('Their ID and age have not been checked yet, or they are blocked. Open PR partners.')->send();
+
+                    return;
+                }
+                $paid = rescue(fn () => $move($record, AffiliateLead::OPEN, [
+                    'status' => AffiliateLead::PAID,
+                    'reward_minor' => (int) round(((float) $data['reward']) * 100),
+                    'confirmed_on' => $data['confirmed_on'],
+                    'verified_by' => auth()->id(),
+                    'reason' => null,
+                ], $force ? $data['remarks'] : null), function (): null {
+                    // Rolled back as a whole: neither verified nor paid.
+                    Notification::make()->danger()->title('Something went wrong: nothing was verified and no reward was added')->persistent()->send();
+
+                    return null;
+                });
+                if ($paid) {
+                    $done('Reward sent to '.$record->affiliate->user->name.'’s wallet: BDT '.number_format((float) $data['reward'], 2));
+                }
+            });
+
         return array_map(fn (Action $action) => $action->authorize(fn () => (bool) auth()->user()?->allowedTo('update', AffiliateLead::class)), [
-            // Any open lead can be verified here: one the office matched, or one RICH checks itself (services, no admission step).
-            Action::make('verify')->label('Confirm to verify')->icon(Heroicon::OutlinedCheckBadge)->color('success')
-                ->visible(fn (AffiliateLead $record) => $record->rewardStatus() === 'ready')
-                ->modalHeading('Confirm and send the reward')
-                ->modalSubmitActionLabel('Confirm and send reward')
-                ->modalDescription(fn (AffiliateLead $record) => 'Adds '.($record->points !== null ? $record->points.' points and ' : '').'the reward below to '.$record->affiliate->user->name.'’s PR dashboard and wallet.')
-                ->fillForm(fn (AffiliateLead $record) => [
-                    'confirmed_on' => $record->confirmed_on?->toDateString() ?? now()->toDateString(),
-                    'reward' => $record->reward_minor !== null ? $record->reward_minor / 100 : (($due = $record->rewardDueMinor()) === null ? null : $due / 100),
-                ])
-                ->schema(fn (AffiliateLead $record) => [
-                    DatePicker::make('confirmed_on')
-                        ->label($record->programmeRecord?->confirmLabel() ?? 'Confirmation date')
-                        ->native(false)->displayFormat('j M Y')->required()
-                        ->maxDate(now()->toDateString())
-                        ->helperText('The admission or deal date. The lead was registered on '.$record->created_at->format('j M Y').'.'),
-                    TextInput::make('reward')->label('Reward (BDT)')->numeric()->minValue(0)->step(0.01)->required()
-                        ->helperText($record->rewardDueMinor() === null ? 'This programme has no fixed reward: enter one.' : 'The programme\'s reward for this lead; change it if needed.'),
-                ])
-                ->action(function (AffiliateLead $record, array $data) use ($done, $move) {
-                    if (! $record->affiliate->isVerified()) {
-                        Notification::make()->danger()->title('Verify the PR first')
-                            ->body('Their ID and age have not been checked yet, or they are blocked. Open PR partners.')->send();
-
-                        return;
-                    }
-                    $paid = rescue(fn () => $move($record, AffiliateLead::OPEN, [
-                        'status' => AffiliateLead::PAID,
-                        'reward_minor' => (int) round(((float) $data['reward']) * 100),
-                        'confirmed_on' => $data['confirmed_on'],
-                        'verified_by' => auth()->id(),
-                        'reason' => null,
-                    ]), function (): null {
-                        // Rolled back as a whole: neither verified nor paid.
-                        Notification::make()->danger()->title('Something went wrong: nothing was verified and no reward was added')->persistent()->send();
-
-                        return null;
-                    });
-                    if ($paid) {
-                        $done('Reward sent to '.$record->affiliate->user->name.'’s wallet: BDT '.number_format((float) $data['reward'], 2));
-                    }
-                }),
+            // Any lead that is ready: one matched and eligible in UGVOS, or one RICH checks itself (services, other universities).
+            $verify('verify', false)->label('Confirm to verify')->color('success')
+                ->visible(fn (AffiliateLead $record) => $record->rewardStatus() === 'ready'),
+            // Staff may overrule UGVOS: the missing conditions are shown, and who did it and why is kept.
+            $verify('forceVerify', true)->label('Mark verified')->color('warning')
+                ->visible(fn (AffiliateLead $record) => in_array($record->rewardStatus(), ['unmatched', 'incomplete', 'reversed'], true))
+                ->modalHeading('Verify by hand and send the reward')
+                ->modalDescription(fn (AffiliateLead $record) => 'Not complete: '.implode(' ', app(AdmissionAttribution::class)->rewardProblems($record))
+                    .' If you go on, the reward below is added to '.$record->affiliate->user->name.'’s wallet all the same.'),
             Action::make('invalid')->label('Mark invalid')->icon(Heroicon::OutlinedXCircle)->color('danger')
                 ->visible(fn (AffiliateLead $record) => in_array($record->status, [AffiliateLead::PENDING, AffiliateLead::REVIEW, AffiliateLead::ADMITTED], true))
                 ->schema([TextInput::make('reason')->label('Reason shown to the PR')->required()->maxLength(255)])
@@ -206,10 +218,11 @@ class AffiliateLeadResource extends Resource
      */
     public static function tableActions(): array
     {
-        [$verify, $invalid, $cancel] = static::stageActions();
+        [$verify, $force, $invalid, $cancel] = static::stageActions();
 
         return [
             $verify->button()->size('sm'),
+            $force->button()->size('sm'),
             ActionGroup::make([EditAction::make()->label('Open'), $invalid, $cancel])
                 ->tooltip('More'),
         ];
@@ -233,6 +246,10 @@ class AffiliateLeadResource extends Resource
                     ->color(fn (AffiliateLead $record) => $record->affiliate->isVerified() ? 'success' : ($record->affiliate->isBlocked() ? 'danger' : 'warning')),
                 TextEntry::make('admitted_at')->label('Admission confirmed')->visible(fn (AffiliateLead $record) => $record->admitted_at !== null)
                     ->formatStateUsing(fn (AffiliateLead $record) => $record->admitted_at->format('j M Y').($record->admitter ? ' by '.$record->admitter->name : '').'; verify by '.$record->verifyBy()->format('j M Y')),
+                TextEntry::make('forced')->label('Verified by hand')->columnSpanFull()
+                    ->state(fn (AffiliateLead $record) => ($event = AdmissionMatchEvent::with('user')->where('affiliate_lead_id', $record->id)->where('action', 'forced')->latest('id')->first())
+                        ? $event->created_at->format('j M Y, g:i a').' by '.$event->user?->name.': '.$event->remarks : null)
+                    ->visible(fn (?string $state) => filled($state)),
                 TextEntry::make('interest')->label(fn (AffiliateLead $record) => $record->programmeRecord?->asks_course ? 'Department' : 'What they need')
                     ->visible(fn (AffiliateLead $record) => filled($record->interest)),
                 TextEntry::make('expected_on')->label('Expected date')->date()

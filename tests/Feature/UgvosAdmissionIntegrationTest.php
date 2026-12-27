@@ -478,6 +478,38 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $this->assertSame(100000, $partner->balanceMinor());
     }
 
+    public function test_staff_can_verify_a_waiting_lead_by_hand_with_a_reason(): void
+    {
+        $unmatched = $this->lead(['phone' => '01900000000', 'name' => 'Mita']);
+        $late = $this->lead(['created_at' => '2027-01-10 05:00:00']);
+        $record = $this->record();
+        $this->match($record);
+        $this->actingAs($admin = $this->admin());
+        $list = fn () => Livewire::test(ListAffiliateLeads::class)->set('activeTab', 'waiting');
+        $data = ['confirmed_on' => '2027-01-18', 'reward' => 1000, 'remarks' => 'Seen the admission form'];
+
+        // The PR is checked first, and a reason is needed.
+        $list()->assertTableActionVisible('forceVerify', $unmatched)->assertTableActionHidden('verify', $unmatched)
+            ->callTableAction('forceVerify', $unmatched, $data)->assertNotified('Verify the PR first');
+        foreach ([$unmatched, $late] as $lead) {
+            $lead->affiliate->update(['verified_at' => now()]);
+            $list()->callTableAction('forceVerify', $lead, ['remarks' => ''] + $data)->assertHasTableActionErrors(['remarks' => 'required']);
+            $this->assertSame(0, $lead->affiliate->balanceMinor());
+
+            $list()->callTableAction('forceVerify', $lead, $data)->assertHasNoTableActionErrors();
+            $this->assertSame(['sent', $admin->id, 100000], [$lead->fresh()->rewardStatus(), $lead->fresh()->verified_by, $lead->affiliate->balanceMinor()]);
+            Livewire::test(ListAffiliateLeads::class)->set('activeTab', 'paid')->assertTableActionHidden('forceVerify', $lead)->assertTableActionHidden('verify', $lead);
+            Livewire::test(EditAffiliateLead::class, ['record' => $lead->id])->assertSee('Verified by hand')->assertSee('Seen the admission form');
+        }
+        $this->assertStringContainsString('not matched', AdmissionMatchEvent::firstWhere('affiliate_lead_id', $unmatched->id)->remarks);
+        Livewire::test(ViewAdmission::class, ['record' => $record->id])->assertSee('Verified by hand, reward sent')->assertSee('not approved');
+
+        // Synchronizing changes nothing about it.
+        $this->match($record);
+        app(AdmissionSync::class)->rematchAll();
+        $this->assertSame(['sent', 'sent', 100000], [$late->fresh()->rewardStatus(), $unmatched->fresh()->rewardStatus(), $late->affiliate->balanceMinor()]);
+    }
+
     public function test_a_stale_status_is_put_right_when_a_page_opens(): void
     {
         $lead = $this->lead();

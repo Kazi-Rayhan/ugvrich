@@ -20,6 +20,7 @@ class AdmissionMatchEvent extends Model
         'student_id' => 'Student ID received',
         'eligible' => 'Incentive eligible',
         'rewarded' => 'Reward sent',
+        'forced' => 'Verified by hand, reward sent',
         'not_eligible' => 'No longer eligible',
         'reversed' => 'Admission reversed in UGVOS',
     ];

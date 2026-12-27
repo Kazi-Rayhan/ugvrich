@@ -177,17 +177,29 @@ class AdmissionAttribution
             });
     }
 
-    /** Notes in the audit log that a lead's reward went to the wallet. Call it in the transaction that pays. */
-    public function rewarded(AffiliateLead $lead, User $user): void
+    /**
+     * Notes in the audit log that a lead's reward went to the wallet. Call it in the transaction that pays.
+     *
+     * @param  ?string  $force  why a person verified it although a condition was missing
+     */
+    public function rewarded(AffiliateLead $lead, User $user, ?string $force = null): void
     {
+        $amount = 'BDT '.number_format($lead->reward_minor / 100, 2);
+        if ($force !== null) {
+            // A lead that is not matched has no application; its own page shows the entry.
+            Event::record((string) Mapping::where('affiliate_lead_id', $lead->id)->value('ugvos_application_id'), 'forced', $lead->id, $user,
+                $amount.'. '.$force.' (Missing: '.implode(' ', $this->rewardProblems($lead)).')');
+
+            return;
+        }
         if ($application = Mapping::where('affiliate_lead_id', $lead->id)->value('ugvos_application_id')) {
-            Event::record($application, 'rewarded', $lead->id, $user, 'BDT '.number_format($lead->reward_minor / 100, 2));
+            Event::record($application, 'rewarded', $lead->id, $user, $amount);
         }
     }
 
     /**
      * Why a lead's reward cannot be given yet; empty when it can. Every way of
-     * paying a reward asks this. Leads of programmes that are not in UGVOS have
+     * paying a reward asks this; only "Mark verified" lets a person overrule it. Leads of programmes that are not in UGVOS have
      * nothing to check here.
      *
      * @return list<string>
