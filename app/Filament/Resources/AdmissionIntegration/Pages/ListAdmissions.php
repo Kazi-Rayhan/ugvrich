@@ -8,6 +8,7 @@ use App\Filament\Resources\AdmissionSyncRuns\AdmissionSyncRunResource;
 use App\Models\PrAdmissionMapping;
 use App\Models\UgvosAdmissionRecord as Record;
 use App\Models\UgvosSyncLog;
+use App\Services\Ugvos\AdmissionAttribution;
 use App\Services\Ugvos\AdmissionSync;
 use App\Services\Ugvos\UgvosClient;
 use Filament\Actions\Action;
@@ -19,6 +20,12 @@ use Illuminate\Database\Eloquent\Builder;
 class ListAdmissions extends ListRecords
 {
     protected static string $resource = AdmissionIntegrationResource::class;
+
+    public function mount(): void
+    {
+        parent::mount();
+        app(AdmissionAttribution::class)->catchUp();
+    }
 
     /** Where the synchronization stands, under the page title. */
     public function getSubheading(): ?string

@@ -161,6 +161,31 @@ class AdmissionAttribution
     }
 
     /**
+     * Works the saved statuses out again from what RICH already knows, so the
+     * pages do not have to wait for a synchronization after the rules or a
+     * programme have changed. Asks UGVOS nothing and pays nothing.
+     */
+    public function catchUp(): void
+    {
+        Mapping::with(['record', 'lead.programmeRecord'])
+            ->whereHas('lead', fn ($lead) => $lead->whereIn('status', AffiliateLead::OPEN))
+            ->eachById(function (Mapping $mapping): void {
+                $eligible = $mapping->record && $this->missingConditions($mapping->record, $mapping->lead) === [];
+                if ($mapping->record && $eligible !== ($mapping->attribution_status === Mapping::ELIGIBLE)) {
+                    $this->refresh($mapping, $mapping->record);
+                }
+            });
+    }
+
+    /** Notes in the audit log that a lead's reward went to the wallet. Call it in the transaction that pays. */
+    public function rewarded(AffiliateLead $lead, User $user): void
+    {
+        if ($application = Mapping::where('affiliate_lead_id', $lead->id)->value('ugvos_application_id')) {
+            Event::record($application, 'rewarded', $lead->id, $user, 'BDT '.number_format($lead->reward_minor / 100, 2));
+        }
+    }
+
+    /**
      * Why a lead's reward cannot be given yet; empty when it can. Every way of
      * paying a reward asks this. Leads of programmes that are not in UGVOS have
      * nothing to check here.
@@ -169,7 +194,7 @@ class AdmissionAttribution
      */
     public function rewardProblems(AffiliateLead $lead): array
     {
-        if (! in_array($lead->programme, config('ugvos.programmes'), true)) {
+        if (! $lead->isFromUgvos()) {
             return [];
         }
         $record = Mapping::with('record')->where('affiliate_lead_id', $lead->id)->first()?->record;

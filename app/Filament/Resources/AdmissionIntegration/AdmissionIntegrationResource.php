@@ -8,7 +8,6 @@ use App\Filament\Resources\AffiliateLeads\AffiliateLeadResource;
 use App\Models\AdmissionMatchEvent;
 use App\Models\AdmissionMatchReview;
 use App\Models\AffiliateLead;
-use App\Models\PrAdmissionMapping;
 use App\Models\UgvosAdmissionRecord as Record;
 use App\Services\Ugvos\AdmissionAttribution;
 use App\Services\Ugvos\AdmissionMatcher;
@@ -27,6 +26,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -102,12 +102,13 @@ class AdmissionIntegrationResource extends Resource
         };
     }
 
-    public static function attributionColor(?string $status): string
+    public static function rewardColor(string $status): string
     {
         return match ($status) {
-            PrAdmissionMapping::ELIGIBLE => 'success',
-            PrAdmissionMapping::ATTENTION => 'danger',
-            default => 'info',
+            'sent' => 'success',
+            'ready' => 'info',
+            'reversed', 'stopped' => 'danger',
+            default => 'warning',
         };
     }
 
@@ -138,14 +139,14 @@ class AdmissionIntegrationResource extends Resource
                 TextColumn::make('match_status')->label('Status')->badge()
                     ->formatStateUsing(fn (string $state) => Record::MATCH_STATUSES[$state] ?? $state)
                     ->color(fn (string $state) => static::statusColor($state))
-                    ->description(fn (Record $record) => $record->mapping ? PrAdmissionMapping::ATTRIBUTION_STATUSES[$record->mapping->attribution_status] ?? null : null),
+                    ->description(fn (Record $record) => $record->mapping ? 'PR reward: '.AffiliateLead::REWARD_STATUSES[$record->mapping->rewardStatus()] : null),
             ])
             ->filters([
                 SelectFilter::make('application_status')->label('Admission')
                     ->options(collect(Record::APPLICATION_STATUSES)->mapWithKeys(fn (string $status) => [$status => ucfirst($status)])->all()),
-                SelectFilter::make('attribution')->label('PR reward')->options(PrAdmissionMapping::ATTRIBUTION_STATUSES)
+                SelectFilter::make('attribution')->label('PR reward')->options(Arr::only(AffiliateLead::REWARD_STATUSES, ['incomplete', 'ready', 'sent', 'reversed']))
                     ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null,
-                        fn (Builder $query, string $status) => $query->whereHas('mapping', fn (Builder $mapping) => $mapping->where('attribution_status', $status)))),
+                        fn (Builder $query, string $status) => $query->whereHas('mapping', fn (Builder $mapping) => $mapping->withRewardStatus($status)))),
             ])
             ->recordUrl(fn (Record $record) => static::getUrl('view', ['record' => $record]))
             ->recordActions([
@@ -182,16 +183,18 @@ class AdmissionIntegrationResource extends Resource
                     ->formatStateUsing(fn (string $state, Record $record) => $record->mapping->verified_at
                         ? 'Confirmed'.($record->mapping->verifier ? ' by '.$record->mapping->verifier->name : '').' on '.$record->mapping->verified_at->format('j M Y')
                         : 'Exact, linked automatically'),
-                TextEntry::make('mapping.attribution_status')->label('PR reward')->badge()
+                TextEntry::make('reward')->label('PR reward')->badge()
+                    ->state(fn (Record $record) => $record->mapping?->rewardStatus())
                     ->visible(fn (Record $record) => $record->mapping !== null)
-                    ->formatStateUsing(fn (string $state) => PrAdmissionMapping::ATTRIBUTION_STATUSES[$state] ?? $state)
-                    ->color(fn (string $state) => static::attributionColor($state)),
+                    ->formatStateUsing(fn (string $state) => AffiliateLead::REWARD_STATUSES[$state] ?? $state)
+                    ->color(fn (string $state) => static::rewardColor($state)),
             ]),
 
             Section::make('Before the PR gets the reward')->columnSpanFull()
-                ->description(fn (Record $record) => match ($record->mapping?->attribution_status) {
-                    PrAdmissionMapping::ELIGIBLE => 'Everything is complete. The reward is added when someone verifies the lead under PR leads.',
-                    PrAdmissionMapping::ATTENTION => 'The admission was rejected, cancelled or removed in UGVOS, or is no longer approved. Check it there.',
+                ->description(fn (Record $record) => match ($record->mapping?->rewardStatus()) {
+                    'sent' => 'The reward was added to the PR’s wallet on '.$record->mapping->lead->paid_at?->format('j M Y').'. It does not change any more.',
+                    'ready' => 'Everything is complete. Next: “Confirm to verify” under PR leads sends the reward to the PR’s wallet.',
+                    'reversed' => 'The admission was rejected, cancelled or removed in UGVOS, or is no longer approved. Check it there.',
                     default => 'Read again from UGVOS at every synchronization. Payments are not needed. When all are complete, the lead can be verified under PR leads.',
                 })
                 ->visible(fn (Record $record) => $record->mapping !== null)

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AffiliateLeads;
 
+use App\Filament\Resources\AdmissionIntegration\AdmissionIntegrationResource;
 use App\Filament\Resources\AffiliateLeads\Pages\EditAffiliateLead;
 use App\Filament\Resources\AffiliateLeads\Pages\ListAffiliateLeads;
 use App\Models\AffiliateLead;
@@ -122,6 +123,9 @@ class AffiliateLeadResource extends Resource
                     return false;
                 }
                 $lead->update($changes);
+                if ($changes['status'] === AffiliateLead::PAID) {
+                    app(AdmissionAttribution::class)->rewarded($lead, auth()->user());
+                }
 
                 return true;
             });
@@ -129,10 +133,10 @@ class AffiliateLeadResource extends Resource
 
         return array_map(fn (Action $action) => $action->authorize(fn () => (bool) auth()->user()?->allowedTo('update', AffiliateLead::class)), [
             // Any open lead can be verified here: one the office matched, or one RICH checks itself (services, no admission step).
-            Action::make('verify')->label('Mark verified')->icon(Heroicon::OutlinedCheckBadge)->color('success')
-                ->visible(fn (AffiliateLead $record) => in_array($record->status, AffiliateLead::OPEN, true))
-                ->modalHeading('Verify lead and add points')
-                ->modalSubmitActionLabel('Verify and add points')
+            Action::make('verify')->label('Confirm to verify')->icon(Heroicon::OutlinedCheckBadge)->color('success')
+                ->visible(fn (AffiliateLead $record) => $record->rewardStatus() === 'ready')
+                ->modalHeading('Confirm and send the reward')
+                ->modalSubmitActionLabel('Confirm and send reward')
                 ->modalDescription(fn (AffiliateLead $record) => 'Adds '.($record->points !== null ? $record->points.' points and ' : '').'the reward below to '.$record->affiliate->user->name.'’s PR dashboard and wallet.')
                 ->fillForm(fn (AffiliateLead $record) => [
                     'confirmed_on' => $record->confirmed_on?->toDateString() ?? now()->toDateString(),
@@ -154,14 +158,20 @@ class AffiliateLeadResource extends Resource
 
                         return;
                     }
-                    if ($move($record, AffiliateLead::OPEN, [
+                    $paid = rescue(fn () => $move($record, AffiliateLead::OPEN, [
                         'status' => AffiliateLead::PAID,
                         'reward_minor' => (int) round(((float) $data['reward']) * 100),
                         'confirmed_on' => $data['confirmed_on'],
                         'verified_by' => auth()->id(),
                         'reason' => null,
-                    ])) {
-                        $done('Verified: points added to the PR dashboard');
+                    ]), function (): null {
+                        // Rolled back as a whole: neither verified nor paid.
+                        Notification::make()->danger()->title('Something went wrong: nothing was verified and no reward was added')->persistent()->send();
+
+                        return null;
+                    });
+                    if ($paid) {
+                        $done('Reward sent to '.$record->affiliate->user->name.'’s wallet: BDT '.number_format((float) $data['reward'], 2));
                     }
                 }),
             Action::make('invalid')->label('Mark invalid')->icon(Heroicon::OutlinedXCircle)->color('danger')
@@ -267,7 +277,7 @@ class AffiliateLeadResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['affiliate.user', 'programmeRecord']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['affiliate.user', 'programmeRecord', 'admissionMapping']))
             ->recordClasses(fn (AffiliateLead $record) => $record->isVerifyOverdue() ? 'bg-danger-50/60' : null)
             ->defaultSort('created_at', 'desc')
             ->columns([
@@ -291,11 +301,15 @@ class AffiliateLeadResource extends Resource
                         filled($record->reason) => str($record->reason)->limit(40)->toString(),
                         default => null,
                     }),
+                TextColumn::make('reward_status')->label('PR reward')->badge()
+                    ->state(fn (AffiliateLead $record) => $record->rewardStatus())
+                    ->formatStateUsing(fn (string $state) => AffiliateLead::REWARD_STATUSES[$state])
+                    ->color(fn (string $state) => AdmissionIntegrationResource::rewardColor($state)),
                 TextColumn::make('reward_minor')->label('Reward')->alignEnd()
                     ->formatStateUsing(fn ($state) => $state === null ? null : 'BDT '.number_format($state / 100))
                     ->description(fn (AffiliateLead $record) => $record->confirmed_on?->format('j M Y'))
                     ->placeholder('—')->sortable(),
-                TextColumn::make('created_at')->label('Sent')->since()->sortable()
+                TextColumn::make('created_at')->label('Registered')->since()->sortable()
                     ->tooltip(fn (AffiliateLead $record) => $record->created_at->format('j M Y, g:i a')),
             ])
             ->filters([

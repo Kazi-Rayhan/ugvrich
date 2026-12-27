@@ -30,6 +30,8 @@ class AdmissionFigures extends StatsOverviewWidget
         $links = fn (string $column, string $value) => PrAdmissionMapping::where($column, $value)->count();
         $attention = $links('attribution_status', PrAdmissionMapping::ATTENTION);
 
+        [$ready, $sent] = array_map(fn (string $status) => PrAdmissionMapping::withRewardStatus($status)->count(), ['ready', 'sent']);
+
         return [
             Stat::make('UGVOS applications synced', number_format($by->sum())),
             Stat::make('Automatically matched', number_format($links('verification_status', PrAdmissionMapping::AUTOMATIC)))->color('success'),
@@ -38,8 +40,8 @@ class AdmissionFigures extends StatsOverviewWidget
             Stat::make('Conflicted applications', number_format($by[Record::CONFLICT] ?? 0))->color('danger'),
             Stat::make('Verified admissions', number_format($links('verification_status', PrAdmissionMapping::VERIFIED)))
                 ->description('Matches confirmed by a person'),
-            Stat::make('Incentive eligible admissions', number_format($links('attribution_status', PrAdmissionMapping::ELIGIBLE)))
-                ->description($attention ? $attention.' reversed in UGVOS: check' : 'Verify them under PR leads')
+            Stat::make('Incentive eligible admissions', number_format($ready + $sent))
+                ->description($attention ? $attention.' reversed in UGVOS: check' : $ready.' ready to verify, '.$sent.' sent')
                 ->color($attention ? 'danger' : 'success'),
         ];
     }

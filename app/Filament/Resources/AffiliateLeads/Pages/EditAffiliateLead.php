@@ -6,6 +6,8 @@ use App\Filament\Resources\AffiliateLeads\AffiliateLeadResource;
 use App\Models\AffiliateLead;
 use App\Services\Ugvos\AdmissionAttribution;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class EditAffiliateLead extends EditRecord
@@ -17,15 +19,32 @@ class EditAffiliateLead extends EditRecord
         return array_map(fn ($action) => $action->record(fn () => $this->getRecord()), AffiliateLeadResource::stageActions());
     }
 
-    /** Setting the status here gives the reward too, so it asks the same as "Mark verified". */
-    protected function beforeSave(): void
+    /** Setting the status here sends the reward too, so it asks and does the same as "Confirm to verify", all or nothing. */
+    protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        $lead = $this->getRecord()->fresh();
-        $rewards = in_array($this->data['status'] ?? null, [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true);
+        return DB::transaction(function () use ($record, $data): Model {
+            $lead = AffiliateLead::with('affiliate')->lockForUpdate()->findOrFail($record->getKey());
+            $refuse = fn (string $why) => throw ValidationException::withMessages(['data.status' => $why]);
+            $new = $data['status'] ?? $lead->status;
+            $pays = $new === AffiliateLead::PAID && $lead->status !== AffiliateLead::PAID;
 
-        if ($rewards && $lead->status !== AffiliateLead::PAID && $problems = app(AdmissionAttribution::class)->rewardProblems($lead)) {
-            throw ValidationException::withMessages(['data.status' => implode(' ', $problems)]);
-        }
+            if ($lead->status === AffiliateLead::PAID && ! in_array($new, [AffiliateLead::PAID, AffiliateLead::CANCELLED], true)) {
+                $refuse('The reward has been sent. It can only be cancelled.');
+            }
+            if ($pays && ! $lead->affiliate->isVerified()) {
+                $refuse('Verify the PR first, under PR partners.');
+            }
+            if (($pays || ($new === AffiliateLead::CONFIRMED && $lead->status !== $new)) && $problems = app(AdmissionAttribution::class)->rewardProblems($lead)) {
+                $refuse(implode(' ', $problems));
+            }
+
+            $record = parent::handleRecordUpdate($record, $data + ($pays ? ['verified_by' => auth()->id()] : []));
+            if ($pays) {
+                app(AdmissionAttribution::class)->rewarded($record, auth()->user());
+            }
+
+            return $record;
+        });
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

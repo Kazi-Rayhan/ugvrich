@@ -21,6 +21,13 @@ class ViewAdmission extends ViewRecord
 {
     protected static string $resource = AdmissionIntegrationResource::class;
 
+    public function mount(int|string $record): void
+    {
+        parent::mount($record);
+        app(AdmissionAttribution::class)->catchUp();
+        $this->record->refresh();
+    }
+
     public function getTitle(): string
     {
         return 'Admission '.$this->getRecord()->ugvos_application_id;

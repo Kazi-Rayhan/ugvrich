@@ -66,6 +66,7 @@ class AffiliateAdminTest extends TestCase
     public function test_staff_confirm_a_lead_and_pay_its_reward_into_the_wallet(): void
     {
         $affiliate = Affiliate::enrol(User::factory()->create(['role' => User::AFFILIATE]));
+        $affiliate->update(['verified_at' => now()]);
         $lead = $affiliate->leads()->create(['programme' => 'kingston-ambassador', 'name' => 'Rafi', 'phone' => '01811223344', 'status' => AffiliateLead::PENDING]);
         $this->actingAs(User::factory()->create(['role' => User::ADMIN]));
 

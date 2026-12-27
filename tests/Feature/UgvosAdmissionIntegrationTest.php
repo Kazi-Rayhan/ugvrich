@@ -289,7 +289,7 @@ class UgvosAdmissionIntegrationTest extends TestCase
 
         $record->update(['application_status' => 'approved', 'ugvos_student_id' => 'S 1']);
         $this->match($record);
-        $page()->assertSee('Incentive eligible')->assertDontSee('Not yet')->assertActionHasUrl('openLedger', 'https://ugvos.test/dashboard/students/ledger?search=S+1');
+        $page()->assertSee('Ready to verify')->assertDontSee('Admission not complete')->assertDontSee('Not yet')->assertActionHasUrl('openLedger', 'https://ugvos.test/dashboard/students/ledger?search=S+1');
     }
 
     public function test_the_24_hours_do_not_touch_an_existing_link(): void
@@ -425,9 +425,10 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $verify = fn () => Livewire::test(ListAffiliateLeads::class)->callTableAction('verify', $lead, ['confirmed_on' => '2027-01-18', 'reward' => 1000]);
         $edit = fn () => Livewire::test(EditAffiliateLead::class, ['record' => $lead->id])
             ->fillForm(['status' => AffiliateLead::PAID, 'reward_minor' => '1000', 'confirmed_on' => '2027-01-18'])->call('save');
-        $refused = function (string $why) use ($verify, $edit, $lead, $partner): void {
+        $refused = function (string $why) use ($edit, $lead, $partner): void {
             $this->assertStringContainsString($why, implode(' ', $this->service()->rewardProblems($lead->fresh())));
-            $verify()->assertNotified('Not verified: no reward was added');
+            Livewire::test(ListAffiliateLeads::class)->assertCanNotSeeTableRecords([$lead])->set('activeTab', 'waiting')->assertCanSeeTableRecords([$lead])
+                ->assertTableActionHidden('verify', $lead);
             $edit()->assertHasFormErrors(['status']);
             $this->assertNotSame(AffiliateLead::PAID, $lead->fresh()->status);
             $this->assertSame(0, $partner->balanceMinor());
@@ -444,7 +445,20 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $record->update(['submitted_at' => '2027-01-11 05:00:00']);
         $this->match($record);
         $this->assertSame(0, $partner->balanceMinor());
+        Livewire::test(ListAffiliateLeads::class)->assertCanSeeTableRecords([$lead])->assertSee('Ready to verify');
+
+        // The credit fails half way: nothing of it stays.
+        $fails = true;
+        AdmissionMatchEvent::creating(function (AdmissionMatchEvent $event) use (&$fails): void {
+            throw_if($fails && $event->action === 'rewarded', 'RuntimeException', 'disk full');
+        });
+        $verify()->assertNotified('Something went wrong: nothing was verified and no reward was added');
+        $this->assertSame([AffiliateLead::ADMITTED, null, 0, 'ready'], [$lead->fresh()->status, $lead->fresh()->paid_at, $partner->balanceMinor(), $lead->fresh()->rewardStatus()]);
+        $fails = false;
+
         $verify()->assertHasNoTableActionErrors();
+        $page = Livewire::test(ViewAdmission::class, ['record' => $record->id]);
+        $page->assertSeeInOrder(['PR reward', 'Sent'])->assertSee('Reward sent')->assertDontSee('Admission not complete');
         $this->assertSame([AffiliateLead::PAID, 100000], [$lead->fresh()->status, $partner->balanceMinor()]);
 
         // Again, and synchronized again: still one reward.
@@ -454,6 +468,38 @@ class UgvosAdmissionIntegrationTest extends TestCase
         app(AdmissionSync::class)->rematchAll();
         Livewire::test(ListAffiliateLeads::class)->set('activeTab', 'paid')->assertTableActionHidden('verify', $lead);
         $this->assertEquals([$paidAt, 100000], [$lead->fresh()->paid_at, $partner->balanceMinor()]);
+        $this->assertSame(1, AdmissionMatchEvent::where('action', 'rewarded')->count());
+
+        // Not even a withdrawn admission or an old form takes "Sent" back; cancelling does.
+        $record->update(['application_status' => 'cancelled']);
+        $this->match($record);
+        $this->assertSame(['sent', 100000], [$lead->fresh()->rewardStatus(), $partner->balanceMinor()]);
+        Livewire::test(EditAffiliateLead::class, ['record' => $lead->id])->fillForm(['status' => AffiliateLead::PENDING])->call('save')->assertHasFormErrors(['status']);
+        $this->assertSame(100000, $partner->balanceMinor());
+    }
+
+    public function test_a_stale_status_is_put_right_when_a_page_opens(): void
+    {
+        $lead = $this->lead();
+        $record = $this->record(['application_status' => 'approved', 'admitted_on' => '2027-01-18', 'payment_status' => 'unpaid']);
+        $this->match($record);
+        // As the payment rule left it on the server.
+        $stale = function () use ($lead): void {
+            Mapping::sole()->update(['attribution_status' => Mapping::ATTRIBUTED]);
+            $lead->fresh()->update(['status' => AffiliateLead::PENDING, 'confirmed_on' => null, 'admitted_at' => null]);
+        };
+        $this->actingAs($this->admin());
+        foreach ([
+            fn () => Livewire::test(ViewAdmission::class, ['record' => $record->id]),
+            fn () => Livewire::test(ListAdmissions::class)->filterTable('attribution', 'ready')->assertCanSeeTableRecords([$record]),
+            fn () => Livewire::test(ListAffiliateLeads::class)->assertCanSeeTableRecords([$lead]),
+        ] as $open) {
+            $stale();
+            $open()->assertSee('Ready to verify');
+            $this->assertSame([Mapping::ELIGIBLE, AffiliateLead::ADMITTED], [Mapping::sole()->attribution_status, $lead->fresh()->status]);
+        }
+        $this->assertSame(0, $lead->affiliate->balanceMinor());
+        Livewire::test(ListAdmissions::class)->filterTable('attribution', 'sent')->assertCanNotSeeTableRecords([$record]);
     }
 
     public function test_every_synchronization_applies_the_rules_to_linked_admissions_and_pays_nothing(): void

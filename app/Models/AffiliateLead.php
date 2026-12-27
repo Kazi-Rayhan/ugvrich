@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /** A student or client an affiliate partner refers, and where it stands. */
@@ -42,6 +44,16 @@ class AffiliateLead extends Model
 
     /** An admission cancelled within this many days earns nothing (proposal 4.ঙ). */
     public const CANCEL_DAYS = 30;
+
+    /** Where the reward stands, in words. The wallet counts the leads whose reward is sent. */
+    public const REWARD_STATUSES = [
+        'unmatched' => 'Not matched yet',
+        'incomplete' => 'Admission not complete',
+        'ready' => 'Ready to verify',
+        'sent' => 'Sent',
+        'reversed' => 'Admission reversed',
+        'stopped' => 'Not given',
+    ];
 
     protected $fillable = [
         'programme', 'name', 'phone', 'phone_key', 'interest', 'level', 'points', 'expected_on', 'answers', 'status', 'reason',
@@ -88,6 +100,43 @@ class AffiliateLead extends Model
     public function affiliate(): BelongsTo
     {
         return $this->belongsTo(Affiliate::class);
+    }
+
+    /** The UGVOS admission this lead is credited with. */
+    public function admissionMapping(): HasOne
+    {
+        return $this->hasOne(PrAdmissionMapping::class);
+    }
+
+    /** Whether the lead's admission is in UGVOS, so that it must be matched there first. */
+    public function isFromUgvos(): bool
+    {
+        return in_array($this->programme, config('ugvos.programmes'), true);
+    }
+
+    /** A key of REWARD_STATUSES. */
+    public function rewardStatus(): string
+    {
+        return match (true) {
+            $this->status === self::PAID => 'sent',
+            in_array($this->status, [self::NOT_CONFIRMED, self::CANCELLED], true) => 'stopped',
+            ! $this->isFromUgvos() => 'ready',
+            default => match ($this->admissionMapping?->attribution_status) {
+                null => 'unmatched',
+                PrAdmissionMapping::ELIGIBLE => 'ready',
+                PrAdmissionMapping::ATTENTION => 'reversed',
+                default => 'incomplete',
+            },
+        };
+    }
+
+    /** Open leads a person can verify now: matched and eligible, where the admission is in UGVOS. */
+    public function scopeReadyToVerify(Builder $query, bool $ready = true): Builder
+    {
+        $eligible = fn (Builder $query) => $query->whereNotIn('programme', config('ugvos.programmes'))
+            ->orWhereHas('admissionMapping', fn (Builder $mapping) => $mapping->where('attribution_status', PrAdmissionMapping::ELIGIBLE));
+
+        return $query->whereIn('status', self::OPEN)->when($ready, fn (Builder $query) => $query->where($eligible), fn (Builder $query) => $query->whereNot($eligible));
     }
 
     /** The programme row; the programme column holds its slug. */
