@@ -4,7 +4,9 @@ namespace App\Filament\Resources\AffiliateLeads\Pages;
 
 use App\Filament\Resources\AffiliateLeads\AffiliateLeadResource;
 use App\Models\AffiliateLead;
+use App\Services\Ugvos\AdmissionAttribution;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Validation\ValidationException;
 
 class EditAffiliateLead extends EditRecord
 {
@@ -13,6 +15,17 @@ class EditAffiliateLead extends EditRecord
     protected function getHeaderActions(): array
     {
         return array_map(fn ($action) => $action->record(fn () => $this->getRecord()), AffiliateLeadResource::stageActions());
+    }
+
+    /** Setting the status here gives the reward too, so it asks the same as "Mark verified". */
+    protected function beforeSave(): void
+    {
+        $lead = $this->getRecord()->fresh();
+        $rewards = in_array($this->data['status'] ?? null, [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true);
+
+        if ($rewards && $lead->status !== AffiliateLead::PAID && $problems = app(AdmissionAttribution::class)->rewardProblems($lead)) {
+            throw ValidationException::withMessages(['data.status' => implode(' ', $problems)]);
+        }
     }
 
     protected function mutateFormDataBeforeSave(array $data): array

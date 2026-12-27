@@ -190,9 +190,9 @@ class AdmissionIntegrationResource extends Resource
 
             Section::make('Before the PR gets the reward')->columnSpanFull()
                 ->description(fn (Record $record) => match ($record->mapping?->attribution_status) {
-                    PrAdmissionMapping::ELIGIBLE => 'Everything was complete. Next: someone verifies the lead under PR leads, and that adds the reward.',
+                    PrAdmissionMapping::ELIGIBLE => 'Everything is complete. The reward is added when someone verifies the lead under PR leads.',
                     PrAdmissionMapping::ATTENTION => 'The admission was rejected, cancelled or removed in UGVOS, or is no longer approved. Check it there.',
-                    default => 'All of these come from UGVOS and are read again at every synchronization. When all are complete, the lead can be verified under PR leads.',
+                    default => 'Read again from UGVOS at every synchronization. Payments are not needed. When all are complete, the lead can be verified under PR leads.',
                 })
                 ->visible(fn (Record $record) => $record->mapping !== null)
                 ->schema([
@@ -284,7 +284,7 @@ class AdmissionIntegrationResource extends Resource
             'need' => $condition['need'],
             'now' => $condition['now'],
             'result' => match ($condition['met']) {
-                true => 'Complete', false => 'Not yet', null => 'Waits for the admission date'
+                true => 'Complete', false => 'Not yet', null => 'Cannot be checked yet'
             },
         ], app(AdmissionAttribution::class)->conditions($record, $record->mapping->lead));
     }

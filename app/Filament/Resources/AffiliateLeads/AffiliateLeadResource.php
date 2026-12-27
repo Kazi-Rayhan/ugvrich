@@ -6,6 +6,7 @@ use App\Filament\Resources\AffiliateLeads\Pages\EditAffiliateLead;
 use App\Filament\Resources\AffiliateLeads\Pages\ListAffiliateLeads;
 use App\Models\AffiliateLead;
 use App\Models\AffiliateProgramme;
+use App\Services\Ugvos\AdmissionAttribution;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -113,6 +114,11 @@ class AffiliateLeadResource extends Resource
             return DB::transaction(function () use ($record, $from, $changes) {
                 $lead = AffiliateLead::lockForUpdate()->findOrFail($record->id);
                 if (! in_array($lead->status, $from, true)) {
+                    return false;
+                }
+                if ($changes['status'] === AffiliateLead::PAID && $problems = app(AdmissionAttribution::class)->rewardProblems($lead)) {
+                    Notification::make()->danger()->title('Not verified: no reward was added')->body(implode(' ', $problems))->persistent()->send();
+
                     return false;
                 }
                 $lead->update($changes);

@@ -8,6 +8,8 @@ use App\Filament\Resources\AdmissionIntegration\Widgets\SyncProgress;
 use App\Filament\Resources\AdmissionSyncRuns\AdmissionSyncRunResource;
 use App\Filament\Resources\AdmissionSyncRuns\Pages\ViewAdmissionSyncRun;
 use App\Filament\Resources\AdmissionSyncRuns\RelationManagers\ItemsRelationManager;
+use App\Filament\Resources\AffiliateLeads\Pages\EditAffiliateLead;
+use App\Filament\Resources\AffiliateLeads\Pages\ListAffiliateLeads;
 use App\Models\AdmissionMatchEvent;
 use App\Models\Affiliate;
 use App\Models\AffiliateEnrolment;
@@ -275,16 +277,17 @@ class UgvosAdmissionIntegrationTest extends TestCase
     public function test_the_page_shows_what_the_reward_waits_for_and_links_to_ugvos(): void
     {
         $lead = $this->lead();
-        $record = $this->record(['application_status' => 'approved', 'payment_status' => 'partial', 'admitted_on' => '2027-01-18']);
+        $record = $this->record(['payment_status' => 'partial', 'admitted_on' => '2027-01-18']);
         $this->match($record);
         $this->actingAs($this->admin());
         $page = fn () => Livewire::test(ViewAdmission::class, ['record' => $record->id]);
 
-        $page()->assertSee('Admission not complete')->assertSeeInOrder(['Approved', 'Complete', 'Partial', 'Not yet', 'Nothing yet', '18 Jan 2027'])
+        $page()->assertSee('Admission not complete')->assertSeeInOrder(['Admission approved', 'Pending', 'Not yet', '18 Jan 2027', 'Complete', 'applied 15 Jan 2027'])
+            ->assertDontSee('Admission fee paid in full')->assertDontSee('towards the first instalment')
             ->assertActionHasUrl('openInUgvos', "https://ugvos.test/dashboard/admissions/{$record->ugvos_application_id}")->assertActionHidden('openLedger');
-        $this->assertSame(['The admission fee is not fully paid.', 'Nothing has been paid towards the first instalment.'], $this->service()->missingConditions($record, $lead));
+        $this->assertSame(['The admission is not approved in UGVOS.'], $this->service()->missingConditions($record, $lead));
 
-        $record->update(['payment_status' => 'paid', 'first_installment_paid' => true, 'ugvos_student_id' => 'S 1']);
+        $record->update(['application_status' => 'approved', 'ugvos_student_id' => 'S 1']);
         $this->match($record);
         $page()->assertSee('Incentive eligible')->assertDontSee('Not yet')->assertActionHasUrl('openLedger', 'https://ugvos.test/dashboard/students/ledger?search=S+1');
     }
@@ -343,19 +346,19 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $this->assertSame($before, $all());
     }
 
-    public function test_a_final_paid_admission_moves_the_lead_on_but_pays_nothing(): void
+    public function test_an_approved_admission_moves_the_lead_on_but_pays_nothing(): void
     {
         $lead = $this->lead();
         $record = $this->record();
         $this->match($record);
 
-        // Approved but not fully paid: still waiting.
-        $record->update(['application_status' => 'approved', 'ugvos_student_id' => 'S-101', 'admitted_on' => '2027-01-18', 'payment_status' => 'partial', 'first_installment_paid' => true]);
+        // Pending, though fully paid: still waiting.
+        $record->update(['ugvos_student_id' => 'S-101', 'admitted_on' => '2027-01-18', 'payment_status' => 'paid', 'first_installment_paid' => true]);
         $this->match($record);
         $this->assertSame(['S-101', 'attributed'], [Mapping::sole()->ugvos_student_id, Mapping::sole()->attribution_status]);
-        $this->assertSame(['The admission fee is not fully paid.'], $this->service()->missingConditions($record, $lead));
+        $this->assertSame(['The admission is not approved in UGVOS.'], $this->service()->missingConditions($record, $lead));
 
-        $record->update(['payment_status' => 'paid']);
+        $record->update(['application_status' => 'approved', 'payment_status' => 'unpaid', 'first_installment_paid' => false]);
         $this->match($record);
         $this->match($record);
         $lead->refresh();
@@ -368,6 +371,113 @@ class UgvosAdmissionIntegrationTest extends TestCase
         $record->update(['application_status' => 'cancelled']);
         $this->match($record);
         $this->assertSame(['attention', AffiliateLead::PENDING], [Mapping::sole()->attribution_status, $lead->fresh()->status]);
+    }
+
+    public function test_payments_do_not_matter_but_the_other_conditions_do(): void
+    {
+        $approved = ['application_status' => 'approved', 'admitted_on' => '2027-01-18'];
+        $ends = fn (?string $day) => AffiliateProgramme::firstWhere('slug', 'ambassador')->update(['ends_on' => $day]);
+        foreach ([
+            'fee unpaid' => [['payment_status' => 'unpaid', 'first_installment_paid' => true], true],
+            'instalment unpaid' => [['payment_status' => 'paid', 'first_installment_paid' => false], true],
+            'both unpaid' => [['payment_status' => 'unpaid', 'first_installment_paid' => false], true],
+            'nothing on the ledger' => [[], true],
+            'pending' => [['application_status' => 'pending', 'payment_status' => 'paid', 'first_installment_paid' => true], false],
+            'rejected' => [['application_status' => 'rejected'], false],
+            'no admission date' => [['admitted_on' => null], false],
+            'exactly 24 hours' => [['submitted_at' => '2027-01-11 05:00:00'], true],
+            'a second less' => [['submitted_at' => '2027-01-11 04:59:59'], false],
+            'more than 24 hours' => [['submitted_at' => '2027-01-13 05:00:00'], true],
+            'date only, the next day' => [['submitted_at' => '2027-01-11 00:00:00'], true],
+            'no application time' => [['submitted_at' => null], false],
+            'on the last day' => [[], true, '2027-01-18'],
+            'after the end' => [[], false, '2027-01-17'],
+        ] as $case => $row) {
+            [$values, $eligible] = $row;
+            $ends($row[2] ?? null);
+            AffiliateLead::query()->delete();
+            Record::query()->delete();
+            $lead = $this->lead();
+            $record = $this->record();
+            $this->match($record);
+            $record->update($values + $approved);
+            $this->match($record->fresh());
+
+            $this->assertSame($eligible, Mapping::sole()->attribution_status === Mapping::ELIGIBLE, $case);
+            $this->assertSame($eligible ? AffiliateLead::ADMITTED : AffiliateLead::PENDING, $lead->fresh()->status, $case);
+            $this->assertSame($eligible, $this->service()->rewardProblems($lead->fresh()) === [], $case);
+            $this->assertSame(0, $lead->affiliate->balanceMinor(), $case);
+        }
+
+        // Not linked and no application time: a person decides.
+        AffiliateLead::query()->delete();
+        Record::query()->delete();
+        $this->lead();
+        $this->assertSame(Record::PENDING, $this->match($this->record(['submitted_at' => null] + $approved)));
+    }
+
+    public function test_verifying_needs_the_conditions_and_pays_once_without_payment(): void
+    {
+        $lead = $this->lead();
+        $partner = $lead->affiliate;
+        $partner->update(['verified_at' => now()]);
+        $this->actingAs($this->admin());
+        $verify = fn () => Livewire::test(ListAffiliateLeads::class)->callTableAction('verify', $lead, ['confirmed_on' => '2027-01-18', 'reward' => 1000]);
+        $edit = fn () => Livewire::test(EditAffiliateLead::class, ['record' => $lead->id])
+            ->fillForm(['status' => AffiliateLead::PAID, 'reward_minor' => '1000', 'confirmed_on' => '2027-01-18'])->call('save');
+        $refused = function (string $why) use ($verify, $edit, $lead, $partner): void {
+            $this->assertStringContainsString($why, implode(' ', $this->service()->rewardProblems($lead->fresh())));
+            $verify()->assertNotified('Not verified: no reward was added');
+            $edit()->assertHasFormErrors(['status']);
+            $this->assertNotSame(AffiliateLead::PAID, $lead->fresh()->status);
+            $this->assertSame(0, $partner->balanceMinor());
+        };
+
+        $refused('not matched');
+        $record = $this->record();
+        $this->match($record);
+        $refused('not approved');
+        $record->update(['application_status' => 'approved', 'admitted_on' => '2027-01-18', 'payment_status' => 'unpaid', 'first_installment_paid' => false, 'submitted_at' => '2027-01-11 04:00:00']);
+        $refused('24 hours');
+
+        // Exactly enough, and nothing paid.
+        $record->update(['submitted_at' => '2027-01-11 05:00:00']);
+        $this->match($record);
+        $this->assertSame(0, $partner->balanceMinor());
+        $verify()->assertHasNoTableActionErrors();
+        $this->assertSame([AffiliateLead::PAID, 100000], [$lead->fresh()->status, $partner->balanceMinor()]);
+
+        // Again, and synchronized again: still one reward.
+        $paidAt = $lead->fresh()->paid_at;
+        $edit()->assertHasNoFormErrors();
+        $this->match($record);
+        app(AdmissionSync::class)->rematchAll();
+        Livewire::test(ListAffiliateLeads::class)->set('activeTab', 'paid')->assertTableActionHidden('verify', $lead);
+        $this->assertEquals([$paidAt, 100000], [$lead->fresh()->paid_at, $partner->balanceMinor()]);
+    }
+
+    public function test_every_synchronization_applies_the_rules_to_linked_admissions_and_pays_nothing(): void
+    {
+        $lead = $this->lead();
+        $row = $this->row(['application_status' => 'approved', 'admitted_on' => '2027-01-18', 'payment_status' => 'unpaid', 'first_installment_paid' => false]);
+        $this->fakeUgvosWith([$row]);
+        $this->sync();
+        $this->assertSame(['eligible', AffiliateLead::ADMITTED], [Mapping::sole()->attribution_status, $lead->fresh()->status]);
+
+        // As the old rule left it: UGVOS sends nothing new, and the next run still finds it.
+        Mapping::sole()->update(['attribution_status' => Mapping::ATTRIBUTED]);
+        $lead->fresh()->update(['status' => AffiliateLead::PENDING, 'confirmed_on' => null, 'admitted_at' => null]);
+        $this->travel(1)->hours();
+        $this->sync();
+        $this->assertSame(['eligible', AffiliateLead::ADMITTED], [Mapping::sole()->attribution_status, $lead->fresh()->status]);
+
+        // The programme ends earlier after all: not eligible any more, and it is logged.
+        AffiliateProgramme::firstWhere('slug', 'ambassador')->update(['ends_on' => '2027-01-17']);
+        $this->travel(25)->hours();
+        $this->sync();
+        $this->assertSame(['attributed', AffiliateLead::PENDING], [Mapping::sole()->attribution_status, $lead->fresh()->status]);
+        $this->assertSame('not_eligible', AdmissionMatchEvent::latest('id')->first()->action);
+        $this->assertSame([null, 0], [$lead->fresh()->paid_at, $lead->affiliate->balanceMinor()]);
     }
 
     public function test_a_verified_reward_is_never_undone_by_the_integration(): void
@@ -868,7 +978,7 @@ class UgvosAdmissionIntegrationTest extends TestCase
 
         $mapping = Mapping::sole();
         $this->assertSame(['manual', 'verified', $admin->id], [$mapping->match_method, $mapping->verification_status, $mapping->verified_by]);
-        $page()->assertSee('Called the father')->assertSeeInOrder(['Before the PR gets the reward', 'Admission approved', 'Pending', 'Not yet', 'Waits for the admission date'])->assertActionHidden('confirmMatch');
+        $page()->assertSee('Called the father')->assertSeeInOrder(['Before the PR gets the reward', 'Admission approved', 'Pending', 'Not yet', 'Not set yet', 'Lead registered at least 24 hours before the application', 'Complete'])->assertActionHidden('confirmMatch');
 
         $page()->callAction('unlink', ['remarks' => 'Wrong person'])->assertHasNoActionErrors();
         $this->assertSame(0, Mapping::count());

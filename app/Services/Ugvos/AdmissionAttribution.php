@@ -130,14 +130,13 @@ class AdmissionAttribution
             $mapping->attribution_status = match (true) {
                 $record->isStopped(), $before !== Mapping::ATTRIBUTED && $record->application_status === 'pending' => Mapping::ATTENTION,
                 $this->missingConditions($record, $lead) === [] => Mapping::ELIGIBLE,
-                // Once eligible, a later fee on the ledger does not undo it.
-                $before === Mapping::ELIGIBLE => Mapping::ELIGIBLE,
+                // A reward already given is not looked at again.
+                $before === Mapping::ELIGIBLE && in_array($lead->status, [AffiliateLead::CONFIRMED, AffiliateLead::PAID], true) => Mapping::ELIGIBLE,
                 default => Mapping::ATTRIBUTED,
             };
             $mapping->save();
 
-            if ($mapping->attribution_status === Mapping::ELIGIBLE && in_array($lead->status, [AffiliateLead::PENDING, AffiliateLead::REVIEW], true)
-                && $this->missingConditions($record, $lead) === []) {
+            if ($mapping->attribution_status === Mapping::ELIGIBLE && in_array($lead->status, [AffiliateLead::PENDING, AffiliateLead::REVIEW], true)) {
                 // The step the Admission Office takes by hand under Admission matching.
                 $lead->update([
                     'status' => AffiliateLead::ADMITTED,
@@ -146,53 +145,76 @@ class AdmissionAttribution
                     'admitted_by' => null,
                 ]);
             }
-            if ($mapping->attribution_status === Mapping::ATTENTION) {
+            if ($mapping->attribution_status !== Mapping::ELIGIBLE) {
                 $this->takeBackAdmission($lead);
             }
 
-            if ($mapping->attribution_status !== $before && $mapping->attribution_status !== Mapping::ATTRIBUTED) {
-                Event::record($record->ugvos_application_id, $mapping->attribution_status === Mapping::ELIGIBLE ? 'eligible' : 'reversed', $lead->id);
+            $event = $mapping->attribution_status === $before ? null : match ($mapping->attribution_status) {
+                Mapping::ELIGIBLE => 'eligible',
+                Mapping::ATTENTION => 'reversed',
+                default => $before === Mapping::ELIGIBLE ? 'not_eligible' : null,
+            };
+            if ($event) {
+                Event::record($record->ugvos_application_id, $event, $lead->id);
             }
         });
     }
 
     /**
-     * What a linked lead still waits for, in words.
+     * Why a lead's reward cannot be given yet; empty when it can. Every way of
+     * paying a reward asks this. Leads of programmes that are not in UGVOS have
+     * nothing to check here.
+     *
+     * @return list<string>
+     */
+    public function rewardProblems(AffiliateLead $lead): array
+    {
+        if (! in_array($lead->programme, config('ugvos.programmes'), true)) {
+            return [];
+        }
+        $record = Mapping::with('record')->where('affiliate_lead_id', $lead->id)->first()?->record;
+
+        return $record ? $this->missingConditions($record, $lead)
+            : ['The lead is not matched with an admission in UGVOS. Match it under Admission Integration first.'];
+    }
+
+    /**
+     * What a linked lead still waits for, in words. Eligible when empty.
      *
      * @return list<string>
      */
     public function missingConditions(Record $record, AffiliateLead $lead): array
     {
-        return array_column(array_filter($this->conditions($record, $lead), fn (array $condition) => $condition['met'] === false), 'missing');
+        return array_values(array_filter(array_column(array_filter(
+            $this->conditions($record, $lead), fn (array $condition) => $condition['met'] !== true), 'missing')));
     }
 
     /**
-     * Everything needed before the lead can be verified, and what UGVOS says now.
-     * "met" is null while it cannot be told yet.
+     * Everything needed before the lead can be verified, and what UGVOS says
+     * now. Payments are not among it. "met" is null while it cannot be told.
      *
-     * @return list<array{need: string, now: string, met: ?bool, missing: string}>
+     * @return list<array{need: string, now: string, met: ?bool, missing: ?string}>
      */
     public function conditions(Record $record, AffiliateLead $lead): array
     {
-        $rules = config('ugvos.eligibility');
         $day = $record->admitted_on?->toDateString();
         $ends = $lead->programmeRecord?->ends_on;
-        $condition = fn (string $need, string $now, ?bool $met, string $missing) => compact('need', 'now', 'met', 'missing');
+        $timing = AdmissionMatcher::timing($record, $lead);
+        $applied = $record->submitted_at?->format($record->submitted_at->isStartOfDay() ? 'j M Y' : 'j M Y, g:i a') ?? 'not known';
+        $condition = fn (string $need, string $now, ?bool $met, ?string $missing) => compact('need', 'now', 'met', 'missing');
 
         return array_values(array_filter([
-            $condition('Admission approved', ucfirst($record->application_status),
-                in_array($record->application_status, $rules['application_status'], true), 'The admission is not approved in UGVOS.'),
-            $condition('Admission fee paid in full', $record->payment_status ? ucfirst($record->payment_status) : 'No admission fee on the ledger yet',
-                in_array($record->payment_status, $rules['payment_status'], true), 'The admission fee is not fully paid.'),
-            $rules['first_installment'] ? $condition('Something paid towards the first instalment', $record->first_installment_paid ? 'Paid' : 'Nothing yet',
-                (bool) $record->first_installment_paid, 'Nothing has been paid towards the first instalment.') : null,
+            $condition('Admission approved', $record->missing_at ? 'No longer in UGVOS' : ucfirst($record->application_status),
+                ! $record->isStopped() && in_array($record->application_status, config('ugvos.eligibility.application_status'), true),
+                'The admission is not approved in UGVOS.'),
             $condition('Admission date', $record->admitted_on?->format('j M Y') ?? 'Not set yet',
-                $day !== null && $day <= now()->addDay()->toDateString(), 'UGVOS has no admission date yet.'),
-            $condition('Lead registered at least '.AffiliateLead::DAYS_BEFORE_ADMISSION.' day before the admission', 'Registered on '.$lead->created_at->format('j M Y'),
-                $day === null ? null : $day >= $lead->earliestAdmissionOn()->toDateString(),
-                'The lead was not registered at least '.AffiliateLead::DAYS_BEFORE_ADMISSION.' day before the admission.'),
+                $day !== null && $day <= now()->addDay()->toDateString(), 'UGVOS has no valid admission date yet.'),
+            $condition('Lead registered at least 24 hours before the application',
+                'Registered '.$lead->created_at->format('j M Y, g:i a').'; applied '.$applied,
+                $timing === 'unknown' ? null : $timing === 'before',
+                $timing === 'unknown' ? 'UGVOS has no application date, so the 24 hours cannot be checked.' : 'The lead was not registered at least 24 hours before the application.'),
             $ends ? $condition('Admission before the programme ends', 'Ends on '.$ends->format('j M Y'),
-                $day === null ? null : $day <= $ends->toDateString(), 'The admission is after the programme ended.') : null,
+                $day === null ? null : $day <= $ends->toDateString(), $day === null ? null : 'The admission is after the programme ended.') : null,
         ]));
     }
 

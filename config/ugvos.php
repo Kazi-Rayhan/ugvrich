@@ -51,11 +51,10 @@ return [
         ],
     ],
 
-    // When a linked lead moves to "Admission confirmed", the step the Admission Office takes by
-    // hand under Admission matching. RICH still verifies the lead before any reward is added.
+    // The UGVOS statuses that make a linked lead eligible, with the 24-hour rule, the admission date and
+    // the programme's end (AdmissionAttribution::conditions). Payments do not matter. RICH still
+    // verifies the lead before any reward is added.
     'eligibility' => [
         'application_status' => ['approved'],
-        'payment_status' => ['paid'],
-        'first_installment' => true,
     ],
 ];

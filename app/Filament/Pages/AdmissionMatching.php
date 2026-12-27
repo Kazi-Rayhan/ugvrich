@@ -78,7 +78,9 @@ class AdmissionMatching extends Page implements HasTable
             ->recordActions([
                 Action::make('admit')->label('Confirm admission')->icon(Heroicon::OutlinedCheckCircle)->color('success')
                     ->visible(fn (AffiliateLead $record) => in_array($record->status, [AffiliateLead::PENDING, AffiliateLead::REVIEW], true))
-                    ->modalDescription('Only when the admission fee and the first instalment are paid.')
+                    ->modalDescription(fn (AffiliateLead $record) => in_array($record->programme, config('ugvos.programmes'), true)
+                        ? 'Only when the admission is approved in UGVOS; payments are not needed. The reward also needs the match under Admission Integration.'
+                        : 'Only when the admission fee and the first instalment are paid.')
                     ->schema(fn (AffiliateLead $record) => [
                         DatePicker::make('admitted_on')->label('Admission date')->required()->native(false)->displayFormat('j M Y')
                             ->default(now()->toDateString())

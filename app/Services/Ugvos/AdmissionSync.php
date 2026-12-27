@@ -418,7 +418,8 @@ class AdmissionSync
 
         $rows = $this->ask('application_ids', $records->pluck('ugvos_application_id')->all());
         [$saved] = $this->save($log, $rows);
-        $saved->filter(fn (array $row) => $row['changed'] || $row['record']->failed_at)->each(fn (array $row) => $this->rematch($row['record']));
+        // Also the unchanged ones: the rules or the programme may have changed.
+        $saved->each(fn (array $row) => $this->rematch($row['record']));
 
         // UGVOS answered, and no longer has these.
         $there = collect($rows)->pluck('application_id')->map(fn ($id) => (string) $id);
