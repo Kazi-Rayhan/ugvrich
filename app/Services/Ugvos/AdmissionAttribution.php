@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class AdmissionAttribution
 {
-    public const TOO_LATE = 'This lead was not registered at least 24 hours before the application, so it cannot be credited.';
+    public const TOO_LATE = 'This lead was not registered at least '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours before the application, so it cannot be credited.';
 
     /** Returns false when either side has been linked meanwhile. */
     public function linkAutomatically(Record $record, AffiliateLead $lead): bool
@@ -246,10 +246,10 @@ class AdmissionAttribution
                 'The admission is not approved in UGVOS.'),
             $condition('Admission date', $record->admitted_on?->format('j M Y') ?? 'Not set yet',
                 $day !== null && $day <= now()->addDay()->toDateString(), 'UGVOS has no valid admission date yet.'),
-            $condition('Lead registered at least 24 hours before the application',
+            $condition('Lead registered at least '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours before the application',
                 'Registered '.$lead->created_at->format('j M Y, g:i a').'; applied '.$applied,
                 $timing === 'unknown' ? null : $timing === 'before',
-                $timing === 'unknown' ? 'UGVOS has no application date, so the 24 hours cannot be checked.' : 'The lead was not registered at least 24 hours before the application.'),
+                $timing === 'unknown' ? 'UGVOS has no application date, so the '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours cannot be checked.' : 'The lead was not registered at least '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours before the application.'),
             $ends ? $condition('Admission before the programme ends', 'Ends on '.$ends->format('j M Y'),
                 $day === null ? null : $day <= $ends->toDateString(), $day === null ? null : 'The admission is after the programme ended.') : null,
         ]));

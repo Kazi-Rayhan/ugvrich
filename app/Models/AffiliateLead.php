@@ -42,6 +42,9 @@ class AffiliateLead extends Model
     /** A lead counts only if it was registered at least this many days before the admission. */
     public const DAYS_BEFORE_ADMISSION = 1;
 
+    /** And at least this many hours before the application in UGVOS, for programmes whose admissions are there. */
+    public const HOURS_BEFORE_APPLICATION = 12;
+
     /** An admission cancelled within this many days earns nothing (proposal 4.ঙ). */
     public const CANCEL_DAYS = 30;
 
@@ -157,13 +160,14 @@ class AffiliateLead extends Model
         return $digits === '' ? null : substr($digits, -11);
     }
 
-    /** Whether the lead was registered at least a day (24 hours) before this moment. */
-    public function isADayBefore(Carbon $moment): bool
+    /** Whether the lead was registered long enough before an application sent at this moment. */
+    public function isInTimeFor(Carbon $moment): bool
     {
-        // UGVOS knows only the date of some older applications: midnight then means "that day".
+        // UGVOS knows only the date of some older applications: midnight then means "that day",
+        // and only a lead from an earlier day was surely in time.
         return $moment->isStartOfDay()
             ? $this->earliestAdmissionOn()->lte($moment)
-            : $this->created_at->copy()->addHours(24 * self::DAYS_BEFORE_ADMISSION)->lte($moment);
+            : $this->created_at->copy()->addHours(self::HOURS_BEFORE_APPLICATION)->lte($moment);
     }
 
     /** The earliest admission date this lead can count for: a day after it was registered. */

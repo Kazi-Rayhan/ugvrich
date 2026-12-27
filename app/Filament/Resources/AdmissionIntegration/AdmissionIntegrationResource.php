@@ -274,7 +274,7 @@ class AdmissionIntegrationResource extends Resource
             'program' => $cell($candidate['lead']->interest, $candidate['compared']['program']),
             'registered' => $candidate['lead']->created_at->timezone('Asia/Dhaka')->format('j M Y, g:i a')
                 .match ($candidate['timing']) {
-                    'before' => ' (at least 24 hours before the application)', 'late' => ' (not 24 hours before the application: cannot be credited)', default => ''
+                    'before' => ' (at least '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours before the application)', 'late' => ' (not '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours before the application: cannot be credited)', default => ''
                 },
             'confidence' => ucfirst($candidate['confidence']).($candidate['taken'] ? '; linked to another admission' : ''),
         ])->all();

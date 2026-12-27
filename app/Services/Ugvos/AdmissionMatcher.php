@@ -14,8 +14,8 @@ use Illuminate\Support\Str;
  * Decides which PR lead an admission came from (rules in config/ugvos.php).
  *
  * An admission is linked by itself only when one lead, and no other, has the
- * same phone, full name and father's name and was registered at least 24 hours
- * before the application. Everything less certain goes to a person; an existing link is
+ * same phone, full name and father's name and was registered at least 12 hours
+ * before the application (AffiliateLead::HOURS_BEFORE_APPLICATION). Everything less certain goes to a person; an existing link is
  * never changed here.
  */
 class AdmissionMatcher
@@ -78,7 +78,7 @@ class AdmissionMatcher
         $candidates = $all->where('timing', '!=', 'late')->values();
 
         if ($candidates->isEmpty()) {
-            return $answer(Record::UNMATCHED, $all->isEmpty() ? null : 'A PR lead matches, but it was not registered at least 24 hours before the application.');
+            return $answer(Record::UNMATCHED, $all->isEmpty() ? null : 'A PR lead matches, but it was not registered at least '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours before the application.');
         }
 
         // A name and programme alone say little once a better match is there.
@@ -161,12 +161,12 @@ class AdmissionMatcher
             ->sortBy(fn (array $c) => $order[$c['rule']])->values();
     }
 
-    /** Whether the lead was registered at least 24 hours before the application: "before", "late" or "unknown". */
+    /** Whether the lead was registered long enough before the application: "before", "late" or "unknown". */
     public static function timing(Record $record, AffiliateLead $lead): string
     {
         return match (true) {
             $record->submitted_at === null || $lead->created_at === null => 'unknown',
-            $lead->isADayBefore($record->submitted_at) => 'before',
+            $lead->isInTimeFor($record->submitted_at) => 'before',
             default => 'late',
         };
     }

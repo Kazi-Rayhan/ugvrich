@@ -49,11 +49,11 @@ Artisan::command('ugvos:lead-times {--utc-before= : When RICH went over from UTC
     $this->table(['Lead', 'Stored time', 'Expected Bangladesh time', 'Status', 'Linked to'], $data['leads']);
     $this->line("\nAdmissions not linked: {$data['checked']}. A rematch would change these:");
     $this->table(['Application', 'Applied', 'Now', 'Rematch, stored times', 'Rematch, expected times', 'Leads'], $data['admissions']);
-    $this->line("\nLinked admissions whose lead misses the 24 hours (they stay linked):");
+    $this->line("\nLinked admissions whose lead misses the 12 hours (they stay linked):");
     $this->table(['Application', 'Applied', 'Lead', 'With stored time', 'With expected time'], $data['linked']);
 
     return 0;
-})->purpose('Show what the 24-hour rule and old lead times mean for admissions; changes nothing');
+})->purpose('Show what the 12-hour rule and old lead times mean for admissions; changes nothing');
 
 Artisan::command('ugvos:rematch', function (AdmissionSync $sync) {
     $this->info('Matched again: '.$sync->rematchAll().' unlinked admissions.');

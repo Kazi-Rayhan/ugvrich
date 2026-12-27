@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 /**
  * RICH kept its times in UTC until it went over to Bangladesh time, so a lead
  * saved before that reads six hours early. This shows such leads and what the
- * 24-hour rule makes of the admissions with the stored and with the expected
+ * 12-hour rule makes of the admissions with the stored and with the expected
  * times. It only reads. References only: no names or phone numbers.
  */
 class LeadTimeReport
@@ -61,7 +61,7 @@ class LeadTimeReport
             $correct($lead = clone $link->lead);
             $real = AdmissionMatcher::timing($link->record, $lead);
             if (in_array('late', [$stored, $real], true)) {
-                $say = fn (string $timing) => $timing === 'late' ? 'less than 24 hours' : '24 hours or more';
+                $say = fn (string $timing) => $timing === 'late' ? 'less than '.AffiliateLead::HOURS_BEFORE_APPLICATION.' hours' : AffiliateLead::HOURS_BEFORE_APPLICATION.' hours or more';
                 $linked[] = [$link->ugvos_application_id, $link->record->submitted_at->format(self::FORMAT), $link->lead->reference, $say($stored), $say($real)];
             }
         }

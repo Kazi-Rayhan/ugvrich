@@ -51,7 +51,7 @@ return [
         ],
     ],
 
-    // The UGVOS statuses that make a linked lead eligible, with the 24-hour rule, the admission date and
+    // The UGVOS statuses that make a linked lead eligible, with the 12-hour rule, the admission date and
     // the programme's end (AdmissionAttribution::conditions). Payments do not matter. RICH still
     // verifies the lead before any reward is added.
     'eligibility' => [
